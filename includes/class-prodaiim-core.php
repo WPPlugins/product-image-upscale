@@ -1,0 +1,136 @@
+<?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The core plugin class.
+ */
+class PRODAIIM_Core {
+
+	/**
+	 * Unique identifier for the plugin.
+	 */
+	protected $plugin_name;
+
+	/**
+	 * Current version.
+	 */
+	protected $version;
+
+	/**
+	 * Define the core functionality of the plugin.
+	 */
+	public function __construct() {
+		$this->plugin_name = 'product-image-upscale';
+		$this->version     = PRODAIIM_VERSION;
+
+		$this->load_dependencies();
+		$this->define_admin_hooks();
+		$this->define_public_hooks();
+	}
+
+	/**
+	 * Load the required dependencies for this plugin.
+	 */
+	private function load_dependencies() {
+		// Include Admin Class
+		require_once PRODAIIM_PLUGIN_DIR . 'admin/class-prodaiim-admin.php';
+
+        // Include API Class
+        require_once PRODAIIM_PLUGIN_DIR . 'includes/class-prodaiim-api.php';
+	}
+
+	/**
+	 * Register all of the hooks related to the admin area functionality.
+	 */
+	private function define_admin_hooks() {
+		$plugin_admin = new PRODAIIM_Admin( $this->get_plugin_name(), $this->get_version() );
+
+		// Enqueue Styles & Scripts
+		add_action( 'admin_enqueue_scripts', array( $plugin_admin, 'enqueue_styles' ) );
+		add_action( 'admin_enqueue_scripts', array( $plugin_admin, 'enqueue_scripts' ) );
+
+		// Settings API
+		add_action( 'admin_init', array( $plugin_admin, 'register_settings' ) );
+
+		// Admin Menu
+		add_action( 'admin_menu', array( $plugin_admin, 'add_plugin_admin_menu' ) );
+
+        // Media Library Columns
+        add_filter( 'manage_media_columns', array( $plugin_admin, 'add_media_columns' ) );
+        add_action( 'manage_media_custom_column', array( $plugin_admin, 'manage_media_custom_column' ), 10, 2 );
+
+        // Meta Box for Single Media Edit
+        add_action( 'add_meta_boxes', array( $plugin_admin, 'add_upscale_meta_box' ) );
+
+        // Cache-bust upscaled image URLs.
+        add_filter( 'wp_get_attachment_url', array( $this, 'cache_bust_attachment_url' ), 10, 2 );
+        add_filter( 'wp_get_attachment_image_src', array( $this, 'cache_bust_attachment_src' ), 10, 4 );
+
+        // AJAX Handlers
+        add_action( 'wp_ajax_prodaiim_upscale_image', array( $plugin_admin, 'ajax_upscale_image' ) );
+        add_action( 'wp_ajax_prodaiim_check_status', array( $plugin_admin, 'ajax_check_status' ) );
+
+        // Bulk Actions
+        add_filter( 'bulk_actions-upload', array( $plugin_admin, 'register_bulk_actions' ) );
+        add_filter( 'handle_bulk_actions-upload', array( $plugin_admin, 'handle_bulk_actions' ), 10, 3 );
+
+		// Add Settings link to plugin list
+		add_filter( 'plugin_action_links_' . PRODAIIM_PLUGIN_BASENAME, array( $plugin_admin, 'add_action_links' ) );
+	}
+
+    /**
+     * Define hooks for public facing side (if any).
+     */
+    private function define_public_hooks() {
+        // Future: Frontend integration if needed
+    }
+
+	/**
+	 * Run the loader to execute all of the hooks with WordPress.
+	 */
+	public function run() {
+		// In a real framework we'd use a loader class, but for simplicity we added actions directly above.
+	}
+
+	/**
+	 * The name of the plugin used to uniquely identify it within the context of
+	 * WordPress and to define internationalization functionality.
+	 */
+	public function get_plugin_name() {
+		return $this->plugin_name;
+	}
+
+	/**
+	 * Retrieve the version number of the plugin.
+	 */
+	public function get_version() {
+		return $this->version;
+	}
+
+	/**
+	 * Append cache-busting query parameter to upscaled attachment URLs.
+	 */
+	public function cache_bust_attachment_url( $url, $post_id ) {
+		$version = get_post_meta( $post_id, '_prodaiim_version', true );
+		if ( $version ) {
+			$url = add_query_arg( 'v', $version, $url );
+		}
+		return $url;
+	}
+
+	/**
+	 * Append cache-busting query parameter to upscaled attachment image src.
+	 */
+	public function cache_bust_attachment_src( $image, $attachment_id, $size, $icon ) {
+		if ( $image && is_array( $image ) ) {
+			$version = get_post_meta( $attachment_id, '_prodaiim_version', true );
+			if ( $version ) {
+				$image[0] = add_query_arg( 'v', $version, $image[0] );
+			}
+		}
+		return $image;
+	}
+}

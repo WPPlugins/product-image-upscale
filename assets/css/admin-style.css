@@ -1,0 +1,333 @@
+/* Product Image Upscale — Admin Styles */
+
+/* =============================================
+   Settings Page
+   High specificity via body + #id selectors
+   to override WP admin defaults without !important
+   ============================================= */
+
+body #piu-wrap {
+  max-width: 720px;
+  margin: 20px 0 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+}
+
+body #piu-wrap * {
+  box-sizing: border-box;
+}
+
+/* --- Brand Header --- */
+
+body #piu-wrap #piu-header {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  border-radius: 12px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.25);
+}
+
+body #piu-wrap #piu-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+body #piu-wrap #piu-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+body #piu-wrap #piu-logo {
+  width: 48px;
+  height: 48px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 6px;
+}
+
+body #piu-wrap #piu-header h1 {
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0;
+  padding: 0;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+body #piu-wrap #piu-header .piu-sub {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  margin: 3px 0 0;
+  padding: 0;
+  line-height: 1.3;
+}
+
+body #piu-wrap #piu-dash-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  text-decoration: none;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+body #piu-wrap #piu-dash-link:hover,
+body #piu-wrap #piu-dash-link:focus {
+  background: rgba(255, 255, 255, 0.3);
+  color: #fff;
+  text-decoration: none;
+}
+
+/* --- Cards --- */
+
+body #piu-wrap .piu-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  padding: 0;
+}
+
+body #piu-wrap .piu-card-muted {
+  background: #f8fafc;
+  padding: 20px 24px;
+}
+
+body #piu-wrap .piu-card-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  margin: 0;
+}
+
+body #piu-wrap .piu-card-hd span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+/* --- Fields --- */
+
+body #piu-wrap .piu-fld {
+  padding: 18px 24px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+body #piu-wrap .piu-fld:last-of-type {
+  border-bottom: none;
+}
+
+body #piu-wrap .piu-fld label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+
+body #piu-wrap .piu-fld input[type="password"],
+body #piu-wrap .piu-fld input[type="text"],
+body #piu-wrap .piu-fld select {
+  width: 100%;
+  max-width: 440px;
+  padding: 10px 14px;
+  font-size: 13px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #1e293b;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  line-height: 1.4;
+  height: auto;
+  min-height: 40px;
+  box-sizing: border-box;
+}
+
+body #piu-wrap .piu-fld input[type="password"]:focus,
+body #piu-wrap .piu-fld input[type="text"]:focus,
+body #piu-wrap .piu-fld select:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  background: #fff;
+}
+
+body #piu-wrap .piu-hint {
+  font-size: 12px;
+  color: #64748b;
+  margin: 8px 0 0;
+  padding: 0;
+  line-height: 1.5;
+}
+
+body #piu-wrap .piu-hint a {
+  color: #6366f1;
+  text-decoration: none;
+}
+
+body #piu-wrap .piu-hint a:hover {
+  text-decoration: underline;
+}
+
+/* --- Footer / Button --- */
+
+body #piu-wrap .piu-ft {
+  padding: 16px 24px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+body #piu-wrap #piu-save,
+body #piu-wrap .piu-ft input[type="submit"] {
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  padding: 10px 28px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+  line-height: 1.4;
+  height: auto;
+}
+
+body #piu-wrap #piu-save:hover,
+body #piu-wrap .piu-ft input[type="submit"]:hover {
+  background: #4f46e5;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+  color: #fff;
+}
+
+/* --- Help Card --- */
+
+body #piu-wrap .piu-help {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+body #piu-wrap .piu-help svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+body #piu-wrap .piu-help strong {
+  font-size: 13px;
+  color: #1e293b;
+  display: block;
+  margin-bottom: 4px;
+}
+
+
+/* =============================================
+   Media Library — Upscale Column & Meta Box
+   Scoped with .wp-list-table / #piu where needed
+   ============================================= */
+
+.piu-btn-primary {
+  background: #6366f1 !important;
+  color: white !important;
+  border: none !important;
+  padding: 6px 12px !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-shadow: 0 2px 5px rgba(99, 102, 241, 0.3) !important;
+  transition: all 0.2s !important;
+  text-decoration: none !important;
+}
+
+.piu-btn-primary:hover {
+  background: #4f46e5 !important;
+  transform: translateY(-1px) !important;
+  color: white !important;
+}
+
+.piu-status-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 2px 8px !important;
+  border-radius: 12px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.piu-status-done {
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+  border: 1px solid #a7f3d0 !important;
+}
+
+.piu-status-processing {
+  background: #eff6ff !important;
+  color: #2563eb !important;
+  border: 1px solid #bfdbfe !important;
+}
+
+.piu-status-warn {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+
+.piu-select {
+  font-size: 11px !important;
+  border: 1px solid #6366f1 !important;
+  color: #4f46e5 !important;
+  background: #eef2ff !important;
+  border-radius: 3px !important;
+  padding: 0 4px !important;
+  height: 22px !important;
+  line-height: 1 !important;
+  min-height: 22px !important;
+}
+
+
+/* =============================================
+   Prefixed Utility Classes
+   ============================================= */
+
+.piu-row { display: flex; }
+.piu-col { display: flex; flex-direction: column; }
+.piu-gap-1 { gap: 0.25rem; }
+.piu-gap-2 { gap: 0.5rem; }
+.piu-items-center { align-items: center; }
+.piu-text-xs { font-size: 10px; }
+.piu-text-muted { color: #6b7280; }
+.piu-icon-sm { width: 0.75rem; height: 0.75rem; }
+
+.piu-animate-spin { animation: piu-spin 1s linear infinite; }
+@keyframes piu-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.piu-action-wrapper { max-width: 140px; }
+.piu-feedback { font-size: 10px; margin-top: 5px; }
