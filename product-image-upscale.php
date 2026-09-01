@@ -3,13 +3,13 @@
  * Plugin Name: ProductImageUpscale – AI Image Upscaler
  * Plugin URI:  https://www.productimageupscale.com
  * Description: Connects your Media Library to the productimageupscale.com service to upscale images 2x, 4x, or 8x via the external API.
- * Version:     1.0.0
+ * Version:     1.0.1
  * Author:      Puskal Kafle
  * Author URI:  https://www.puskalkafle.com.np
  * Text Domain: product-image-upscale
  * Domain Path: /languages
  * Requires at least: 5.8
- * Tested up to:      7.1
+ * Tested up to:      7.0
  * Requires PHP:      7.4
  * License:           GPLv2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define Constants
-define( 'PRODAIIM_VERSION', '1.0.0' );
+define( 'PRODAIIM_VERSION', '1.0.1' );
 define( 'PRODAIIM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PRODAIIM_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'PRODAIIM_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );

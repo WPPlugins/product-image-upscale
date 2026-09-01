@@ -264,25 +264,14 @@ class PRODAIIM_Admin {
 		$metadata  = wp_get_attachment_metadata( $post_id );
 		$file_path = get_attached_file( $post_id );
 		$file_size = $file_path && file_exists( $file_path ) ? filesize( $file_path ) : 0;
-		$width     = isset( $metadata['width'] ) ? $metadata['width'] : 0;
-		$height    = isset( $metadata['height'] ) ? $metadata['height'] : 0;
 		$max_size  = 50 * 1024 * 1024;
-		$max_dim   = 1600;
-		$too_large = ( $file_size > $max_size ) || ( $width > $max_dim || $height > $max_dim );
 
-		if ( $too_large ) {
-			$reason = $file_size > $max_size
-				? sprintf(
-					/* translators: %s: file size */
-					__( 'Too large: %s (max 50 MB)', 'product-image-upscale' ),
-					sprintf( '%.1f MB', $file_size / 1024 / 1024 )
-				)
-				: sprintf(
-					/* translators: 1: current dimensions, 2: max dimensions */
-					__( 'Too large: %1$s (max %2$s)', 'product-image-upscale' ),
-					sprintf( '%dx%d', $width, $height ),
-					sprintf( '%dx%d', $max_dim, $max_dim )
-				);
+		if ( $file_size > $max_size ) {
+			$reason = sprintf(
+				/* translators: %s: file size */
+				__( 'Too large: %s (max 50 MB)', 'product-image-upscale' ),
+				sprintf( '%.1f MB', $file_size / 1024 / 1024 )
+			);
 			echo '<div class="piu-status-pill piu-status-warn"><span>' . esc_html( $reason ) . '</span></div>';
 			return;
 		}
@@ -353,9 +342,7 @@ class PRODAIIM_Admin {
 		}
 
 		$file_path = get_attached_file( $post_id );
-		$metadata  = wp_get_attachment_metadata( $post_id );
 		$max_size  = 50 * 1024 * 1024;
-		$max_dim   = 1600;
 
 		if ( $file_path && file_exists( $file_path ) && filesize( $file_path ) > $max_size ) {
 			wp_send_json_error( array(
@@ -366,22 +353,6 @@ class PRODAIIM_Admin {
 				),
 			));
 			return;
-		}
-
-		if ( $metadata ) {
-			$w = isset( $metadata['width'] ) ? $metadata['width'] : 0;
-			$h = isset( $metadata['height'] ) ? $metadata['height'] : 0;
-			if ( $w > $max_dim || $h > $max_dim ) {
-				wp_send_json_error( array(
-					'message' => sprintf(
-						/* translators: 1: current dimensions, 2: max dimensions */
-						__( 'Image too large (%1$s). Maximum is %2$s.', 'product-image-upscale' ),
-						sprintf( '%dx%d', $w, $h ),
-						sprintf( '%dx%d', $max_dim, $max_dim )
-					),
-				));
-				return;
-			}
 		}
 
 		$scale = isset( $_POST['scale'] ) ? intval( $_POST['scale'] ) : get_option( 'prodaiim_upscale_factor', 2 );
@@ -557,12 +528,9 @@ class PRODAIIM_Admin {
 			}
 
 			$file_path = get_attached_file( $post_id );
-			$metadata  = wp_get_attachment_metadata( $post_id );
 			$file_size = $file_path && file_exists( $file_path ) ? filesize( $file_path ) : 0;
-			$w         = isset( $metadata['width'] ) ? $metadata['width'] : 0;
-			$h         = isset( $metadata['height'] ) ? $metadata['height'] : 0;
 
-			if ( $file_size > 50 * 1024 * 1024 || $w > 1600 || $h > 1600 ) {
+			if ( $file_size > 50 * 1024 * 1024 ) {
 				continue;
 			}
 

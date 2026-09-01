@@ -2,9 +2,9 @@
 Contributors: puskalkafle
 Tags: image upscaler, woocommerce, product images, media library, image enhancement
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -68,7 +68,7 @@ Sign up at [productimageupscale.com](https://www.productimageupscale.com), then 
 
 = What image formats are supported? =
 
-JPEG and PNG images are supported. Images must be under 50 MB and no larger than 1600x1600 pixels.
+JPEG, PNG, and WebP images are supported. Images must be under 50 MB. There is no dimension limit — larger images are automatically resized to the optimal size before upscaling.
 
 = Does upscaling replace the original image? =
 
@@ -93,6 +93,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 3. Single attachment edit screen with upscale controls in the sidebar.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fix: Removed 1600px dimension limit constraint for upscaling.
 
 = 1.0.0 =
 * Initial release.
