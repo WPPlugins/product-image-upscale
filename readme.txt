@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -94,6 +94,10 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.0.2 =
+* Improvement: Images are now uploaded directly to the upscaling service instead of being fetched by URL. This fixes failed upscales on sites whose firewall or CDN (e.g. Cloudflare bot protection) blocks external servers from downloading images.
+* Improvement: Clearer error message when a site's firewall blocks the image download.
+
 = 1.0.1 =
 * Fix: Removed 1600px dimension limit constraint for upscaling.
 
@@ -105,6 +109,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.0.2 =
+Fixes failed upscales on sites behind Cloudflare or other firewalls — images are now uploaded directly instead of fetched by URL. Recommended for all users.
 
 = 1.0.0 =
 Initial release.

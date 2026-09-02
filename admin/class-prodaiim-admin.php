@@ -360,7 +360,7 @@ class PRODAIIM_Admin {
 			$scale = 2;
 		}
 
-		$result = $this->api->upscale_image( $image_url, $texture, $scale );
+		$result = $this->api->upscale_image( $image_url, $texture, $scale, $file_path );
 
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
@@ -542,7 +542,7 @@ class PRODAIIM_Admin {
 				if ( 0 !== strpos( $image_url, 'https://' ) ) {
 					continue;
 				}
-				$result = $this->api->upscale_image( $image_url, '', $scale );
+				$result = $this->api->upscale_image( $image_url, '', $scale, $file_path );
 
 				if ( ! is_wp_error( $result ) && isset( $result['status'] ) && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
 					$this->replace_attachment_file( $post_id, $result['output'] );

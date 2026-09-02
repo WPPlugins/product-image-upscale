@@ -19,7 +19,7 @@ class PRODAIIM_API {
     /**
      * Send Image to External API
      */
-    public function upscale_image( $image_url, $material_type = 'Model', $scale = 2 ) {
+    public function upscale_image( $image_url, $material_type = 'Model', $scale = 2, $file_path = null ) {
         if ( empty( $this->api_key ) ) {
             return new WP_Error( 'config_error', __( 'Missing API Key', 'product-image-upscale' ) );
         }
@@ -30,6 +30,22 @@ class PRODAIIM_API {
             'materialType' => ucfirst($material_type),
             'scale'        => intval($scale)
         );
+
+        // Prefer sending the file bytes directly. Many sites sit behind
+        // Cloudflare/WAF bot protection that returns 403 when the upscaling
+        // service tries to download the image from its public URL — sending
+        // the bytes avoids any fetch through this site's firewall. Capped at
+        // 3 MB so the JSON payload (base64 adds ~33%) stays under the API
+        // gateway's request size limit; larger files fall back to the URL.
+        $max_direct_upload = 3 * 1024 * 1024;
+        if ( $file_path && file_exists( $file_path ) && is_readable( $file_path ) && filesize( $file_path ) <= $max_direct_upload ) {
+            $contents = file_get_contents( $file_path );
+            if ( false !== $contents ) {
+                $filetype             = wp_check_filetype( $file_path );
+                $body['imageBase64']  = base64_encode( $contents );
+                $body['mimeType']     = ! empty( $filetype['type'] ) ? $filetype['type'] : 'image/jpeg';
+            }
+        }
 
         // Make the request
         $response = wp_remote_post( $this->api_endpoint, array(
