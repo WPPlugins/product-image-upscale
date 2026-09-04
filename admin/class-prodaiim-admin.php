@@ -251,6 +251,12 @@ class PRODAIIM_Admin {
 			return;
 		}
 
+		$mime_type = get_post_mime_type( $post_id );
+		if ( 'image/gif' === $mime_type ) {
+			echo '<div class="piu-status-pill piu-status-warn"><span>' . esc_html__( 'GIF not supported', 'product-image-upscale' ) . '</span></div>';
+			return;
+		}
+
 		$is_upscaled = get_post_meta( $post_id, '_prodaiim_is_upscaled', true );
 
 		if ( $is_upscaled ) {
@@ -328,6 +334,12 @@ class PRODAIIM_Admin {
 
 		if ( ! $image_url ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid Image.', 'product-image-upscale' ) ) );
+			return;
+		}
+
+		$mime_type = get_post_mime_type( $post_id );
+		if ( 'image/gif' === $mime_type ) {
+			wp_send_json_error( array( 'message' => __( 'GIF files are not supported for AI upscaling. Please use JPG, PNG, or WebP.', 'product-image-upscale' ) ) );
 			return;
 		}
 
@@ -524,6 +536,10 @@ class PRODAIIM_Admin {
 
 		foreach ( $post_ids as $post_id ) {
 			if ( get_post_meta( $post_id, '_prodaiim_is_upscaled', true ) ) {
+				continue;
+			}
+
+			if ( 'image/gif' === get_post_mime_type( $post_id ) ) {
 				continue;
 			}
 
