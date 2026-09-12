@@ -79,6 +79,20 @@ class PRODAIIM_Core {
 
 		// Add Settings link to plugin list
 		add_filter( 'plugin_action_links_' . PRODAIIM_PLUGIN_BASENAME, array( $plugin_admin, 'add_action_links' ) );
+
+		// WooCommerce-specific hooks (only when WooCommerce is active)
+		if ( self::is_woocommerce_active() ) {
+			add_action( 'add_meta_boxes_product', array( $plugin_admin, 'add_product_upscale_meta_box' ) );
+		}
+	}
+
+	/**
+	 * Check if WooCommerce is active on the site.
+	 *
+	 * @return bool
+	 */
+	public static function is_woocommerce_active() {
+		return class_exists( 'WooCommerce' );
 	}
 
     /**
