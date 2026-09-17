@@ -1,0 +1,578 @@
+# Hebrew (Israel) translation for Product Image Upscale
+# Copyright (C) 2026 Puskal Kafle
+# This file is distributed under the GPLv2 or later.
+# Translator: Puskal Kafle
+msgid ""
+msgstr ""
+"Project-Id-Version: Product Image Upscale 1.0.5\n"
+"Report-Msgid-Bugs-To: https://www.productimageupscale.com\n"
+"POT-Creation-Date: 2026-09-17 00:00+0000\n"
+"PO-Revision-Date: 2026-09-17 00:00+0000\n"
+"Last-Translator: Puskal Kafle <hello@productimageupscale.com>\n"
+"Language-Team: Hebrew <he@li.org>\n"
+"Language: he_IL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Manually created\n"
+
+#: includes/class-prodaiim-api.php:24
+msgid "Missing API Key"
+msgstr "מפתח API חסר"
+
+#: includes/class-prodaiim-api.php:69
+msgid "Invalid API Response"
+msgstr "תגובת API לא חוקית"
+
+#: includes/class-prodaiim-api.php:92
+msgid "You have no credits remaining. Please purchase more credits from the dashboard to continue upscaling."
+msgstr "לא נותרו לך קרדיטים. אנא רכוש קרדיטים נוספים מלוח הבקרה כדי להמשיך בשיפור."
+
+#: includes/class-prodaiim-api.php:95
+msgid "Your account has been blocked. Please contact support."
+msgstr "חשבונך נחסם. אנא פנה לתמיכה."
+
+#: includes/class-prodaiim-api.php:100
+msgid "Error: Function not found. Please check your API Endpoint URL in settings."
+msgstr "שגיאה: הפונקציה לא נמצאה. אנא בדוק את כתובת ה-URL של נקודת הקצה של ה-API בהגדרות."
+
+#: includes/class-prodaiim-api.php:102
+msgid "This shop is not connected to an account. Please connect from the Integrations page in the dashboard."
+msgstr "חנות זו אינה מחוברת לחשבון. אנא התחבר מדף האינטגרציות בלוח הבקרה."
+
+#: includes/class-prodaiim-api.php:106
+msgid "Unknown API Error"
+msgstr "שגיאת API לא ידועה"
+
+#: includes/class-prodaiim-api.php:115
+msgid "Missing API Configuration"
+msgstr "תצורת API חסרה"
+
+#: includes/class-prodaiim-api.php:139
+msgid "Invalid Status Response"
+msgstr "תגובת סטטוס לא חוקית"
+
+#: includes/class-prodaiim-api.php:150
+msgid "Unknown Status Error"
+msgstr "שגיאת סטטוס לא ידועה"
+
+#: admin/class-prodaiim-admin.php:72
+msgid "Requesting..."
+msgstr "מבצע בקשה..."
+
+#: admin/class-prodaiim-admin.php:73
+msgid "Processing..."
+msgstr "מעבד..."
+
+#: admin/class-prodaiim-admin.php:74
+msgid "ETA: ~5s"
+msgstr "זמן משוער: ~5 שניות"
+
+#: admin/class-prodaiim-admin.php:75
+#: admin/class-prodaiim-admin.php:477
+#: admin/class-prodaiim-admin.php:574
+msgid "Upscaled"
+msgstr "שודרג"
+
+#: admin/class-prodaiim-admin.php:76
+#: admin/class-prodaiim-admin.php:525
+#: admin/class-prodaiim-admin.php:601
+msgid "Upscale"
+msgstr "שדרג"
+
+#: admin/class-prodaiim-admin.php:77
+#: admin/class-prodaiim-admin.php:413
+msgid "Upscale Selected"
+msgstr "שדרג נבחרים"
+
+#: admin/class-prodaiim-admin.php:78
+msgid "Try Again"
+msgstr "נסה שוב"
+
+#: admin/class-prodaiim-admin.php:79
+msgid "Upscale Failed"
+msgstr "השדרוג נכשל"
+
+#: admin/class-prodaiim-admin.php:80
+msgid "Processing started... please refresh later."
+msgstr "העיבוד התחיל... אנא רענן מאוחר יותר."
+
+#: admin/class-prodaiim-admin.php:81
+msgid "Still processing. Please refresh the page later to check status."
+msgstr "עדיין מעבד. אנא רענן את הדף מאוחר יותר לבדיקת הסטטוס."
+
+#: admin/class-prodaiim-admin.php:82
+msgid "Request failed"
+msgstr "הבקשה נכשלה"
+
+#: admin/class-prodaiim-admin.php:83
+msgid "Status check failed"
+msgstr "בדיקת הסטטוס נכשלה"
+
+#: admin/class-prodaiim-admin.php:84
+msgid "Please select at least one image to upscale."
+msgstr "אנא בחר לפחות תמונה אחת לשדרוג."
+
+#: admin/class-prodaiim-admin.php:85
+msgid "Please select at least one product to upscale images."
+msgstr "אנא בחר לפחות מוצר אחד לשדרוג תמונות."
+
+#: admin/class-prodaiim-admin.php:86
+msgid "Batch upscale completed!"
+msgstr "שדרוג אצווה הושלם!"
+
+#: admin/class-prodaiim-admin.php:87
+msgid "Primary Image Updated"
+msgstr "התמונה הראשית עודכנה"
+
+#: admin/class-prodaiim-admin.php:88
+msgid "Scanning selected products for images..."
+msgstr "סורק מוצרים נבחרים לאיתור תמונות..."
+
+#: admin/class-prodaiim-admin.php:89
+msgid "No eligible images found in selected products."
+msgstr "לא נמצאו תמונות מתאימות במוצרים הנבחרים."
+
+#: admin/class-prodaiim-admin.php:90
+msgid "Start Live Bulk Upscale"
+msgstr "התחל שדרוג אצווה חי"
+
+#: admin/class-prodaiim-admin.php:91
+msgid "Queue in Background"
+msgstr "הכנס לתור ברקע"
+
+#: admin/class-prodaiim-admin.php:92
+msgid "Close"
+msgstr "סגור"
+
+#: admin/class-prodaiim-admin.php:93
+msgid "Reload Page"
+msgstr "טען מחדש את הדף"
+
+#: admin/class-prodaiim-admin.php:94
+msgid "Cancel"
+msgstr "ביטול"
+
+#: admin/class-prodaiim-admin.php:130
+msgid "Product Image Upscale Settings"
+msgstr "הגדרות שדרוג תמונות מוצר"
+
+#: admin/class-prodaiim-admin.php:131
+#: admin/class-prodaiim-admin.php:247
+#: admin/class-prodaiim-admin.php:257
+msgid "Product Image Upscale"
+msgstr "שדרוג תמונות מוצר"
+
+#: admin/class-prodaiim-admin.php:143
+msgid "Settings"
+msgstr "הגדרות"
+
+#: admin/class-prodaiim-admin.php:173
+msgid "AI-powered image upscaling for your store"
+msgstr "שדרוג תמונות מבוסס בינה מלאכותית לחנות שלך"
+
+#: admin/class-prodaiim-admin.php:177
+msgid "Visit Dashboard"
+msgstr "בקר בלוח הבקרה"
+
+#: admin/class-prodaiim-admin.php:187
+msgid "Configuration"
+msgstr "תצורה"
+
+#: admin/class-prodaiim-admin.php:192
+msgid "API Key"
+msgstr "מפתח API"
+
+#: admin/class-prodaiim-admin.php:193
+msgid "Enter your API key"
+msgstr "הזן את מפתח ה-API שלך"
+
+#: admin/class-prodaiim-admin.php:198
+#. translators: %s: link to dashboard
+msgid "Find your API key in your %s."
+msgstr "מצא את מפתח ה-API שלך ב%s."
+
+#: admin/class-prodaiim-admin.php:199
+msgid "Product Image Upscale dashboard"
+msgstr "לוח הבקרה של שדרוג תמונות מוצר"
+
+#: admin/class-prodaiim-admin.php:206
+msgid "Default Upscale Factor"
+msgstr "מקדם שדרוג ברירת מחדל"
+
+#: admin/class-prodaiim-admin.php:208
+msgid "2x — Fast / Balanced"
+msgstr "2x — מהיר / מאוזן"
+
+#: admin/class-prodaiim-admin.php:209
+msgid "4x — High Detail"
+msgstr "4x — פירוט גבוה"
+
+#: admin/class-prodaiim-admin.php:210
+msgid "8x — Maximum Quality"
+msgstr "8x — איכות מקסימלית"
+
+#: admin/class-prodaiim-admin.php:212
+msgid "Applied by default when upscaling from the Media Library. You can override per image."
+msgstr "מוחל כברירת מחדל בעת שדרוג מספריית המדיה. ניתן לשנות לכל תמונה בנפרד."
+
+#: admin/class-prodaiim-admin.php:215
+msgid "Save Settings"
+msgstr "שמור הגדרות"
+
+#: admin/class-prodaiim-admin.php:225
+msgid "Need help getting started?"
+msgstr "זקוק לעזרה בתחילת הדרך?"
+
+#: admin/class-prodaiim-admin.php:230
+#. translators: %s: link to main site
+msgid "Visit %s to create your account, grab your API key, and start upscaling product images right from your Media Library."
+msgstr "בקר ב%s כדי ליצור את חשבונך, לקבל את מפתח ה-API שלך, ולהתחיל לשדרג תמונות מוצר ישירות מספריית המדיה שלך."
+
+#: admin/class-prodaiim-admin.php:282
+msgid "AI Product Image Upscaler"
+msgstr "משדרג תמונות מוצר בינה מלאכותית"
+
+#: admin/class-prodaiim-admin.php:355
+msgid "No product images found"
+msgstr "לא נמצאו תמונות מוצר"
+
+#: admin/class-prodaiim-admin.php:356
+msgid "Please assign a Product Image (Featured Image) or add Gallery Images to upscale them directly with AI."
+msgstr "אנא הקצה תמונת מוצר (תמונה ראשית) או הוסף תמונות גלריה כדי לשדרג אותן ישירות עם בינה מלאכותית."
+
+#: admin/class-prodaiim-admin.php:367
+#. translators: %d: image count
+msgid "%d Image Found"
+msgid_plural "%d Images Found"
+msgstr[0] "נמצאה %d תמונה"
+msgstr[1] "נמצאו %d תמונות"
+
+#: admin/class-prodaiim-admin.php:377
+#. translators: %d: low resolution count
+msgid "%d Needs Upscaling (< 1000px)"
+msgid_plural "%d Need Upscaling (< 1000px)"
+msgstr[0] "%d זקוקה לשדרוג (< 1000px)"
+msgstr[1] "%d זקוקות לשדרוג (< 1000px)"
+
+#: admin/class-prodaiim-admin.php:384
+msgid "All Images High Res (≥ 1000px)"
+msgstr "כל התמונות ברזולוציה גבוהה (≥ 1000px)"
+
+#: admin/class-prodaiim-admin.php:391
+msgid "Batch Scale:"
+msgstr "סקייל אצווה:"
+
+#: admin/class-prodaiim-admin.php:393
+msgid "2x - Fast"
+msgstr "2x - מהיר"
+
+#: admin/class-prodaiim-admin.php:394
+msgid "4x - High Detail"
+msgstr "4x - פירוט גבוה"
+
+#: admin/class-prodaiim-admin.php:395
+msgid "8x - Max Quality"
+msgstr "8x - איכות מקסימלית"
+
+#: admin/class-prodaiim-admin.php:400
+msgid "Texture:"
+msgstr "מרקם:"
+
+#: admin/class-prodaiim-admin.php:402
+#: admin/class-prodaiim-admin.php:615
+msgid "None"
+msgstr "ללא"
+
+#: admin/class-prodaiim-admin.php:403
+#: admin/class-prodaiim-admin.php:514
+#: admin/class-prodaiim-admin.php:616
+msgid "Model"
+msgstr "דוגמן"
+
+#: admin/class-prodaiim-admin.php:404
+#: admin/class-prodaiim-admin.php:515
+#: admin/class-prodaiim-admin.php:617
+msgid "Fabric"
+msgstr "בד"
+
+#: admin/class-prodaiim-admin.php:405
+#: admin/class-prodaiim-admin.php:516
+#: admin/class-prodaiim-admin.php:618
+msgid "Leather"
+msgstr "עור"
+
+#: admin/class-prodaiim-admin.php:420
+msgid "Creates a new media attachment file instead of overwriting the original file."
+msgstr "יוצר קובץ מדיה חדש במקום להחליף את הקובץ המקורי."
+
+#: admin/class-prodaiim-admin.php:422
+msgid "Safe Duplication:"
+msgstr "שכפול בטוח:"
+
+#: admin/class-prodaiim-admin.php:423
+msgid "Create new high-res image & preserve original"
+msgstr "צור תמונה חדשה ברזולוציה גבוהה ושמור את המקור"
+
+#: admin/class-prodaiim-admin.php:428
+msgid "Select All Images"
+msgstr "בחר את כל התמונות"
+
+#: admin/class-prodaiim-admin.php:456
+msgid "View original full size image"
+msgstr "הצג את התמונה המקורית בגודל מלא"
+
+#: admin/class-prodaiim-admin.php:460
+msgid "Preview unavailable"
+msgstr "תצוגה מקדימה אינה זמינה"
+
+#: admin/class-prodaiim-admin.php:464
+msgid "View Full"
+msgstr "הצג מלא"
+
+#: admin/class-prodaiim-admin.php:481
+msgid "Low Res"
+msgstr "רזולוציה נמוכה"
+
+#: admin/class-prodaiim-admin.php:488
+msgid "Main Image"
+msgstr "תמונה ראשית"
+
+#: admin/class-prodaiim-admin.php:496
+msgid "Unknown"
+msgstr "לא ידוע"
+
+#: admin/class-prodaiim-admin.php:513
+msgid "Texture"
+msgstr "מרקם"
+
+#: admin/class-prodaiim-admin.php:528
+msgid "Set as Main Product Image"
+msgstr "הגדר כתמונת מוצר ראשית"
+
+#: admin/class-prodaiim-admin.php:565
+msgid "GIF not supported"
+msgstr "GIF אינו נתמך"
+
+#: admin/class-prodaiim-admin.php:587
+#. translators: %s: file size
+msgid "Too large: %s (max 50 MB)"
+msgstr "גדול מדי: %s (מקסימום 50 MB)"
+
+#: admin/class-prodaiim-admin.php:605
+msgid "Scale:"
+msgstr "סקייל:"
+
+#: admin/class-prodaiim-admin.php:634
+#: admin/class-prodaiim-admin.php:871
+#: admin/class-prodaiim-admin.php:1027
+msgid "Permission denied."
+msgstr "הגישה נדחתה."
+
+#: admin/class-prodaiim-admin.php:647
+msgid "Invalid Image."
+msgstr "תמונה לא חוקית."
+
+#: admin/class-prodaiim-admin.php:653
+msgid "GIF files are not supported for AI upscaling. Please use JPG, PNG, or WebP."
+msgstr "קבצי GIF אינם נתמכים לשדרוג בינה מלאכותית. אנא השתמש ב-JPG, PNG או WebP."
+
+#: admin/class-prodaiim-admin.php:663
+msgid "The image URL is not served over HTTPS. Please enable HTTPS on your site before upscaling."
+msgstr "כתובת ה-URL של התמונה אינה מוגשת דרך HTTPS. אנא הפעל HTTPS באתר שלך לפני השדרוג."
+
+#: admin/class-prodaiim-admin.php:674
+#. translators: %s: file size
+msgid "Image too large (%s). Maximum is 50 MB."
+msgstr "התמונה גדולה מדי (%s). המקסימום הוא 50 MB."
+
+#: admin/class-prodaiim-admin.php:719
+msgid "Image upscaled successfully."
+msgstr "התמונה שודרגה בהצלחה."
+
+#: admin/class-prodaiim-admin.php:747
+msgid "Processing started."
+msgstr "העיבוד התחיל."
+
+#: admin/class-prodaiim-admin.php:754
+msgid "Unknown response from API."
+msgstr "תגובה לא ידועה מה-API."
+
+#: admin/class-prodaiim-admin.php:768
+msgid "Invalid image URL."
+msgstr "כתובת URL של תמונה לא חוקית."
+
+#: admin/class-prodaiim-admin.php:800
+#. translators: 1: image title, 2: scale factor
+msgid "%s (Upscaled %dx)"
+msgstr "%s (שודרג %dx)"
+
+#: admin/class-prodaiim-admin.php:886
+msgid "Missing Image ID."
+msgstr "מזהה תמונה חסר."
+
+#: admin/class-prodaiim-admin.php:956
+msgid "Batch Upscale with Product Image Upscale"
+msgstr "שדרוג אצווה עם שדרוג תמונות מוצר"
+
+#: admin/class-prodaiim-admin.php:1016
+msgid "Upscale Images with AI"
+msgstr "שדרג תמונות עם בינה מלאכותית"
+
+#: admin/class-prodaiim-admin.php:1034
+msgid "No products specified."
+msgstr "לא צוינו מוצרים."
+
+#: admin/class-prodaiim-admin.php:1049
+#. translators: %d: product ID
+msgid "Product #%d"
+msgstr "מוצר מספר %d"
+
+#: admin/class-prodaiim-admin.php:1368
+msgid "Product Image Upscale: Background Job Started"
+msgstr "שדרוג תמונות מוצר: עבודת רקע התחילה"
+
+#: admin/class-prodaiim-admin.php:1373
+#. translators: 1: product count, 2: image count
+msgid "AI upscaling has been scheduled in the background for %1$d products (~%2$d images). Images will be updated automatically via WooCommerce Action Scheduler."
+msgstr "שדרוג בינה מלאכותית תוזמן ברקע עבור %1$d מוצרים (~%2$d תמונות). תמונות יעודכנו אוטומטית דרך מתזמן הפעולות של WooCommerce."
+
+#: admin/class-prodaiim-admin.php:1402
+#. translators: %d: count
+msgid "%d image successfully upscaled."
+msgid_plural "%d images successfully upscaled."
+msgstr[0] "תמונה %d שודרגה בהצלחה."
+msgstr[1] "%d תמונות שודרגו בהצלחה."
+
+#: admin/class-prodaiim-admin.php:1419
+msgid "Action Scheduler Not Found"
+msgstr "מתזמן הפעולות לא נמצא"
+
+#: admin/class-prodaiim-admin.php:1420
+msgid "WooCommerce Action Scheduler is not active on this site. Please use the Live Bulk Upscale modal from the Products list."
+msgstr "מתזמן הפעולות של WooCommerce אינו פעיל באתר זה. אנא השתמש בחלון השדרוג הקבוצתי החי מרשימת המוצרים."
+
+#: admin/class-prodaiim-admin.php (i18n modal strings)
+msgid "Bulk AI Image Upscaler"
+msgstr "משדרג תמונות המוני בינה מלאכותית"
+
+msgid "Products Selected"
+msgstr "מוצרים נבחרו"
+
+msgid "Total Images"
+msgstr "סה\"כ תמונות"
+
+msgid "Low Res (< 1000px)"
+msgstr "רזולוציה נמוכה (< 1000px)"
+
+msgid "All High Res"
+msgstr "כולן ברזולוציה גבוהה"
+
+msgid "Already Upscaled"
+msgstr "כבר שודרגו"
+
+msgid "None of the selected products have Featured or Gallery images assigned."
+msgstr "לאף אחד מהמוצרים הנבחרים לא מוקצות תמונות ראשיות או גלריה."
+
+msgid "1 product has no images and will be skipped."
+msgstr "מוצר 1 אינו כולל תמונות וידולג עליו."
+
+msgid "products have no images and will be skipped."
+msgstr "מוצרים אינם כוללים תמונות וידולג עליהם."
+
+msgid "0 images — skipped"
+msgstr "0 תמונות — דולג"
+
+msgid "Images to Upscale:"
+msgstr "תמונות לשדרוג:"
+
+msgid "All images in each product"
+msgstr "כל התמונות בכל מוצר"
+
+msgid "Primary (Featured) image only"
+msgstr "תמונה ראשית (מוצגת) בלבד"
+
+msgid "Upscale Factor:"
+msgstr "מקדם שדרוג:"
+
+msgid "2x - Fast (Double Resolution)"
+msgstr "2x - מהיר (רזולוציה כפולה)"
+
+msgid "4x - High Detail (Quadruple)"
+msgstr "4x - פירוט גבוה (פי ארבע)"
+
+msgid "8x - Ultra HD (Max Quality)"
+msgstr "8x - Ultra HD (איכות מקסימלית)"
+
+msgid "Texture Preset:"
+msgstr "הגדרת מרקם מוגדרת מראש:"
+
+msgid "None (Standard)"
+msgstr "ללא (סטנדרטי)"
+
+msgid "Model / Apparel"
+msgstr "דוגמן / ביגוד"
+
+msgid "Fabric / Textile"
+msgstr "בד / טקסטיל"
+
+msgid "Leather / Hard Goods"
+msgstr "עור / מוצרים קשיחים"
+
+msgid "Creates a new media attachment file instead of permanently overwriting"
+msgstr "יוצר קובץ מדיה חדש במקום להחליף לצמיתות"
+
+msgid "Preserve original files"
+msgstr "שמור קבצים מקוריים"
+
+msgid "Set upscaled image as main featured image"
+msgstr "הגדר תמונה משודרגת כתמונה הראשית המוצגת"
+
+msgid "Skip already upscaled images"
+msgstr "דלג על תמונות שכבר שודרגו"
+
+msgid "Only upscale low-resolution images (< 1000px)"
+msgstr "שדרג רק תמונות ברזולוציה נמוכה (< 1000px)"
+
+msgid "images"
+msgstr "תמונות"
+
+msgid "Main"
+msgstr "ראשית"
+
+msgid "Gallery"
+msgstr "גלריה"
+
+msgid "Preparing queue..."
+msgstr "מכין תור..."
+
+msgid "Nothing to Upscale"
+msgstr "אין מה לשדרג"
+
+msgid "No images match the selected scope and filter criteria."
+msgstr "אין תמונות התואמות את הטווח ומסני הסינון הנבחרים."
+
+msgid "Upscale Images"
+msgstr "שדרג תמונות"
+
+msgid "Upscale 1 Image"
+msgstr "שדרג תמונה 1"
+
+msgid "Upscale %d Images"
+msgstr "שדרג %d תמונות"
+
+msgid "This batch includes %d images. Running live may take several minutes. You can also click Queue in Background."
+msgstr "אצווה זו כוללת %d תמונות. הפעלה חיה עשויה להימשך מספר דקות. ניתן גם ללחוץ על הכנס לתור ברקע."
+
+msgid "Upscaling"
+msgstr "מבצע שדרוג"
+
+msgid "Run in background via WooCommerce Action Scheduler"
+msgstr "הפעל ברקע דרך מתזמן הפעולות של WooCommerce"
+
+msgid "Not needed when overwriting original"
+msgstr "לא נדרש בעת החלפת המקור"
+
+msgid "Upscaling is in progress. Are you sure you want to cancel remaining items?"
+msgstr "השדרוג בתהליך. האם אתה בטוח שברצונך לבטל את הפריטים הנותרים?"

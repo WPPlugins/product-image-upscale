@@ -4,11 +4,11 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Upscale product images directly from the WordPress Media Library and WooCommerce product editor using AI. Supports 2x, 4x, and 8x enlargement.
+Upscale product images directly from the WordPress Media Library and WooCommerce product editor using AI. Supports 2x, 4x, and 8x enlargement. Available in English, German, and Hebrew.
 
 == Description ==
 
@@ -20,6 +20,7 @@ When you click "Upscale", the plugin sends the image to the Product Image Upscal
 
 = Features =
 
+* **Multi-Language & RTL Ready** — Fully localized into German (de_DE) and Hebrew (he_IL) with complete right-to-left (RTL) interface support.
 * **Deep WooCommerce Integration** — Dedicated AI Image Upscaler meta box directly inside the WooCommerce Product Edit screen.
 * **Global WooCommerce Products Bulk Action** — Upscale images across multiple selected products from the main Products list with an interactive Dark Glassmorphic modal.
 * **WooCommerce Action Scheduler Support** — Queue large catalog batches to process asynchronously in the background with admin notice feedback.
@@ -105,6 +106,13 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.0.6 =
+* Feature: Added complete German (de_DE) and Hebrew (he_IL) translations with full RTL layout support.
+* Feature: Comprehensive internationalization (i18n) across all admin JavaScript dialogs, bulk upscale modals, and status notices.
+* Fix: Resolved persistent "Requesting..." button state bug in Media Library list view, providing instant UI feedback upon completion.
+* Fix: Preserved SVG action icons when dynamically updating upscale button state labels.
+* Improvement: Dynamic button replacement to "Upscaled" state upon successful enhancement in Media Library without requiring a page refresh.
+
 = 1.0.5 =
 * Feature: Global Bulk Upscale action on WooCommerce Products list view with interactive Dark Glassmorphic modal.
 * Feature: Automatic product image scanning with low-resolution detection (< 1000px) and already-upscaled indicators.
@@ -143,6 +151,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.0.6 =
+Adds German and Hebrew translations, complete JavaScript modal localization, and fixes Media Library button state handling. Recommended for all users.
 
 = 1.0.5 =
 Adds Global WooCommerce Bulk Upscale modal, Action Scheduler background queueing, and enhanced Safe Duplication. Highly recommended for all WooCommerce store owners.

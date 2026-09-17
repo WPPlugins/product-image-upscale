@@ -60,7 +60,7 @@ jQuery(document).ready(function ($) {
 
     var $feedback = $wrapper.find('.piu-feedback');
 
-    $btn.addClass('disabled').text(i18n.requesting || 'Requesting...');
+    $btn.addClass('disabled').find('span').text(i18n.requesting || 'Requesting...');
     $feedback.html(
       '<div class="piu-status-pill piu-status-processing"><svg class="piu-icon-sm piu-animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity="0.25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>' + escapeHtml(i18n.processing || 'Processing...') + '</span></div>' +
       '<div class="piu-feedback-eta">' + escapeHtml(i18n.eta || 'ETA: ~5s') + '</div>'
@@ -88,18 +88,18 @@ jQuery(document).ready(function ($) {
             pollStatus(response.data.id, postId, productId, texture, scale, replace, setAsPrimary, $wrapper, 0, callback);
           } else {
             $feedback.html('<span class="piu-text-warn">' + escapeHtml(i18n.refresh || 'Processing started... please refresh later.') + '</span>');
-            $btn.removeClass('disabled').text(i18n.upscale || 'Upscale');
+            $btn.removeClass('disabled').find('span').text(i18n.upscale || 'Upscale');
             if (typeof callback === 'function') callback(false);
           }
         } else {
           $feedback.html('<span class="piu-text-danger">' + escapeHtml(response.data && response.data.message ? response.data.message : 'Error') + '</span>');
-          $btn.removeClass('disabled').text(i18n.try_again || 'Try Again');
+          $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
           if (typeof callback === 'function') callback(false);
         }
       },
       error: function () {
         $feedback.html('<span class="piu-text-danger">' + escapeHtml(i18n.req_failed || 'Request failed') + '</span>');
-        $btn.removeClass('disabled').text(i18n.try_again || 'Try Again');
+        $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
         if (typeof callback === 'function') callback(false);
       },
     });
@@ -111,7 +111,7 @@ jQuery(document).ready(function ($) {
 
     if (attempt >= MAX_POLL_ATTEMPTS) {
       $feedback.html('<span class="piu-text-warn">' + escapeHtml(i18n.timeout || 'Still processing. Please refresh the page later.') + '</span>');
-      $btn.removeClass('disabled').text(i18n.upscale || 'Upscale');
+      $btn.removeClass('disabled').find('span').text(i18n.upscale || 'Upscale');
       if (typeof callback === 'function') callback(false);
       return;
     }
@@ -139,18 +139,18 @@ jQuery(document).ready(function ($) {
               pollStatus(imageId, postId, productId, texture, scale, replace, setAsPrimary, $wrapper, attempt + 1, callback);
             } else {
               $feedback.html('<span class="piu-text-danger">' + escapeHtml(i18n.failed || 'Upscale Failed') + '</span>');
-              $btn.removeClass('disabled').text(i18n.try_again || 'Try Again');
+              $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
               if (typeof callback === 'function') callback(false);
             }
           } else {
             $feedback.html('<span class="piu-text-danger">' + escapeHtml(response.data && response.data.message ? response.data.message : 'Error') + '</span>');
-            $btn.removeClass('disabled').text(i18n.try_again || 'Try Again');
+            $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
             if (typeof callback === 'function') callback(false);
           }
         },
         error: function () {
           $feedback.html('<span class="piu-text-danger">' + escapeHtml(i18n.check_fail || 'Status check failed') + '</span>');
-          $btn.removeClass('disabled').text(i18n.try_again || 'Try Again');
+          $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
           if (typeof callback === 'function') callback(false);
         },
       });
@@ -158,12 +158,29 @@ jQuery(document).ready(function ($) {
   }
 
   function markAsDone($wrapper, data) {
-    // Show temporary success message
+    var $card = $wrapper.closest('.piu-image-card');
+    var isInProductMetaBox = $wrapper.closest('.piu-product-metabox-wrap').length > 0 || $card.length > 0;
+
+    if (!isInProductMetaBox) {
+      // Media Library list column or single attachment edit:
+      // Permanently replace the entire wrapper with the Upscaled pill — matches PHP render on reload.
+      var upscaledPillHtml =
+        '<div class="piu-status-pill piu-status-done">' +
+          '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>' +
+          '</svg>' +
+          '<span>' + escapeHtml(i18n.upscaled || 'Upscaled') + '</span>' +
+        '</div>';
+      $wrapper.replaceWith(upscaledPillHtml);
+      return;
+    }
+
+    // Product meta box card: show upscaled badge permanently on the card
     $wrapper.find('.piu-upscale-btn span').text(i18n.upscaled || 'Upscaled!');
     $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-primary').addClass('piu-btn-secondary');
-    $wrapper.find('.piu-feedback').html('<span style="color:#10b981; font-size:12px;">Success</span>');
+    $wrapper.find('.piu-feedback').html('<span style="color:#10b981; font-size:12px;">' + escapeHtml(i18n.upscaled || 'Upscaled') + '</span>');
     setTimeout(function() {
-      $wrapper.find('.piu-upscale-btn span').text(i18n.upscale || 'Upscale Again');
+      $wrapper.find('.piu-upscale-btn span').text(i18n.upscale || 'Upscale');
       $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-secondary').addClass('piu-btn-primary');
       $wrapper.find('.piu-feedback').empty();
     }, 3000);
@@ -210,7 +227,7 @@ jQuery(document).ready(function ($) {
         $('.piu-image-card .piu-set-primary-checkbox').prop('checked', false);
 
         $card.addClass('piu-card-primary');
-        $card.find('.piu-card-preview-area').append('<div class="piu-card-overlay-bottom-left"><span class="piu-badge piu-badge-primary">★ ' + escapeHtml(i18n.primary || 'Main Image') + '</span></div>');
+        $card.find('.piu-card-preview-area').append('<div class="piu-card-overlay-bottom-left"><span class="piu-badge piu-badge-primary">★ ' + escapeHtml(i18n.primary_updated || i18n.primary || 'Main Image') + '</span></div>');
         $card.find('.piu-set-primary-compact').hide();
         $card.find('.piu-set-primary-checkbox').prop('checked', true);
 
@@ -328,7 +345,7 @@ jQuery(document).ready(function ($) {
 
     $progressWrap.slideDown(200);
     $progressFill.css('width', '5%');
-    $progressText.text('Preparing batch...');
+    $progressText.text(i18n.processing || 'Processing...');
 
     var queue = [];
     $checked.each(function () {
@@ -363,7 +380,7 @@ jQuery(document).ready(function ($) {
       var $currentWrapper = queue[currentIndex];
       var progressPercent = Math.round((currentIndex / total) * 100);
       $progressFill.css('width', Math.max(progressPercent, 10) + '%');
-      $progressText.text('Processing image ' + (currentIndex + 1) + ' of ' + total + '...');
+      $progressText.text(i18n.processing + ' ' + (currentIndex + 1) + '/' + total);
 
       runSingleUpscale($currentWrapper, function (success) {
         if (success) successCount++;
@@ -452,7 +469,7 @@ jQuery(document).ready(function ($) {
     isBulkProcessing = false;
     scannedData = null;
 
-    $backdrop.find('.piu-bm-subtitle').text(productIds.length + ' products selected');
+    $backdrop.find('.piu-bm-subtitle').text(productIds.length + ' ' + (i18n.products_selected || 'products selected'));
     $backdrop.find('.piu-bm-loading').show();
     $backdrop.find('.piu-bm-content').hide().empty();
     $backdrop.find('.piu-bm-footer').hide().empty();
@@ -471,7 +488,7 @@ jQuery(document).ready(function ($) {
           scannedData = res.data;
           renderBulkModal(res.data);
         } else {
-          renderBulkModalError(res.data && res.data.message ? res.data.message : 'Error retrieving product data.');
+          renderBulkModalError(res.data && res.data.message ? res.data.message : i18n.req_failed || 'Error retrieving product data.');
         }
       },
       error: function () {
@@ -506,7 +523,7 @@ jQuery(document).ready(function ($) {
           '</div>' +
           '<div class="piu-empty-content">' +
             '<div class="piu-empty-title">' + escapeHtml(i18n.no_images_found || 'No eligible images found') + '</div>' +
-            '<div class="piu-empty-desc">None of the selected products have Featured or Gallery images assigned.</div>' +
+            '<div class="piu-empty-desc">' + escapeHtml(i18n.no_images_assigned || 'None of the selected products have Featured or Gallery images assigned.') + '</div>' +
           '</div>' +
         '</div>'
       );
@@ -522,18 +539,21 @@ jQuery(document).ready(function ($) {
 
     var statsHtml =
       '<div class="piu-bm-stats-bar">' +
-        '<span class="piu-stat-badge piu-stat-total">' + data.total_products + ' Products Selected</span>' +
-        '<span class="piu-stat-badge piu-stat-total">' + data.total_images + ' Total Images</span>' +
-        (data.low_res_count > 0 ? '<span class="piu-stat-badge piu-stat-warn">' + data.low_res_count + ' Low Res (&lt; 1000px)</span>' : '<span class="piu-stat-badge piu-stat-ok">All High Res</span>') +
-        (data.already_upscaled_count > 0 ? '<span class="piu-stat-badge piu-stat-done">' + data.already_upscaled_count + ' Already Upscaled</span>' : '') +
+        '<span class="piu-stat-badge piu-stat-total">' + data.total_products + ' ' + escapeHtml(i18n.products_selected || 'Products Selected') + '</span>' +
+        '<span class="piu-stat-badge piu-stat-total">' + data.total_images + ' ' + escapeHtml(i18n.total_images || 'Total Images') + '</span>' +
+        (data.low_res_count > 0 ? '<span class="piu-stat-badge piu-stat-warn">' + data.low_res_count + ' ' + escapeHtml(i18n.low_res_label || 'Low Res (< 1000px)') + '</span>' : '<span class="piu-stat-badge piu-stat-ok">' + escapeHtml(i18n.all_high_res || 'All High Res') + '</span>') +
+        (data.already_upscaled_count > 0 ? '<span class="piu-stat-badge piu-stat-done">' + data.already_upscaled_count + ' ' + escapeHtml(i18n.already_upscaled || 'Already Upscaled') + '</span>' : '') +
       '</div>';
 
     var bannerHtml = '';
     if (noImageProducts.length > 0) {
+      var skipMsg = noImageProducts.length === 1
+        ? escapeHtml(i18n.one_product_no_images || '1 product has no images and will be skipped.')
+        : noImageProducts.length + ' ' + escapeHtml(i18n.n_products_no_images || 'products have no images and will be skipped.');
       bannerHtml +=
         '<div class="piu-bm-banner piu-bm-banner-warn">' +
           '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>' +
-          '<span>' + (noImageProducts.length === 1 ? '1 product has no images and will be skipped.' : noImageProducts.length + ' products have no images and will be skipped.') + '</span>' +
+          '<span>' + skipMsg + '</span>' +
         '</div>';
     }
 
@@ -541,49 +561,49 @@ jQuery(document).ready(function ($) {
       '<div class="piu-bm-controls-panel">' +
         '<div class="piu-bm-controls-row">' +
           '<div class="piu-bm-field">' +
-            '<label class="piu-control-label">Images to Upscale:</label>' +
+            '<label class="piu-control-label">' + escapeHtml(i18n.images_to_upscale || 'Images to Upscale:') + '</label>' +
             '<select id="piu-bm-image-scope" class="piu-select">' +
-              '<option value="all" selected>All images in each product</option>' +
-              '<option value="primary">Primary (Featured) image only</option>' +
+              '<option value="all" selected>' + escapeHtml(i18n.scope_all || 'All images in each product') + '</option>' +
+              '<option value="primary">' + escapeHtml(i18n.scope_primary || 'Primary (Featured) image only') + '</option>' +
             '</select>' +
           '</div>' +
           '<div class="piu-bm-field">' +
-            '<label class="piu-control-label">Upscale Factor:</label>' +
+            '<label class="piu-control-label">' + escapeHtml(i18n.upscale_factor_label || 'Upscale Factor:') + '</label>' +
             '<select id="piu-bm-scale" class="piu-select">' +
-              '<option value="2">2x - Fast (Double Resolution)</option>' +
-              '<option value="4" selected>4x - High Detail (Quadruple)</option>' +
-              '<option value="8">8x - Ultra HD (Max Quality)</option>' +
+              '<option value="2">' + escapeHtml(i18n.scale_2x || '2x - Fast (Double Resolution)') + '</option>' +
+              '<option value="4" selected>' + escapeHtml(i18n.scale_4x || '4x - High Detail (Quadruple)') + '</option>' +
+              '<option value="8">' + escapeHtml(i18n.scale_8x || '8x - Ultra HD (Max Quality)') + '</option>' +
             '</select>' +
           '</div>' +
         '</div>' +
         '<div class="piu-bm-controls-row">' +
           '<div class="piu-bm-field">' +
-            '<label class="piu-control-label">Texture Preset:</label>' +
+            '<label class="piu-control-label">' + escapeHtml(i18n.texture_preset_label || 'Texture Preset:') + '</label>' +
             '<select id="piu-bm-texture" class="piu-select">' +
-              '<option value="">None (Standard)</option>' +
-              '<option value="Model">Model / Apparel</option>' +
-              '<option value="Fabric">Fabric / Textile</option>' +
-              '<option value="Leather">Leather / Hard Goods</option>' +
+              '<option value="">' + escapeHtml(i18n.texture_none || 'None (Standard)') + '</option>' +
+              '<option value="Model">' + escapeHtml(i18n.texture_model || 'Model / Apparel') + '</option>' +
+              '<option value="Fabric">' + escapeHtml(i18n.texture_fabric || 'Fabric / Textile') + '</option>' +
+              '<option value="Leather">' + escapeHtml(i18n.texture_leather || 'Leather / Hard Goods') + '</option>' +
             '</select>' +
           '</div>' +
           '<div class="piu-bm-field piu-bm-field-empty"></div>' +
         '</div>' +
         '<div class="piu-bm-options-grid">' +
-          '<label class="piu-checkbox-label" title="Creates a new media attachment file instead of permanently overwriting">' +
+          '<label class="piu-checkbox-label" title="' + escapeHtml(i18n.safe_mode_title || 'Creates a new media attachment file instead of permanently overwriting') + '">' +
             '<input type="checkbox" id="piu-bm-safe-mode" checked>' +
-            '<strong>Safe Duplication:</strong> Preserve original files' +
+            '<strong>' + escapeHtml(i18n.safe_duplication || 'Safe Duplication:') + '</strong> ' + escapeHtml(i18n.safe_mode_desc || 'Preserve original files') +
           '</label>' +
           '<label class="piu-checkbox-label" id="piu-bm-set-primary-wrapper">' +
             '<input type="checkbox" id="piu-bm-set-primary" checked>' +
-            '<span>Set upscaled image as main featured image</span>' +
+            '<span>' + escapeHtml(i18n.set_as_featured || 'Set upscaled image as main featured image') + '</span>' +
           '</label>' +
           '<label class="piu-checkbox-label">' +
             '<input type="checkbox" id="piu-bm-skip-upscaled" ' + (data.already_upscaled_count > 0 ? 'checked' : '') + '>' +
-            'Skip already upscaled images' +
+            escapeHtml(i18n.skip_upscaled || 'Skip already upscaled images') +
           '</label>' +
           '<label class="piu-checkbox-label">' +
             '<input type="checkbox" id="piu-bm-only-low-res">' +
-            'Only upscale low-resolution images (&lt; 1000px)' +
+            escapeHtml(i18n.only_low_res || 'Only upscale low-resolution images (< 1000px)') +
           '</label>' +
         '</div>' +
       '</div>';
@@ -599,7 +619,7 @@ jQuery(document).ready(function ($) {
           '<div class="piu-bm-product-item piu-bm-product-empty" data-product-id="' + p.id + '">' +
             '<div class="piu-bm-product-head">' +
               '<strong class="piu-bm-product-name">' + escapeHtml(p.title) + '</strong>' +
-              '<span class="piu-stat-badge piu-stat-warn">0 images — skipped</span>' +
+              '<span class="piu-stat-badge piu-stat-warn">' + escapeHtml(i18n.zero_images_skipped || '0 images — skipped') + '</span>' +
             '</div>' +
           '</div>';
         return;
@@ -609,12 +629,12 @@ jQuery(document).ready(function ($) {
         '<div class="piu-bm-product-item" data-product-id="' + p.id + '">' +
           '<div class="piu-bm-product-head">' +
             '<strong class="piu-bm-product-name">' + escapeHtml(p.title) + '</strong>' +
-            '<span class="piu-text-xs piu-text-muted">(' + p.images.length + ' images)</span>' +
+            '<span class="piu-text-xs piu-text-muted">(' + p.images.length + ' ' + escapeHtml(i18n.images_label || 'images') + ')</span>' +
           '</div>' +
           '<div class="piu-bm-product-thumbs">';
 
       p.images.forEach(function (img) {
-        var pill = img.role === 'primary' ? '<span class="piu-chip-role">Main</span>' : '';
+        var pill = img.role === 'primary' ? '<span class="piu-chip-role">' + escapeHtml(i18n.chip_main || 'Main') + '</span>' : '';
         var warn = img.is_low_res ? '<span class="piu-chip-warn">&lt;1k</span>' : '';
         var done = img.is_upscaled ? '<span class="piu-chip-done">✓</span>' : '';
         previewHtml +=
@@ -635,7 +655,7 @@ jQuery(document).ready(function ($) {
     var progressHtml =
       '<div class="piu-bm-progress-wrap" style="display:none;">' +
         '<div class="piu-bm-progress-header">' +
-          '<div class="piu-bm-progress-text">Preparing queue...</div>' +
+          '<div class="piu-bm-progress-text">' + escapeHtml(i18n.preparing_queue || 'Preparing queue...') + '</div>' +
           '<div class="piu-bm-progress-pct">0%</div>' +
         '</div>' +
         '<div class="piu-bulk-progress-bar"><div class="piu-bulk-progress-fill" style="width:0%;"></div></div>' +
@@ -653,7 +673,7 @@ jQuery(document).ready(function ($) {
 
     if (data.has_action_scheduler) {
       footerHtml +=
-        '<button type="button" class="piu-btn-secondary piu-bm-queue-bg-btn" title="Run in background via WooCommerce Action Scheduler">' +
+        '<button type="button" class="piu-btn-secondary piu-bm-queue-bg-btn" title="' + escapeHtml(i18n.queue_bg_title || 'Run in background via WooCommerce Action Scheduler') + '">' +
           '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' +
           '<span>' + escapeHtml(i18n.queue_background || 'Queue in Background') + '</span>' +
         '</button>';
@@ -662,7 +682,7 @@ jQuery(document).ready(function ($) {
     footerHtml +=
       '<button type="button" class="piu-btn-primary piu-bm-start-btn">' +
         '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>' +
-        '<span class="piu-bm-start-label">Upscale Images</span>' +
+        '<span class="piu-bm-start-label">' + escapeHtml(i18n.upscale_images || 'Upscale Images') + '</span>' +
       '</button>' +
     '</div>';
 
@@ -711,21 +731,27 @@ jQuery(document).ready(function ($) {
     var $info = $('#piu-bm-queue-info');
 
     if (count === 0) {
-      $startLabel.text('Nothing to Upscale');
+      $startLabel.text(i18n.nothing_to_upscale || 'Nothing to Upscale');
       $startBtn.attr('disabled', 'disabled').addClass('disabled');
       $info.html(
         '<div class="piu-bm-banner piu-bm-banner-info">' +
-          '<span>No images match the selected scope and filter criteria.</span>' +
+          '<span>' + escapeHtml(i18n.no_match_criteria || 'No images match the selected scope and filter criteria.') + '</span>' +
         '</div>'
       );
     } else {
-      $startLabel.text(count === 1 ? 'Upscale 1 Image' : 'Upscale ' + count + ' Images');
+      $startLabel.text(count === 1
+        ? escapeHtml(i18n.upscale_one || 'Upscale 1 Image')
+        : escapeHtml(i18n.upscale_count || 'Upscale Images').replace('%d', count)
+      );
+      if (count > 1 && !i18n.upscale_count) {
+        $startLabel.text('Upscale ' + count + ' Images');
+      }
       $startBtn.removeAttr('disabled').removeClass('disabled');
 
       if (count > 20) {
         $info.html(
           '<div class="piu-bm-banner piu-bm-banner-info">' +
-            '<span>This batch includes <strong>' + count + ' images</strong>. Running live in-browser may take several minutes. You can also click <strong>Queue in Background</strong> to process them via Action Scheduler.</span>' +
+            '<span>' + escapeHtml((i18n.large_batch_info || 'This batch includes %d images. Running live may take several minutes. You can also click Queue in Background.').replace('%d', count)) + '</span>' +
           '</div>'
         );
       } else {
@@ -748,7 +774,7 @@ jQuery(document).ready(function ($) {
       $('#piu-bm-set-primary-wrapper').css({'opacity': '1', 'cursor': 'pointer'}).attr('title', '');
     } else {
       $('#piu-bm-set-primary').prop('disabled', true);
-      $('#piu-bm-set-primary-wrapper').css({'opacity': '0.6', 'cursor': 'not-allowed'}).attr('title', 'Not needed when overwriting original');
+      $('#piu-bm-set-primary-wrapper').css({'opacity': '0.6', 'cursor': 'not-allowed'}).attr('title', i18n.not_needed_overwrite || 'Not needed when overwriting original');
     }
   });
 
@@ -758,7 +784,7 @@ jQuery(document).ready(function ($) {
       $('.piu-set-primary-compact').css({ 'opacity': '1', 'cursor': 'pointer' }).attr('title', i18n.set_main_image || 'Set as Main Product Image');
     } else {
       $('.piu-set-primary-checkbox').prop('disabled', true);
-      $('.piu-set-primary-compact').css({ 'opacity': '0.4', 'cursor': 'not-allowed' }).attr('title', 'Not needed when overwriting original file');
+      $('.piu-set-primary-compact').css({ 'opacity': '0.4', 'cursor': 'not-allowed' }).attr('title', i18n.not_needed_overwrite || 'Not needed when overwriting original file');
     }
   });
 
@@ -766,7 +792,7 @@ jQuery(document).ready(function ($) {
   $(document).on('click', '.piu-bm-close, .piu-bm-close-btn', function (e) {
     e.preventDefault();
     if (isBulkProcessing) {
-      if (!confirm('Upscaling is in progress. Are you sure you want to cancel remaining items?')) {
+      if (!confirm(i18n.cancel_confirm || 'Upscaling is in progress. Are you sure you want to cancel remaining items?')) {
         return;
       }
     }
@@ -815,7 +841,7 @@ jQuery(document).ready(function ($) {
     var queue = getCandidateQueue();
 
     if (!queue.length) {
-      alert('No images match the selected filter criteria.');
+      alert(i18n.no_match_criteria || 'No images match the selected filter criteria.');
       return;
     }
 
@@ -871,7 +897,10 @@ jQuery(document).ready(function ($) {
       var pct = Math.round((currentIndex / total) * 100);
       $progressFill.css('width', Math.max(pct, 5) + '%');
       $progressPct.text(pct + '%');
-      $progressText.text('Upscaling ' + (currentIndex + 1) + ' of ' + total + ': ' + item.productTitle + ' (' + (item.role === 'primary' ? 'Main' : 'Gallery') + ')');
+      $progressText.text(
+        escapeHtml(i18n.upscaling_item || 'Upscaling') + ' ' + (currentIndex + 1) + '/' + total + ': ' +
+        item.productTitle + ' (' + (item.role === 'primary' ? escapeHtml(i18n.chip_main || 'Main') : escapeHtml(i18n.chip_gallery || 'Gallery')) + ')'
+      );
 
       // Highlight active chip
       $('.piu-bm-thumb-chip').removeClass('piu-chip-active');
@@ -956,7 +985,7 @@ jQuery(document).ready(function ($) {
         }
       },
       error: function () {
-        callback(false, { message: 'Request failed' });
+        callback(false, { message: i18n.req_failed || 'Request failed' });
       },
     });
   }
@@ -964,7 +993,7 @@ jQuery(document).ready(function ($) {
   function pollBulkItemStatus(imageId, item, options, attempt, callback) {
     if (!isBulkProcessing) return;
     if (attempt >= MAX_POLL_ATTEMPTS) {
-      callback(false, { message: 'Timeout' });
+      callback(false, { message: i18n.timeout || 'Timeout' });
       return;
     }
 
@@ -998,7 +1027,7 @@ jQuery(document).ready(function ($) {
           }
         },
         error: function () {
-          callback(false, { message: 'Status check error' });
+          callback(false, { message: i18n.check_fail || 'Status check error' });
         },
       });
     }, 3000);

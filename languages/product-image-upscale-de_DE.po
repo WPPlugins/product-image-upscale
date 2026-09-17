@@ -1,0 +1,578 @@
+# German (Germany) translation for Product Image Upscale
+# Copyright (C) 2026 Puskal Kafle
+# This file is distributed under the GPLv2 or later.
+# Translator: Puskal Kafle
+msgid ""
+msgstr ""
+"Project-Id-Version: Product Image Upscale 1.0.5\n"
+"Report-Msgid-Bugs-To: https://www.productimageupscale.com\n"
+"POT-Creation-Date: 2026-09-17 00:00+0000\n"
+"PO-Revision-Date: 2026-09-17 00:00+0000\n"
+"Last-Translator: Puskal Kafle <hello@productimageupscale.com>\n"
+"Language-Team: German <de@li.org>\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Manually created\n"
+
+#: includes/class-prodaiim-api.php:24
+msgid "Missing API Key"
+msgstr "API-Schlüssel fehlt"
+
+#: includes/class-prodaiim-api.php:69
+msgid "Invalid API Response"
+msgstr "Ungültige API-Antwort"
+
+#: includes/class-prodaiim-api.php:92
+msgid "You have no credits remaining. Please purchase more credits from the dashboard to continue upscaling."
+msgstr "Sie haben keine Credits mehr. Bitte kaufen Sie weitere Credits im Dashboard, um mit der Hochskalierung fortzufahren."
+
+#: includes/class-prodaiim-api.php:95
+msgid "Your account has been blocked. Please contact support."
+msgstr "Ihr Konto wurde gesperrt. Bitte kontaktieren Sie den Support."
+
+#: includes/class-prodaiim-api.php:100
+msgid "Error: Function not found. Please check your API Endpoint URL in settings."
+msgstr "Fehler: Funktion nicht gefunden. Bitte überprüfen Sie die API-Endpunkt-URL in den Einstellungen."
+
+#: includes/class-prodaiim-api.php:102
+msgid "This shop is not connected to an account. Please connect from the Integrations page in the dashboard."
+msgstr "Dieser Shop ist mit keinem Konto verbunden. Bitte verbinden Sie ihn über die Integrationsseite im Dashboard."
+
+#: includes/class-prodaiim-api.php:106
+msgid "Unknown API Error"
+msgstr "Unbekannter API-Fehler"
+
+#: includes/class-prodaiim-api.php:115
+msgid "Missing API Configuration"
+msgstr "API-Konfiguration fehlt"
+
+#: includes/class-prodaiim-api.php:139
+msgid "Invalid Status Response"
+msgstr "Ungültige Statusantwort"
+
+#: includes/class-prodaiim-api.php:150
+msgid "Unknown Status Error"
+msgstr "Unbekannter Statusfehler"
+
+#: admin/class-prodaiim-admin.php:72
+msgid "Requesting..."
+msgstr "Anfrage läuft..."
+
+#: admin/class-prodaiim-admin.php:73
+msgid "Processing..."
+msgstr "Verarbeitung läuft..."
+
+#: admin/class-prodaiim-admin.php:74
+msgid "ETA: ~5s"
+msgstr "ETA: ~5 Sek."
+
+#: admin/class-prodaiim-admin.php:75
+#: admin/class-prodaiim-admin.php:477
+#: admin/class-prodaiim-admin.php:574
+msgid "Upscaled"
+msgstr "Hochskaliert"
+
+#: admin/class-prodaiim-admin.php:76
+#: admin/class-prodaiim-admin.php:525
+#: admin/class-prodaiim-admin.php:601
+msgid "Upscale"
+msgstr "Hochskalieren"
+
+#: admin/class-prodaiim-admin.php:77
+#: admin/class-prodaiim-admin.php:413
+msgid "Upscale Selected"
+msgstr "Auswahl hochskalieren"
+
+#: admin/class-prodaiim-admin.php:78
+msgid "Try Again"
+msgstr "Erneut versuchen"
+
+#: admin/class-prodaiim-admin.php:79
+msgid "Upscale Failed"
+msgstr "Hochskalierung fehlgeschlagen"
+
+#: admin/class-prodaiim-admin.php:80
+msgid "Processing started... please refresh later."
+msgstr "Verarbeitung gestartet... Bitte später aktualisieren."
+
+#: admin/class-prodaiim-admin.php:81
+msgid "Still processing. Please refresh the page later to check status."
+msgstr "Verarbeitung läuft noch. Bitte laden Sie die Seite später neu, um den Status zu überprüfen."
+
+#: admin/class-prodaiim-admin.php:82
+msgid "Request failed"
+msgstr "Anfrage fehlgeschlagen"
+
+#: admin/class-prodaiim-admin.php:83
+msgid "Status check failed"
+msgstr "Statusprüfung fehlgeschlagen"
+
+#: admin/class-prodaiim-admin.php:84
+msgid "Please select at least one image to upscale."
+msgstr "Bitte wählen Sie mindestens ein Bild zum Hochskalieren aus."
+
+#: admin/class-prodaiim-admin.php:85
+msgid "Please select at least one product to upscale images."
+msgstr "Bitte wählen Sie mindestens ein Produkt aus, um Bilder hochzuskalieren."
+
+#: admin/class-prodaiim-admin.php:86
+msgid "Batch upscale completed!"
+msgstr "Stapel-Hochskalierung abgeschlossen!"
+
+#: admin/class-prodaiim-admin.php:87
+msgid "Primary Image Updated"
+msgstr "Hauptbild aktualisiert"
+
+#: admin/class-prodaiim-admin.php:88
+msgid "Scanning selected products for images..."
+msgstr "Ausgewählte Produkte werden nach Bildern durchsucht..."
+
+#: admin/class-prodaiim-admin.php:89
+msgid "No eligible images found in selected products."
+msgstr "Keine geeigneten Bilder in den ausgewählten Produkten gefunden."
+
+#: admin/class-prodaiim-admin.php:90
+msgid "Start Live Bulk Upscale"
+msgstr "Live-Stapel-Hochskalierung starten"
+
+#: admin/class-prodaiim-admin.php:91
+msgid "Queue in Background"
+msgstr "Im Hintergrund einreihen"
+
+#: admin/class-prodaiim-admin.php:92
+msgid "Close"
+msgstr "Schließen"
+
+#: admin/class-prodaiim-admin.php:93
+msgid "Reload Page"
+msgstr "Seite neu laden"
+
+#: admin/class-prodaiim-admin.php:94
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: admin/class-prodaiim-admin.php:130
+msgid "Product Image Upscale Settings"
+msgstr "Produktbild-Hochskalierung Einstellungen"
+
+#: admin/class-prodaiim-admin.php:131
+#: admin/class-prodaiim-admin.php:247
+#: admin/class-prodaiim-admin.php:257
+msgid "Product Image Upscale"
+msgstr "Produktbild-Hochskalierung"
+
+#: admin/class-prodaiim-admin.php:143
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: admin/class-prodaiim-admin.php:173
+msgid "AI-powered image upscaling for your store"
+msgstr "KI-gestützte Bild-Hochskalierung für Ihren Shop"
+
+#: admin/class-prodaiim-admin.php:177
+msgid "Visit Dashboard"
+msgstr "Dashboard besuchen"
+
+#: admin/class-prodaiim-admin.php:187
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#: admin/class-prodaiim-admin.php:192
+msgid "API Key"
+msgstr "API-Schlüssel"
+
+#: admin/class-prodaiim-admin.php:193
+msgid "Enter your API key"
+msgstr "API-Schlüssel eingeben"
+
+#: admin/class-prodaiim-admin.php:198
+#. translators: %s: link to dashboard
+msgid "Find your API key in your %s."
+msgstr "Finden Sie Ihren API-Schlüssel in Ihrem %s."
+
+#: admin/class-prodaiim-admin.php:199
+msgid "Product Image Upscale dashboard"
+msgstr "Produktbild-Hochskalierung Dashboard"
+
+#: admin/class-prodaiim-admin.php:206
+msgid "Default Upscale Factor"
+msgstr "Standard-Hochskalierungsfaktor"
+
+#: admin/class-prodaiim-admin.php:208
+msgid "2x — Fast / Balanced"
+msgstr "2x — Schnell / Ausgewogen"
+
+#: admin/class-prodaiim-admin.php:209
+msgid "4x — High Detail"
+msgstr "4x — Hohe Detailgenauigkeit"
+
+#: admin/class-prodaiim-admin.php:210
+msgid "8x — Maximum Quality"
+msgstr "8x — Maximale Qualität"
+
+#: admin/class-prodaiim-admin.php:212
+msgid "Applied by default when upscaling from the Media Library. You can override per image."
+msgstr "Wird standardmäßig beim Hochskalieren aus der Medienbibliothek angewendet. Sie können dies pro Bild überschreiben."
+
+#: admin/class-prodaiim-admin.php:215
+msgid "Save Settings"
+msgstr "Einstellungen speichern"
+
+#: admin/class-prodaiim-admin.php:225
+msgid "Need help getting started?"
+msgstr "Benötigen Sie Hilfe beim Einstieg?"
+
+#: admin/class-prodaiim-admin.php:230
+#. translators: %s: link to main site
+msgid "Visit %s to create your account, grab your API key, and start upscaling product images right from your Media Library."
+msgstr "Besuchen Sie %s, um Ihr Konto zu erstellen, Ihren API-Schlüssel zu holen und Produktbilder direkt aus Ihrer Medienbibliothek hochzuskalieren."
+
+#: admin/class-prodaiim-admin.php:282
+msgid "AI Product Image Upscaler"
+msgstr "KI-Produktbild-Hochskalierer"
+
+#: admin/class-prodaiim-admin.php:355
+msgid "No product images found"
+msgstr "Keine Produktbilder gefunden"
+
+#: admin/class-prodaiim-admin.php:356
+msgid "Please assign a Product Image (Featured Image) or add Gallery Images to upscale them directly with AI."
+msgstr "Bitte weisen Sie ein Produktbild (Beitragsbild) zu oder fügen Sie Galeriebilder hinzu, um sie direkt mit KI hochzuskalieren."
+
+#: admin/class-prodaiim-admin.php:367
+#. translators: %d: image count
+msgid "%d Image Found"
+msgid_plural "%d Images Found"
+msgstr[0] "%d Bild gefunden"
+msgstr[1] "%d Bilder gefunden"
+
+#: admin/class-prodaiim-admin.php:377
+#. translators: %d: low resolution count
+msgid "%d Needs Upscaling (< 1000px)"
+msgid_plural "%d Need Upscaling (< 1000px)"
+msgstr[0] "%d benötigt Hochskalierung (< 1000px)"
+msgstr[1] "%d benötigen Hochskalierung (< 1000px)"
+
+#: admin/class-prodaiim-admin.php:384
+msgid "All Images High Res (≥ 1000px)"
+msgstr "Alle Bilder in hoher Auflösung (≥ 1000px)"
+
+#: admin/class-prodaiim-admin.php:391
+msgid "Batch Scale:"
+msgstr "Stapel-Skalierung:"
+
+#: admin/class-prodaiim-admin.php:393
+msgid "2x - Fast"
+msgstr "2x - Schnell"
+
+#: admin/class-prodaiim-admin.php:394
+msgid "4x - High Detail"
+msgstr "4x - Hohe Detailgenauigkeit"
+
+#: admin/class-prodaiim-admin.php:395
+msgid "8x - Max Quality"
+msgstr "8x - Maximale Qualität"
+
+#: admin/class-prodaiim-admin.php:400
+msgid "Texture:"
+msgstr "Textur:"
+
+#: admin/class-prodaiim-admin.php:402
+#: admin/class-prodaiim-admin.php:615
+msgid "None"
+msgstr "Keine"
+
+#: admin/class-prodaiim-admin.php:403
+#: admin/class-prodaiim-admin.php:514
+#: admin/class-prodaiim-admin.php:616
+msgid "Model"
+msgstr "Modell"
+
+#: admin/class-prodaiim-admin.php:404
+#: admin/class-prodaiim-admin.php:515
+#: admin/class-prodaiim-admin.php:617
+msgid "Fabric"
+msgstr "Stoff"
+
+#: admin/class-prodaiim-admin.php:405
+#: admin/class-prodaiim-admin.php:516
+#: admin/class-prodaiim-admin.php:618
+msgid "Leather"
+msgstr "Leder"
+
+#: admin/class-prodaiim-admin.php:420
+msgid "Creates a new media attachment file instead of overwriting the original file."
+msgstr "Erstellt eine neue Mediendatei, anstatt die Originaldatei zu überschreiben."
+
+#: admin/class-prodaiim-admin.php:422
+msgid "Safe Duplication:"
+msgstr "Sichere Duplizierung:"
+
+#: admin/class-prodaiim-admin.php:423
+msgid "Create new high-res image & preserve original"
+msgstr "Neues hochauflösendes Bild erstellen & Original erhalten"
+
+#: admin/class-prodaiim-admin.php:428
+msgid "Select All Images"
+msgstr "Alle Bilder auswählen"
+
+#: admin/class-prodaiim-admin.php:456
+msgid "View original full size image"
+msgstr "Originalbild in voller Größe anzeigen"
+
+#: admin/class-prodaiim-admin.php:460
+msgid "Preview unavailable"
+msgstr "Vorschau nicht verfügbar"
+
+#: admin/class-prodaiim-admin.php:464
+msgid "View Full"
+msgstr "Vollansicht"
+
+#: admin/class-prodaiim-admin.php:481
+msgid "Low Res"
+msgstr "Niedrige Auflösung"
+
+#: admin/class-prodaiim-admin.php:488
+msgid "Main Image"
+msgstr "Hauptbild"
+
+#: admin/class-prodaiim-admin.php:496
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#: admin/class-prodaiim-admin.php:513
+msgid "Texture"
+msgstr "Textur"
+
+#: admin/class-prodaiim-admin.php:528
+msgid "Set as Main Product Image"
+msgstr "Als Hauptproduktbild festlegen"
+
+#: admin/class-prodaiim-admin.php:565
+msgid "GIF not supported"
+msgstr "GIF wird nicht unterstützt"
+
+#: admin/class-prodaiim-admin.php:587
+#. translators: %s: file size
+msgid "Too large: %s (max 50 MB)"
+msgstr "Zu groß: %s (max. 50 MB)"
+
+#: admin/class-prodaiim-admin.php:605
+msgid "Scale:"
+msgstr "Skalierung:"
+
+#: admin/class-prodaiim-admin.php:634
+#: admin/class-prodaiim-admin.php:871
+#: admin/class-prodaiim-admin.php:1027
+msgid "Permission denied."
+msgstr "Zugriff verweigert."
+
+#: admin/class-prodaiim-admin.php:647
+msgid "Invalid Image."
+msgstr "Ungültiges Bild."
+
+#: admin/class-prodaiim-admin.php:653
+msgid "GIF files are not supported for AI upscaling. Please use JPG, PNG, or WebP."
+msgstr "GIF-Dateien werden für die KI-Hochskalierung nicht unterstützt. Bitte verwenden Sie JPG, PNG oder WebP."
+
+#: admin/class-prodaiim-admin.php:663
+msgid "The image URL is not served over HTTPS. Please enable HTTPS on your site before upscaling."
+msgstr "Die Bild-URL wird nicht über HTTPS bereitgestellt. Bitte aktivieren Sie HTTPS auf Ihrer Website, bevor Sie hochskalieren."
+
+#: admin/class-prodaiim-admin.php:674
+#. translators: %s: file size
+msgid "Image too large (%s). Maximum is 50 MB."
+msgstr "Bild zu groß (%s). Maximum ist 50 MB."
+
+#: admin/class-prodaiim-admin.php:719
+msgid "Image upscaled successfully."
+msgstr "Bild erfolgreich hochskaliert."
+
+#: admin/class-prodaiim-admin.php:747
+msgid "Processing started."
+msgstr "Verarbeitung gestartet."
+
+#: admin/class-prodaiim-admin.php:754
+msgid "Unknown response from API."
+msgstr "Unbekannte Antwort von der API."
+
+#: admin/class-prodaiim-admin.php:768
+msgid "Invalid image URL."
+msgstr "Ungültige Bild-URL."
+
+#: admin/class-prodaiim-admin.php:800
+#. translators: 1: image title, 2: scale factor
+msgid "%s (Upscaled %dx)"
+msgstr "%s (Hochskaliert %dx)"
+
+#: admin/class-prodaiim-admin.php:886
+msgid "Missing Image ID."
+msgstr "Bild-ID fehlt."
+
+#: admin/class-prodaiim-admin.php:956
+msgid "Batch Upscale with Product Image Upscale"
+msgstr "Stapel-Hochskalierung mit Produktbild-Hochskalierung"
+
+#: admin/class-prodaiim-admin.php:1016
+msgid "Upscale Images with AI"
+msgstr "Bilder mit KI hochskalieren"
+
+#: admin/class-prodaiim-admin.php:1034
+msgid "No products specified."
+msgstr "Keine Produkte angegeben."
+
+#: admin/class-prodaiim-admin.php:1049
+#. translators: %d: product ID
+msgid "Product #%d"
+msgstr "Produkt #%d"
+
+#: admin/class-prodaiim-admin.php:1368
+msgid "Product Image Upscale: Background Job Started"
+msgstr "Produktbild-Hochskalierung: Hintergrundjob gestartet"
+
+#: admin/class-prodaiim-admin.php:1373
+#. translators: 1: product count, 2: image count
+msgid "AI upscaling has been scheduled in the background for %1$d products (~%2$d images). Images will be updated automatically via WooCommerce Action Scheduler."
+msgstr "KI-Hochskalierung wurde im Hintergrund für %1$d Produkte (~%2$d Bilder) geplant. Bilder werden automatisch über den WooCommerce Action Scheduler aktualisiert."
+
+#: admin/class-prodaiim-admin.php:1402
+#. translators: %d: count
+msgid "%d image successfully upscaled."
+msgid_plural "%d images successfully upscaled."
+msgstr[0] "%d Bild erfolgreich hochskaliert."
+msgstr[1] "%d Bilder erfolgreich hochskaliert."
+
+#: admin/class-prodaiim-admin.php:1419
+msgid "Action Scheduler Not Found"
+msgstr "Action Scheduler nicht gefunden"
+
+#: admin/class-prodaiim-admin.php:1420
+msgid "WooCommerce Action Scheduler is not active on this site. Please use the Live Bulk Upscale modal from the Products list."
+msgstr "Der WooCommerce Action Scheduler ist auf dieser Website nicht aktiv. Bitte verwenden Sie das Live-Stapel-Hochskalierungs-Modal aus der Produktliste."
+
+#: admin/class-prodaiim-admin.php (i18n modal strings)
+msgid "Bulk AI Image Upscaler"
+msgstr "KI-Massen-Bild-Hochskalierer"
+
+msgid "Products Selected"
+msgstr "Produkte ausgewählt"
+
+msgid "Total Images"
+msgstr "Bilder gesamt"
+
+msgid "Low Res (< 1000px)"
+msgstr "Niedrige Auflösung (< 1000px)"
+
+msgid "All High Res"
+msgstr "Alle hochauflösend"
+
+msgid "Already Upscaled"
+msgstr "Bereits hochskaliert"
+
+msgid "None of the selected products have Featured or Gallery images assigned."
+msgstr "Keinem der ausgewählten Produkte sind Haupt- oder Galeriebilder zugewiesen."
+
+msgid "1 product has no images and will be skipped."
+msgstr "1 Produkt hat keine Bilder und wird übersprungen."
+
+msgid "products have no images and will be skipped."
+msgstr "Produkte haben keine Bilder und werden übersprungen."
+
+msgid "0 images — skipped"
+msgstr "0 Bilder — übersprungen"
+
+msgid "Images to Upscale:"
+msgstr "Hochzuskalierende Bilder:"
+
+msgid "All images in each product"
+msgstr "Alle Bilder in jedem Produkt"
+
+msgid "Primary (Featured) image only"
+msgstr "Nur Hauptbild (Beitragsbild)"
+
+msgid "Upscale Factor:"
+msgstr "Hochskalierungsfaktor:"
+
+msgid "2x - Fast (Double Resolution)"
+msgstr "2x - Schnell (Doppelte Auflösung)"
+
+msgid "4x - High Detail (Quadruple)"
+msgstr "4x - Hohe Detailgenauigkeit (Vierfach)"
+
+msgid "8x - Ultra HD (Max Quality)"
+msgstr "8x - Ultra HD (Maximale Qualität)"
+
+msgid "Texture Preset:"
+msgstr "Textur-Voreinstellung:"
+
+msgid "None (Standard)"
+msgstr "Keine (Standard)"
+
+msgid "Model / Apparel"
+msgstr "Modell / Bekleidung"
+
+msgid "Fabric / Textile"
+msgstr "Stoff / Textil"
+
+msgid "Leather / Hard Goods"
+msgstr "Leder / Hartwaren"
+
+msgid "Creates a new media attachment file instead of permanently overwriting"
+msgstr "Erstellt eine neue Mediendatei, anstatt dauerhaft zu überschreiben"
+
+msgid "Preserve original files"
+msgstr "Originaldateien erhalten"
+
+msgid "Set upscaled image as main featured image"
+msgstr "Hochskaliertes Bild als Hauptbeitragsbild festlegen"
+
+msgid "Skip already upscaled images"
+msgstr "Bereits hochskalierte Bilder überspringen"
+
+msgid "Only upscale low-resolution images (< 1000px)"
+msgstr "Nur Bilder mit niedriger Auflösung hochskalieren (< 1000px)"
+
+msgid "images"
+msgstr "Bilder"
+
+msgid "Main"
+msgstr "Haupt"
+
+msgid "Gallery"
+msgstr "Galerie"
+
+msgid "Preparing queue..."
+msgstr "Warteschlange wird vorbereitet..."
+
+msgid "Nothing to Upscale"
+msgstr "Nichts zum Hochskalieren"
+
+msgid "No images match the selected scope and filter criteria."
+msgstr "Keine Bilder entsprechen dem ausgewählten Bereich und den Filterkriterien."
+
+msgid "Upscale Images"
+msgstr "Bilder hochskalieren"
+
+msgid "Upscale 1 Image"
+msgstr "1 Bild hochskalieren"
+
+msgid "Upscale %d Images"
+msgstr "%d Bilder hochskalieren"
+
+msgid "This batch includes %d images. Running live may take several minutes. You can also click Queue in Background."
+msgstr "Dieser Stapel enthält %d Bilder. Die Live-Ausführung kann einige Minuten dauern. Sie können auch auf \"Im Hintergrund einreihen\" klicken."
+
+msgid "Upscaling"
+msgstr "Hochskalierung läuft"
+
+msgid "Run in background via WooCommerce Action Scheduler"
+msgstr "Im Hintergrund über WooCommerce Action Scheduler ausführen"
+
+msgid "Not needed when overwriting original"
+msgstr "Nicht erforderlich beim Überschreiben des Originals"
+
+msgid "Upscaling is in progress. Are you sure you want to cancel remaining items?"
+msgstr "Hochskalierung läuft. Möchten Sie die verbleibenden Elemente wirklich abbrechen?"

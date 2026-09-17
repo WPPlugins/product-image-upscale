@@ -26,9 +26,21 @@ class PRODAIIM_Core {
 		$this->plugin_name = 'product-image-upscale';
 		$this->version     = PRODAIIM_VERSION;
 
+		$this->load_textdomain();
 		$this->load_dependencies();
 		$this->define_admin_hooks();
 		$this->define_public_hooks();
+	}
+
+	/**
+	 * Load the plugin text domain for translations.
+	 */
+	private function load_textdomain() {
+		load_plugin_textdomain(
+			'product-image-upscale',
+			false,
+			dirname( plugin_basename( PRODAIIM_PLUGIN_DIR . 'product-image-upscale.php' ) ) . '/languages'
+		);
 	}
 
 	/**

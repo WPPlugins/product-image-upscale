@@ -69,6 +69,7 @@ class PRODAIIM_Admin {
 			'nonce'    => wp_create_nonce( 'prodaiim_upscale_nonce' ),
 			'has_action_scheduler' => function_exists( 'as_schedule_single_action' ),
 			'i18n'     => array(
+				// Single upscale states
 				'requesting'              => __( 'Requesting...', 'product-image-upscale' ),
 				'processing'              => __( 'Processing...', 'product-image-upscale' ),
 				'eta'                     => __( 'ETA: ~5s', 'product-image-upscale' ),
@@ -85,13 +86,68 @@ class PRODAIIM_Admin {
 				'select_at_least_product' => __( 'Please select at least one product to upscale images.', 'product-image-upscale' ),
 				'batch_completed'         => __( 'Batch upscale completed!', 'product-image-upscale' ),
 				'primary_updated'         => __( 'Primary Image Updated', 'product-image-upscale' ),
-				'scanning_products'       => __( 'Scanning selected products for images...', 'product-image-upscale' ),
-				'no_images_found'         => __( 'No eligible images found in selected products.', 'product-image-upscale' ),
-				'start_live_bulk'         => __( 'Start Live Bulk Upscale', 'product-image-upscale' ),
-				'queue_background'        => __( 'Queue in Background', 'product-image-upscale' ),
-				'close'                   => __( 'Close', 'product-image-upscale' ),
 				'reload_page'             => __( 'Reload Page', 'product-image-upscale' ),
 				'cancel'                  => __( 'Cancel', 'product-image-upscale' ),
+				'close'                   => __( 'Close', 'product-image-upscale' ),
+				// Bulk modal — header & scanning
+				'bulk_title'              => __( 'Bulk AI Image Upscaler', 'product-image-upscale' ),
+				'scanning_products'       => __( 'Scanning selected products for images...', 'product-image-upscale' ),
+				'products_selected'       => __( 'Products Selected', 'product-image-upscale' ),
+				// Bulk modal — stats bar
+				'total_images'            => __( 'Total Images', 'product-image-upscale' ),
+				'low_res_label'           => __( 'Low Res (< 1000px)', 'product-image-upscale' ),
+				'all_high_res'            => __( 'All High Res', 'product-image-upscale' ),
+				'already_upscaled'        => __( 'Already Upscaled', 'product-image-upscale' ),
+				// Bulk modal — empty state
+				'no_images_found'         => __( 'No eligible images found in selected products.', 'product-image-upscale' ),
+				'no_images_assigned'      => __( 'None of the selected products have Featured or Gallery images assigned.', 'product-image-upscale' ),
+				// Bulk modal — skip banners
+				'one_product_no_images'   => __( '1 product has no images and will be skipped.', 'product-image-upscale' ),
+				'n_products_no_images'    => __( 'products have no images and will be skipped.', 'product-image-upscale' ),
+				'zero_images_skipped'     => __( '0 images — skipped', 'product-image-upscale' ),
+				// Bulk modal — controls panel labels
+				'images_to_upscale'       => __( 'Images to Upscale:', 'product-image-upscale' ),
+				'scope_all'               => __( 'All images in each product', 'product-image-upscale' ),
+				'scope_primary'           => __( 'Primary (Featured) image only', 'product-image-upscale' ),
+				'upscale_factor_label'    => __( 'Upscale Factor:', 'product-image-upscale' ),
+				'scale_2x'                => __( '2x - Fast (Double Resolution)', 'product-image-upscale' ),
+				'scale_4x'                => __( '4x - High Detail (Quadruple)', 'product-image-upscale' ),
+				'scale_8x'                => __( '8x - Ultra HD (Max Quality)', 'product-image-upscale' ),
+				'texture_preset_label'    => __( 'Texture Preset:', 'product-image-upscale' ),
+				'texture_none'            => __( 'None (Standard)', 'product-image-upscale' ),
+				'texture_model'           => __( 'Model / Apparel', 'product-image-upscale' ),
+				'texture_fabric'          => __( 'Fabric / Textile', 'product-image-upscale' ),
+				'texture_leather'         => __( 'Leather / Hard Goods', 'product-image-upscale' ),
+				// Bulk modal — options checkboxes
+				'safe_mode_title'         => __( 'Creates a new media attachment file instead of permanently overwriting', 'product-image-upscale' ),
+				'safe_duplication'        => __( 'Safe Duplication:', 'product-image-upscale' ),
+				'safe_mode_desc'          => __( 'Preserve original files', 'product-image-upscale' ),
+				'set_as_featured'         => __( 'Set upscaled image as main featured image', 'product-image-upscale' ),
+				'skip_upscaled'           => __( 'Skip already upscaled images', 'product-image-upscale' ),
+				'only_low_res'            => __( 'Only upscale low-resolution images (< 1000px)', 'product-image-upscale' ),
+				// Bulk modal — product preview chips
+				'images_label'            => __( 'images', 'product-image-upscale' ),
+				'chip_main'               => __( 'Main', 'product-image-upscale' ),
+				'chip_gallery'            => __( 'Gallery', 'product-image-upscale' ),
+				// Bulk modal — queue info & progress
+				'preparing_queue'         => __( 'Preparing queue...', 'product-image-upscale' ),
+				'nothing_to_upscale'      => __( 'Nothing to Upscale', 'product-image-upscale' ),
+				'no_match_criteria'       => __( 'No images match the selected scope and filter criteria.', 'product-image-upscale' ),
+				'upscale_images'          => __( 'Upscale Images', 'product-image-upscale' ),
+				'upscale_one'             => __( 'Upscale 1 Image', 'product-image-upscale' ),
+				/* translators: %d: image count */
+				'upscale_count'           => __( 'Upscale %d Images', 'product-image-upscale' ),
+				/* translators: %d: image count */
+				'large_batch_info'        => __( 'This batch includes %d images. Running live may take several minutes. You can also click Queue in Background.', 'product-image-upscale' ),
+				'upscaling_item'          => __( 'Upscaling', 'product-image-upscale' ),
+				// Bulk modal — footer & background queue
+				'start_live_bulk'         => __( 'Start Live Bulk Upscale', 'product-image-upscale' ),
+				'queue_background'        => __( 'Queue in Background', 'product-image-upscale' ),
+				'queue_bg_title'          => __( 'Run in background via WooCommerce Action Scheduler', 'product-image-upscale' ),
+				// Misc
+				'set_main_image'          => __( 'Set as Main Product Image', 'product-image-upscale' ),
+				'not_needed_overwrite'    => __( 'Not needed when overwriting original', 'product-image-upscale' ),
+				'cancel_confirm'          => __( 'Upscaling is in progress. Are you sure you want to cancel remaining items?', 'product-image-upscale' ),
 			),
 		));
 	}
@@ -598,7 +654,7 @@ class PRODAIIM_Admin {
 				<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
 				</svg>
-				<?php esc_html_e( 'Upscale', 'product-image-upscale' ); ?>
+				<span><?php esc_html_e( 'Upscale', 'product-image-upscale' ); ?></span>
 			</button>
 			<div class="piu-col piu-gap-1">
 				<div class="piu-row piu-items-center piu-gap-1 piu-text-xs piu-text-muted">

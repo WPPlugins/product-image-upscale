@@ -2,12 +2,458 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Product Image Upscale 1.0.0\n"
+"Project-Id-Version: Product Image Upscale 1.0.5\n"
 "Report-Msgid-Bugs-To: https://www.productimageupscale.com\n"
-"POT-Creation-Date: 2026-05-08 00:00+0000\n"
+"POT-Creation-Date: 2026-09-17 00:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: includes/class-prodaiim-api.php:24
+msgid "Missing API Key"
+msgstr ""
+
+#: includes/class-prodaiim-api.php:69
+msgid "Invalid API Response"
+msgstr ""
+
+#: includes/class-prodaiim-api.php:92
+msgid "You have no credits remaining. Please purchase more credits from the dashboard to continue upscaling."
+msgstr ""
+
+#: includes/class-prodaiim-api.php:95
+msgid "Your account has been blocked. Please contact support."
+msgstr ""
+
+#: includes/class-prodaiim-api.php:100
+msgid "Error: Function not found. Please check your API Endpoint URL in settings."
+msgstr ""
+
+#: includes/class-prodaiim-api.php:102
+msgid "This shop is not connected to an account. Please connect from the Integrations page in the dashboard."
+msgstr ""
+
+#: includes/class-prodaiim-api.php:106
+msgid "Unknown API Error"
+msgstr ""
+
+#: includes/class-prodaiim-api.php:115
+msgid "Missing API Configuration"
+msgstr ""
+
+#: includes/class-prodaiim-api.php:139
+msgid "Invalid Status Response"
+msgstr ""
+
+#: includes/class-prodaiim-api.php:150
+msgid "Unknown Status Error"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:72
+msgid "Requesting..."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:73
+msgid "Processing..."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:74
+msgid "ETA: ~5s"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:75
+#: admin/class-prodaiim-admin.php:477
+#: admin/class-prodaiim-admin.php:574
+msgid "Upscaled"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:76
+#: admin/class-prodaiim-admin.php:525
+#: admin/class-prodaiim-admin.php:601
+msgid "Upscale"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:77
+#: admin/class-prodaiim-admin.php:413
+msgid "Upscale Selected"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:78
+msgid "Try Again"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:79
+msgid "Upscale Failed"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:80
+msgid "Processing started... please refresh later."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:81
+msgid "Still processing. Please refresh the page later to check status."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:82
+msgid "Request failed"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:83
+msgid "Status check failed"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:84
+msgid "Please select at least one image to upscale."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:85
+msgid "Please select at least one product to upscale images."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:86
+msgid "Batch upscale completed!"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:87
+msgid "Primary Image Updated"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:88
+msgid "Scanning selected products for images..."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:89
+msgid "No eligible images found in selected products."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:90
+msgid "Start Live Bulk Upscale"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:91
+msgid "Queue in Background"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:92
+msgid "Close"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:93
+msgid "Reload Page"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:94
+msgid "Cancel"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:130
+msgid "Product Image Upscale Settings"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:131
+#: admin/class-prodaiim-admin.php:247
+#: admin/class-prodaiim-admin.php:257
+msgid "Product Image Upscale"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:143
+msgid "Settings"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:172
+msgid "Product Image Upscale"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:173
+msgid "AI-powered image upscaling for your store"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:177
+msgid "Visit Dashboard"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:187
+msgid "Configuration"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:192
+msgid "API Key"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:193
+msgid "Enter your API key"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:198
+#. translators: %s: link to dashboard
+msgid "Find your API key in your %s."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:199
+msgid "Product Image Upscale dashboard"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:206
+msgid "Default Upscale Factor"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:208
+msgid "2x — Fast / Balanced"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:209
+msgid "4x — High Detail"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:210
+msgid "8x — Maximum Quality"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:212
+msgid "Applied by default when upscaling from the Media Library. You can override per image."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:215
+msgid "Save Settings"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:225
+msgid "Need help getting started?"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:230
+#. translators: %s: link to main site
+msgid "Visit %s to create your account, grab your API key, and start upscaling product images right from your Media Library."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:282
+msgid "AI Product Image Upscaler"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:355
+msgid "No product images found"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:356
+msgid "Please assign a Product Image (Featured Image) or add Gallery Images to upscale them directly with AI."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:367
+#. translators: %d: image count
+msgid "%d Image Found"
+msgid_plural "%d Images Found"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/class-prodaiim-admin.php:377
+#. translators: %d: low resolution count
+msgid "%d Needs Upscaling (< 1000px)"
+msgid_plural "%d Need Upscaling (< 1000px)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/class-prodaiim-admin.php:384
+msgid "All Images High Res (≥ 1000px)"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:391
+msgid "Batch Scale:"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:393
+msgid "2x - Fast"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:394
+msgid "4x - High Detail"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:395
+msgid "8x - Max Quality"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:400
+msgid "Texture:"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:402
+#: admin/class-prodaiim-admin.php:615
+msgid "None"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:403
+#: admin/class-prodaiim-admin.php:514
+#: admin/class-prodaiim-admin.php:616
+msgid "Model"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:404
+#: admin/class-prodaiim-admin.php:515
+#: admin/class-prodaiim-admin.php:617
+msgid "Fabric"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:405
+#: admin/class-prodaiim-admin.php:516
+#: admin/class-prodaiim-admin.php:618
+msgid "Leather"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:420
+msgid "Creates a new media attachment file instead of overwriting the original file."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:422
+msgid "Safe Duplication:"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:423
+msgid "Create new high-res image & preserve original"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:428
+msgid "Select All Images"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:456
+msgid "View original full size image"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:460
+msgid "Preview unavailable"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:464
+msgid "View Full"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:481
+msgid "Low Res"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:488
+msgid "Main Image"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:496
+msgid "Unknown"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:513
+msgid "Texture"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:528
+msgid "Set as Main Product Image"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:565
+msgid "GIF not supported"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:587
+#. translators: %s: file size
+msgid "Too large: %s (max 50 MB)"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:605
+msgid "Scale:"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:607
+msgid "2x - Fast"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:634
+#: admin/class-prodaiim-admin.php:871
+#: admin/class-prodaiim-admin.php:1027
+msgid "Permission denied."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:647
+msgid "Invalid Image."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:653
+msgid "GIF files are not supported for AI upscaling. Please use JPG, PNG, or WebP."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:663
+msgid "The image URL is not served over HTTPS. Please enable HTTPS on your site before upscaling."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:674
+#. translators: %s: file size
+msgid "Image too large (%s). Maximum is 50 MB."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:719
+msgid "Image upscaled successfully."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:747
+msgid "Processing started."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:754
+msgid "Unknown response from API."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:768
+msgid "Invalid image URL."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:800
+#. translators: 1: image title, 2: scale factor
+msgid "%s (Upscaled %dx)"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:886
+msgid "Missing Image ID."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:956
+msgid "Batch Upscale with Product Image Upscale"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:1016
+msgid "Upscale Images with AI"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:1034
+msgid "No products specified."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:1049
+#. translators: %d: product ID
+msgid "Product #%d"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:1368
+msgid "Product Image Upscale: Background Job Started"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:1373
+#. translators: 1: product count, 2: image count
+msgid "AI upscaling has been scheduled in the background for %1$d products (~%2$d images). Images will be updated automatically via WooCommerce Action Scheduler."
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:1402
+#. translators: %d: count
+msgid "%d image successfully upscaled."
+msgid_plural "%d images successfully upscaled."
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/class-prodaiim-admin.php:1419
+msgid "Action Scheduler Not Found"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:1420
+msgid "WooCommerce Action Scheduler is not active on this site. Please use the Live Bulk Upscale modal from the Products list."
+msgstr ""
