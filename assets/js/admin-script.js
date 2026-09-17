@@ -158,14 +158,15 @@ jQuery(document).ready(function ($) {
   }
 
   function markAsDone($wrapper, data) {
-    // Show success pill
-    $wrapper.find('.piu-upscale-btn').hide();
-    $wrapper.find('.piu-feedback').html(
-      '<div class="piu-status-pill piu-status-done">' +
-        '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>' +
-        '<span>' + escapeHtml(i18n.upscaled || 'Upscaled') + '</span>' +
-      '</div>'
-    );
+    // Show temporary success message
+    $wrapper.find('.piu-upscale-btn span').text(i18n.upscaled || 'Upscaled!');
+    $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-primary').addClass('piu-btn-secondary');
+    $wrapper.find('.piu-feedback').html('<span style="color:#10b981; font-size:12px;">Success</span>');
+    setTimeout(function() {
+      $wrapper.find('.piu-upscale-btn span').text(i18n.upscale || 'Upscale Again');
+      $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-secondary').addClass('piu-btn-primary');
+      $wrapper.find('.piu-feedback').empty();
+    }, 3000);
 
     if (!data) return;
 
@@ -204,11 +205,13 @@ jQuery(document).ready(function ($) {
       // If set as primary, visually update card and WooCommerce native featured image box
       if (data.is_primary) {
         $('.piu-image-card').removeClass('piu-card-primary');
-        $('.piu-image-card .piu-badge-primary').removeClass('piu-badge-primary').addClass('piu-badge-gallery').text(i18n.gallery || 'Gallery Image');
+        $('.piu-image-card .piu-card-overlay-bottom-left').remove();
+        $('.piu-image-card .piu-set-primary-compact').show();
         $('.piu-image-card .piu-set-primary-checkbox').prop('checked', false);
 
         $card.addClass('piu-card-primary');
-        $card.find('.piu-badge').removeClass('piu-badge-gallery').addClass('piu-badge-primary').text(i18n.primary || 'Primary Image');
+        $card.find('.piu-card-preview-area').append('<div class="piu-card-overlay-bottom-left"><span class="piu-badge piu-badge-primary">★ ' + escapeHtml(i18n.primary || 'Main Image') + '</span></div>');
+        $card.find('.piu-set-primary-compact').hide();
         $card.find('.piu-set-primary-checkbox').prop('checked', true);
 
         // Update native WooCommerce Featured Image box preview if on screen
@@ -280,6 +283,13 @@ jQuery(document).ready(function ($) {
     }
 
     updateSelectedCount();
+  });
+
+  // Ensure only one "Set as Main Product Image" is checked at a time in a grid
+  $(document).on('change', '.piu-set-primary-checkbox', function () {
+    if ($(this).is(':checked')) {
+      $(this).closest('.piu-image-grid').find('.piu-set-primary-checkbox').not(this).prop('checked', false);
+    }
   });
 
   // Select all checkbox toggle
@@ -363,6 +373,641 @@ jQuery(document).ready(function ($) {
     }
 
     processNext();
+  });
+
+  // =========================================================================
+  // 3. Global Bulk Action on WooCommerce Products List (edit.php?post_type=product)
+  // =========================================================================
+
+  var scannedData = null;
+  var isBulkProcessing = false;
+
+  // Intercept Bulk Action submit on Products screen
+  $(document).on('click', '#doaction, #doaction2', function (e) {
+    var $btn = $(this);
+    var isTop = $btn.attr('id') === 'doaction';
+    var actionVal = isTop ? $('select[name="action"]').val() : $('select[name="action2"]').val();
+
+    if (actionVal !== 'prodaiim_bulk_upscale_products') {
+      return; // Not our action, allow normal WordPress form handling
+    }
+
+    e.preventDefault();
+
+    // Collect checked product IDs
+    var productIds = [];
+    $('tbody th.check-column input[type="checkbox"]:checked, #the-list input[name="post[]"]:checked').each(function () {
+      var val = $(this).val();
+      if (val && !isNaN(val)) {
+        productIds.push(parseInt(val, 10));
+      }
+    });
+
+    if (!productIds.length) {
+      alert(i18n.select_at_least_product || 'Please select at least one product to upscale images.');
+      return;
+    }
+
+    openBulkModal(productIds);
+  });
+
+  function getOrCreateModal() {
+    var $modal = $('#piu-bulk-modal-backdrop');
+    if ($modal.length) {
+      return $modal;
+    }
+
+    var html =
+      '<div id="piu-bulk-modal-backdrop" class="piu-modal-backdrop" style="display:none;">' +
+        '<div id="piu-bulk-modal" class="piu-modal">' +
+          '<div class="piu-bm-header">' +
+            '<div class="piu-bm-title-group">' +
+              '<div class="piu-bm-icon">' +
+                '<svg class="piu-icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>' +
+              '</div>' +
+              '<div>' +
+                '<h2 class="piu-bm-title">' + escapeHtml(i18n.bulk_title || 'Bulk AI Image Upscaler') + '</h2>' +
+                '<div class="piu-bm-subtitle"></div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" class="piu-bm-close" title="' + escapeHtml(i18n.close || 'Close') + '">&times;</button>' +
+          '</div>' +
+          '<div class="piu-bm-body">' +
+            '<div class="piu-bm-loading">' +
+              '<svg class="piu-icon-lg piu-animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity="0.25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>' +
+              '<span>' + escapeHtml(i18n.scanning_products || 'Scanning selected products for images...') + '</span>' +
+            '</div>' +
+            '<div class="piu-bm-content" style="display:none;"></div>' +
+          '</div>' +
+          '<div class="piu-bm-footer" style="display:none;"></div>' +
+        '</div>' +
+      '</div>';
+
+    $('body').append(html);
+    return $('#piu-bulk-modal-backdrop');
+  }
+
+  function openBulkModal(productIds) {
+    var $backdrop = getOrCreateModal();
+    isBulkProcessing = false;
+    scannedData = null;
+
+    $backdrop.find('.piu-bm-subtitle').text(productIds.length + ' products selected');
+    $backdrop.find('.piu-bm-loading').show();
+    $backdrop.find('.piu-bm-content').hide().empty();
+    $backdrop.find('.piu-bm-footer').hide().empty();
+    $backdrop.fadeIn(200);
+
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_get_products_images',
+        nonce: window.prodaiim_ajax.nonce,
+        product_ids: productIds,
+      },
+      success: function (res) {
+        if (res.success) {
+          scannedData = res.data;
+          renderBulkModal(res.data);
+        } else {
+          renderBulkModalError(res.data && res.data.message ? res.data.message : 'Error retrieving product data.');
+        }
+      },
+      error: function () {
+        renderBulkModalError(i18n.req_failed || 'Failed to scan selected products.');
+      },
+    });
+  }
+
+  function renderBulkModalError(message) {
+    var $backdrop = $('#piu-bulk-modal-backdrop');
+    $backdrop.find('.piu-bm-loading').hide();
+    $backdrop.find('.piu-bm-content').show().html(
+      '<div class="piu-empty-state"><div class="piu-empty-desc piu-text-danger">' + escapeHtml(message) + '</div></div>'
+    );
+    $backdrop.find('.piu-bm-footer').show().html(
+      '<button type="button" class="piu-btn-secondary piu-bm-close-btn">' + escapeHtml(i18n.close || 'Close') + '</button>'
+    );
+  }
+
+  function renderBulkModal(data) {
+    var $backdrop = $('#piu-bulk-modal-backdrop');
+    var $content = $backdrop.find('.piu-bm-content');
+    var $footer = $backdrop.find('.piu-bm-footer');
+
+    $backdrop.find('.piu-bm-loading').hide();
+
+    if (!data.total_images) {
+      $content.show().html(
+        '<div class="piu-empty-state">' +
+          '<div class="piu-empty-icon">' +
+            '<svg class="piu-icon-lg" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>' +
+          '</div>' +
+          '<div class="piu-empty-content">' +
+            '<div class="piu-empty-title">' + escapeHtml(i18n.no_images_found || 'No eligible images found') + '</div>' +
+            '<div class="piu-empty-desc">None of the selected products have Featured or Gallery images assigned.</div>' +
+          '</div>' +
+        '</div>'
+      );
+      $footer.show().html(
+        '<button type="button" class="piu-btn-secondary piu-bm-close-btn">' + escapeHtml(i18n.close || 'Close') + '</button>'
+      );
+      return;
+    }
+
+    var noImageProducts = data.products.filter(function (p) {
+      return !p.images || !p.images.length;
+    });
+
+    var statsHtml =
+      '<div class="piu-bm-stats-bar">' +
+        '<span class="piu-stat-badge piu-stat-total">' + data.total_products + ' Products Selected</span>' +
+        '<span class="piu-stat-badge piu-stat-total">' + data.total_images + ' Total Images</span>' +
+        (data.low_res_count > 0 ? '<span class="piu-stat-badge piu-stat-warn">' + data.low_res_count + ' Low Res (&lt; 1000px)</span>' : '<span class="piu-stat-badge piu-stat-ok">All High Res</span>') +
+        (data.already_upscaled_count > 0 ? '<span class="piu-stat-badge piu-stat-done">' + data.already_upscaled_count + ' Already Upscaled</span>' : '') +
+      '</div>';
+
+    var bannerHtml = '';
+    if (noImageProducts.length > 0) {
+      bannerHtml +=
+        '<div class="piu-bm-banner piu-bm-banner-warn">' +
+          '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>' +
+          '<span>' + (noImageProducts.length === 1 ? '1 product has no images and will be skipped.' : noImageProducts.length + ' products have no images and will be skipped.') + '</span>' +
+        '</div>';
+    }
+
+    var controlsHtml =
+      '<div class="piu-bm-controls-panel">' +
+        '<div class="piu-bm-controls-row">' +
+          '<div class="piu-bm-field">' +
+            '<label class="piu-control-label">Images to Upscale:</label>' +
+            '<select id="piu-bm-image-scope" class="piu-select">' +
+              '<option value="all" selected>All images in each product</option>' +
+              '<option value="primary">Primary (Featured) image only</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="piu-bm-field">' +
+            '<label class="piu-control-label">Upscale Factor:</label>' +
+            '<select id="piu-bm-scale" class="piu-select">' +
+              '<option value="2">2x - Fast (Double Resolution)</option>' +
+              '<option value="4" selected>4x - High Detail (Quadruple)</option>' +
+              '<option value="8">8x - Ultra HD (Max Quality)</option>' +
+            '</select>' +
+          '</div>' +
+        '</div>' +
+        '<div class="piu-bm-controls-row">' +
+          '<div class="piu-bm-field">' +
+            '<label class="piu-control-label">Texture Preset:</label>' +
+            '<select id="piu-bm-texture" class="piu-select">' +
+              '<option value="">None (Standard)</option>' +
+              '<option value="Model">Model / Apparel</option>' +
+              '<option value="Fabric">Fabric / Textile</option>' +
+              '<option value="Leather">Leather / Hard Goods</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="piu-bm-field piu-bm-field-empty"></div>' +
+        '</div>' +
+        '<div class="piu-bm-options-grid">' +
+          '<label class="piu-checkbox-label" title="Creates a new media attachment file instead of permanently overwriting">' +
+            '<input type="checkbox" id="piu-bm-safe-mode" checked>' +
+            '<strong>Safe Duplication:</strong> Preserve original files' +
+          '</label>' +
+          '<label class="piu-checkbox-label" id="piu-bm-set-primary-wrapper">' +
+            '<input type="checkbox" id="piu-bm-set-primary" checked>' +
+            '<span>Set upscaled image as main featured image</span>' +
+          '</label>' +
+          '<label class="piu-checkbox-label">' +
+            '<input type="checkbox" id="piu-bm-skip-upscaled" ' + (data.already_upscaled_count > 0 ? 'checked' : '') + '>' +
+            'Skip already upscaled images' +
+          '</label>' +
+          '<label class="piu-checkbox-label">' +
+            '<input type="checkbox" id="piu-bm-only-low-res">' +
+            'Only upscale low-resolution images (&lt; 1000px)' +
+          '</label>' +
+        '</div>' +
+      '</div>';
+
+    // Batch size / queue info banner container
+    var queueInfoHtml = '<div id="piu-bm-queue-info"></div>';
+
+    // Products breakdown preview
+    var previewHtml = '<div class="piu-bm-products-preview">';
+    data.products.forEach(function (p) {
+      if (!p.images || !p.images.length) {
+        previewHtml +=
+          '<div class="piu-bm-product-item piu-bm-product-empty" data-product-id="' + p.id + '">' +
+            '<div class="piu-bm-product-head">' +
+              '<strong class="piu-bm-product-name">' + escapeHtml(p.title) + '</strong>' +
+              '<span class="piu-stat-badge piu-stat-warn">0 images — skipped</span>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      previewHtml +=
+        '<div class="piu-bm-product-item" data-product-id="' + p.id + '">' +
+          '<div class="piu-bm-product-head">' +
+            '<strong class="piu-bm-product-name">' + escapeHtml(p.title) + '</strong>' +
+            '<span class="piu-text-xs piu-text-muted">(' + p.images.length + ' images)</span>' +
+          '</div>' +
+          '<div class="piu-bm-product-thumbs">';
+
+      p.images.forEach(function (img) {
+        var pill = img.role === 'primary' ? '<span class="piu-chip-role">Main</span>' : '';
+        var warn = img.is_low_res ? '<span class="piu-chip-warn">&lt;1k</span>' : '';
+        var done = img.is_upscaled ? '<span class="piu-chip-done">✓</span>' : '';
+        previewHtml +=
+          '<div class="piu-bm-thumb-chip" data-image-id="' + img.id + '" data-role="' + img.role + '" data-low-res="' + (img.is_low_res ? '1' : '0') + '" data-upscaled="' + (img.is_upscaled ? '1' : '0') + '" title="' + (img.width ? img.width + 'x' + img.height + 'px' : '') + '">' +
+            '<img src="' + escapeHtml(img.thumb_src) + '" alt="">' +
+            pill + warn + done +
+          '</div>';
+      });
+
+      previewHtml += '</div></div>';
+    });
+    previewHtml += '</div>';
+
+    // Error banner container for runtime errors (like credit exhaustion)
+    var runtimeErrorHtml = '<div id="piu-bm-runtime-error" style="display:none;"></div>';
+
+    // Live progress section (hidden until start)
+    var progressHtml =
+      '<div class="piu-bm-progress-wrap" style="display:none;">' +
+        '<div class="piu-bm-progress-header">' +
+          '<div class="piu-bm-progress-text">Preparing queue...</div>' +
+          '<div class="piu-bm-progress-pct">0%</div>' +
+        '</div>' +
+        '<div class="piu-bulk-progress-bar"><div class="piu-bulk-progress-fill" style="width:0%;"></div></div>' +
+        '<div class="piu-bm-active-item"></div>' +
+      '</div>';
+
+    $content.show().html(statsHtml + bannerHtml + controlsHtml + queueInfoHtml + previewHtml + runtimeErrorHtml + progressHtml);
+
+    // Build footer buttons
+    var footerHtml =
+      '<div class="piu-bm-footer-left">' +
+        '<button type="button" class="piu-btn-secondary piu-bm-close-btn">' + escapeHtml(i18n.cancel || 'Cancel') + '</button>' +
+      '</div>' +
+      '<div class="piu-bm-footer-right">';
+
+    if (data.has_action_scheduler) {
+      footerHtml +=
+        '<button type="button" class="piu-btn-secondary piu-bm-queue-bg-btn" title="Run in background via WooCommerce Action Scheduler">' +
+          '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' +
+          '<span>' + escapeHtml(i18n.queue_background || 'Queue in Background') + '</span>' +
+        '</button>';
+    }
+
+    footerHtml +=
+      '<button type="button" class="piu-btn-primary piu-bm-start-btn">' +
+        '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>' +
+        '<span class="piu-bm-start-label">Upscale Images</span>' +
+      '</button>' +
+    '</div>';
+
+    $footer.show().html(footerHtml);
+
+    // Initial queue calculation
+    recalculateQueue();
+  }
+
+  // Helper to compute candidates and update button label / queue info
+  function getCandidateQueue() {
+    if (!scannedData || !scannedData.products) return [];
+
+    var imageScope   = $('#piu-bm-image-scope').val() || 'all';
+    var skipUpscaled = $('#piu-bm-skip-upscaled').is(':checked');
+    var onlyLowRes   = $('#piu-bm-only-low-res').is(':checked');
+
+    var queue = [];
+    scannedData.products.forEach(function (p) {
+      if (!p.images || !p.images.length) return; // Skip products with no images
+
+      var imgs = (imageScope === 'primary') ? p.images.slice(0, 1) : p.images;
+
+      imgs.forEach(function (img) {
+        if (skipUpscaled && img.is_upscaled) return;
+        if (onlyLowRes && !img.is_low_res) return;
+
+        queue.push({
+          id: img.id,
+          productId: p.id,
+          productTitle: p.title,
+          role: img.role,
+          thumbSrc: img.thumb_src,
+        });
+      });
+    });
+
+    return queue;
+  }
+
+  function recalculateQueue() {
+    var queue = getCandidateQueue();
+    var count = queue.length;
+    var $startBtn = $('.piu-bm-start-btn');
+    var $startLabel = $('.piu-bm-start-label');
+    var $info = $('#piu-bm-queue-info');
+
+    if (count === 0) {
+      $startLabel.text('Nothing to Upscale');
+      $startBtn.attr('disabled', 'disabled').addClass('disabled');
+      $info.html(
+        '<div class="piu-bm-banner piu-bm-banner-info">' +
+          '<span>No images match the selected scope and filter criteria.</span>' +
+        '</div>'
+      );
+    } else {
+      $startLabel.text(count === 1 ? 'Upscale 1 Image' : 'Upscale ' + count + ' Images');
+      $startBtn.removeAttr('disabled').removeClass('disabled');
+
+      if (count > 20) {
+        $info.html(
+          '<div class="piu-bm-banner piu-bm-banner-info">' +
+            '<span>This batch includes <strong>' + count + ' images</strong>. Running live in-browser may take several minutes. You can also click <strong>Queue in Background</strong> to process them via Action Scheduler.</span>' +
+          '</div>'
+        );
+      } else {
+        $info.empty();
+      }
+    }
+  }
+
+  // Recalculate queue whenever options change
+  $(document).on('change', '#piu-bm-image-scope, #piu-bm-skip-upscaled, #piu-bm-only-low-res', function () {
+    if (!isBulkProcessing) {
+      recalculateQueue();
+    }
+  });
+
+  // Handle Safe Duplication toggle state UI
+  $(document).on('change', '#piu-bm-safe-mode', function () {
+    if ($(this).is(':checked')) {
+      $('#piu-bm-set-primary').prop('disabled', false);
+      $('#piu-bm-set-primary-wrapper').css({'opacity': '1', 'cursor': 'pointer'}).attr('title', '');
+    } else {
+      $('#piu-bm-set-primary').prop('disabled', true);
+      $('#piu-bm-set-primary-wrapper').css({'opacity': '0.6', 'cursor': 'not-allowed'}).attr('title', 'Not needed when overwriting original');
+    }
+  });
+
+  $(document).on('change', '.piu-global-safe-mode', function () {
+    if ($(this).is(':checked')) {
+      $('.piu-set-primary-checkbox').prop('disabled', false);
+      $('.piu-set-primary-compact').css({ 'opacity': '1', 'cursor': 'pointer' }).attr('title', i18n.set_main_image || 'Set as Main Product Image');
+    } else {
+      $('.piu-set-primary-checkbox').prop('disabled', true);
+      $('.piu-set-primary-compact').css({ 'opacity': '0.4', 'cursor': 'not-allowed' }).attr('title', 'Not needed when overwriting original file');
+    }
+  });
+
+  // Close modal event
+  $(document).on('click', '.piu-bm-close, .piu-bm-close-btn', function (e) {
+    e.preventDefault();
+    if (isBulkProcessing) {
+      if (!confirm('Upscaling is in progress. Are you sure you want to cancel remaining items?')) {
+        return;
+      }
+    }
+    isBulkProcessing = false;
+    $('#piu-bulk-modal-backdrop').fadeOut(200);
+  });
+
+  // Action Scheduler Background Submission
+  $(document).on('click', '.piu-bm-queue-bg-btn', function (e) {
+    e.preventDefault();
+    var scale     = $('#piu-bm-scale').val() || 2;
+    var texture   = $('#piu-bm-texture').val() || '';
+    var safeMode  = $('#piu-bm-safe-mode').is(':checked') ? 'true' : 'false';
+    var scope     = $('#piu-bm-image-scope').val() || 'all';
+    
+    var setPrimary   = $('#piu-bm-set-primary').is(':checked') ? 'true' : 'false';
+    var skipUpscaled = $('#piu-bm-skip-upscaled').is(':checked') ? 'true' : 'false';
+    var onlyLowRes   = $('#piu-bm-only-low-res').is(':checked') ? 'true' : 'false';
+
+    var $form = $('#posts-filter');
+    if (!$form.length) {
+      $form = $('form').has('select[name="action"]');
+    }
+
+    // Append config inputs
+    $form.find('.piu-bg-temp-input').remove();
+    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_scale" value="' + escapeHtml(scale) + '">');
+    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_texture" value="' + escapeHtml(texture) + '">');
+    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_safe_mode" value="' + escapeHtml(safeMode) + '">');
+    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_scope" value="' + escapeHtml(scope) + '">');
+    
+    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_set_primary" value="' + escapeHtml(setPrimary) + '">');
+    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_skip_upscaled" value="' + escapeHtml(skipUpscaled) + '">');
+    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_only_low_res" value="' + escapeHtml(onlyLowRes) + '">');
+
+    // Ensure bulk action value is set
+    $('select[name="action"], select[name="action2"]').val('prodaiim_bulk_upscale_products');
+
+    $('#piu-bulk-modal-backdrop').fadeOut(150);
+    $form.submit();
+  });
+
+  // Start Live In-Modal Bulk Upscale
+  $(document).on('click', '.piu-bm-start-btn', function (e) {
+    e.preventDefault();
+    var queue = getCandidateQueue();
+
+    if (!queue.length) {
+      alert('No images match the selected filter criteria.');
+      return;
+    }
+
+    var scale      = parseInt($('#piu-bm-scale').val(), 10) || 2;
+    var texture    = $('#piu-bm-texture').val() || '';
+    var safeMode   = $('#piu-bm-safe-mode').is(':checked');
+    var setPrimary = $('#piu-bm-set-primary').is(':checked');
+
+    isBulkProcessing = true;
+
+    // Lock controls
+    $('#piu-bm-scale, #piu-bm-texture, #piu-bm-image-scope, .piu-bm-options-grid input').attr('disabled', 'disabled');
+    $('.piu-bm-start-btn, .piu-bm-queue-bg-btn').attr('disabled', 'disabled').addClass('disabled');
+    $('#piu-bm-runtime-error').hide().empty();
+
+    var $progressWrap = $('.piu-bm-progress-wrap');
+    var $progressFill = $('.piu-bulk-progress-fill');
+    var $progressText = $('.piu-bm-progress-text');
+    var $progressPct  = $('.piu-bm-progress-pct');
+    var $activeItem   = $('.piu-bm-active-item');
+
+    $progressWrap.slideDown(200);
+
+    var total        = queue.length;
+    var currentIndex = 0;
+    var successCount = 0;
+    var failedCount  = 0;
+
+    function processNextItem() {
+      if (!isBulkProcessing) {
+        return; // Cancelled
+      }
+
+      if (currentIndex >= total) {
+        // Complete
+        isBulkProcessing = false;
+        $progressFill.css('width', '100%');
+        $progressPct.text('100%');
+        $progressText.html('<strong>' + escapeHtml(i18n.batch_completed || 'Batch upscale completed!') + '</strong> (' + successCount + ' succeeded, ' + failedCount + ' failed)');
+        $activeItem.empty();
+
+        // Swap action button to Reload Page
+        $('.piu-bm-footer-right').html(
+          '<button type="button" class="piu-btn-primary piu-bm-reload-btn">' +
+            '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
+            '<span>' + escapeHtml(i18n.reload_page || 'Reload Page') + '</span>' +
+          '</button>'
+        );
+        return;
+      }
+
+      var item = queue[currentIndex];
+      var pct = Math.round((currentIndex / total) * 100);
+      $progressFill.css('width', Math.max(pct, 5) + '%');
+      $progressPct.text(pct + '%');
+      $progressText.text('Upscaling ' + (currentIndex + 1) + ' of ' + total + ': ' + item.productTitle + ' (' + (item.role === 'primary' ? 'Main' : 'Gallery') + ')');
+
+      // Highlight active chip
+      $('.piu-bm-thumb-chip').removeClass('piu-chip-active');
+      var $chip = $('.piu-bm-thumb-chip[data-image-id="' + item.id + '"]').addClass('piu-chip-active');
+
+      $activeItem.html(
+        '<div class="piu-bm-active-preview">' +
+          '<img src="' + escapeHtml(item.thumbSrc) + '" alt="">' +
+          '<div class="piu-status-pill piu-status-processing"><svg class="piu-icon-sm piu-animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" opacity="0.25"></circle><path fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>' + escapeHtml(i18n.processing || 'Processing...') + '</span></div>' +
+        '</div>'
+      );
+
+      runBulkItemUpscale(item, { scale: scale, texture: texture, safeMode: safeMode, setPrimary: setPrimary }, function (success, resData) {
+        if (!isBulkProcessing) return;
+
+        if (success) {
+          successCount++;
+          $chip.removeClass('piu-chip-active').addClass('piu-chip-success');
+          $chip.find('.piu-chip-warn').remove();
+          if (!$chip.find('.piu-chip-done').length) {
+            $chip.append('<span class="piu-chip-done">✓</span>');
+          }
+        } else {
+          failedCount++;
+          $chip.removeClass('piu-chip-active').addClass('piu-chip-error');
+
+          // Credit exhaustion / account block interception
+          var errMsg = resData && resData.message ? resData.message : '';
+          var isNoCredits = errMsg.toLowerCase().indexOf('credit') !== -1;
+          var isBlocked = errMsg.toLowerCase().indexOf('blocked') !== -1;
+
+          if (isNoCredits || isBlocked) {
+            isBulkProcessing = false;
+            $('#piu-bm-runtime-error').show().html(
+              '<div class="piu-bm-banner piu-bm-banner-error">' +
+                '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>' +
+                '<span>' + escapeHtml(errMsg) + '</span>' +
+              '</div>'
+            );
+            $progressText.html('<strong class="piu-text-danger">' + escapeHtml(errMsg) + '</strong>');
+            $('.piu-bm-footer-right').html(
+              '<button type="button" class="piu-btn-secondary piu-bm-close-btn">' + escapeHtml(i18n.close || 'Close') + '</button>'
+            );
+            return;
+          }
+        }
+
+        currentIndex++;
+        processNextItem();
+      });
+    }
+
+    processNextItem();
+  });
+
+  // Single Bulk Item AJAX Runner
+  function runBulkItemUpscale(item, options, callback) {
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_upscale_image',
+        nonce: window.prodaiim_ajax.nonce,
+        post_id: item.id,
+        product_id: item.productId,
+        texture: options.texture,
+        scale: options.scale,
+        replace: !options.safeMode,
+        set_as_primary: item.role === 'primary' && options.setPrimary,
+      },
+      success: function (res) {
+        if (res.success) {
+          if (res.data.status === 'succeeded' && res.data.url) {
+            callback(true, res.data);
+          } else if (res.data.status === 'processing' && res.data.id) {
+            pollBulkItemStatus(res.data.id, item, options, 0, callback);
+          } else {
+            callback(false, res.data);
+          }
+        } else {
+          callback(false, res.data);
+        }
+      },
+      error: function () {
+        callback(false, { message: 'Request failed' });
+      },
+    });
+  }
+
+  function pollBulkItemStatus(imageId, item, options, attempt, callback) {
+    if (!isBulkProcessing) return;
+    if (attempt >= MAX_POLL_ATTEMPTS) {
+      callback(false, { message: 'Timeout' });
+      return;
+    }
+
+    setTimeout(function () {
+      if (!isBulkProcessing) return;
+
+      $.ajax({
+        url: window.prodaiim_ajax.ajax_url,
+        type: 'POST',
+        data: {
+          action: 'prodaiim_check_status',
+          nonce: window.prodaiim_ajax.nonce,
+          image_id: imageId,
+          post_id: item.id,
+          product_id: item.productId,
+          scale: options.scale,
+          replace: !options.safeMode,
+          set_as_primary: item.role === 'primary' && options.setPrimary,
+        },
+        success: function (res) {
+          if (res.success) {
+            if (res.data.status === 'succeeded') {
+              callback(true, res.data);
+            } else if (res.data.status === 'processing') {
+              pollBulkItemStatus(imageId, item, options, attempt + 1, callback);
+            } else {
+              callback(false, res.data);
+            }
+          } else {
+            callback(false, res.data);
+          }
+        },
+        error: function () {
+          callback(false, { message: 'Status check error' });
+        },
+      });
+    }, 3000);
+  }
+
+  // Reload Page Button
+  $(document).on('click', '.piu-bm-reload-btn', function (e) {
+    e.preventDefault();
+    window.location.reload();
   });
 
 });

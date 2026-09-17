@@ -72,10 +72,14 @@ class PRODAIIM_Core {
         // AJAX Handlers
         add_action( 'wp_ajax_prodaiim_upscale_image', array( $plugin_admin, 'ajax_upscale_image' ) );
         add_action( 'wp_ajax_prodaiim_check_status', array( $plugin_admin, 'ajax_check_status' ) );
+        add_action( 'wp_ajax_prodaiim_get_products_images', array( $plugin_admin, 'ajax_get_products_images' ) );
 
         // Bulk Actions
         add_filter( 'bulk_actions-upload', array( $plugin_admin, 'register_bulk_actions' ) );
         add_filter( 'handle_bulk_actions-upload', array( $plugin_admin, 'handle_bulk_actions' ), 10, 3 );
+
+        // Admin Notices (Bulk operation feedback)
+        add_action( 'admin_notices', array( $plugin_admin, 'display_bulk_admin_notices' ) );
 
 		// Add Settings link to plugin list
 		add_filter( 'plugin_action_links_' . PRODAIIM_PLUGIN_BASENAME, array( $plugin_admin, 'add_action_links' ) );
@@ -83,6 +87,9 @@ class PRODAIIM_Core {
 		// WooCommerce-specific hooks (only when WooCommerce is active)
 		if ( self::is_woocommerce_active() ) {
 			add_action( 'add_meta_boxes_product', array( $plugin_admin, 'add_product_upscale_meta_box' ) );
+			add_filter( 'bulk_actions-edit-product', array( $plugin_admin, 'register_product_bulk_actions' ) );
+			add_filter( 'handle_bulk_actions-edit-product', array( $plugin_admin, 'handle_product_bulk_actions' ), 10, 3 );
+			add_action( 'prodaiim_process_background_product_upscale', array( $plugin_admin, 'process_background_product_upscale' ), 10, 8 );
 		}
 	}
 

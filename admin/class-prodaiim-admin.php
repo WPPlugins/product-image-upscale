@@ -22,8 +22,8 @@ class PRODAIIM_Admin {
 		if ( isset( $_GET['page'] ) && 'product-image-upscale' === sanitize_key( wp_unslash( $_GET['page'] ) ) ) {
 			return true;
 		}
-		// Media Library list, single attachment edit, or WooCommerce product edit screen.
-		if ( in_array( $hook, array( 'upload.php', 'post.php', 'post-new.php' ), true ) ) {
+		// Media Library list, single attachment edit, WooCommerce product edit, or WooCommerce products list screen.
+		if ( in_array( $hook, array( 'upload.php', 'post.php', 'post-new.php', 'edit.php' ), true ) ) {
 			if ( 'upload.php' === $hook ) {
 				return true;
 			}
@@ -35,10 +35,13 @@ class PRODAIIM_Admin {
 			if ( $post && in_array( $post->post_type, array( 'attachment', 'product' ), true ) ) {
 				return true;
 			}
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( isset( $_GET['post_type'] ) && 'product' === sanitize_key( wp_unslash( $_GET['post_type'] ) ) ) {
 				return true;
 			}
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( isset( $_GET['post'] ) ) {
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 				$p_type = get_post_type( intval( $_GET['post'] ) );
 				if ( in_array( $p_type, array( 'attachment', 'product' ), true ) ) {
 					return true;
@@ -64,22 +67,31 @@ class PRODAIIM_Admin {
 		wp_localize_script( $this->plugin_name, 'prodaiim_ajax', array(
 			'ajax_url' => admin_url( 'admin-ajax.php' ),
 			'nonce'    => wp_create_nonce( 'prodaiim_upscale_nonce' ),
+			'has_action_scheduler' => function_exists( 'as_schedule_single_action' ),
 			'i18n'     => array(
-				'requesting'       => __( 'Requesting...', 'product-image-upscale' ),
-				'processing'       => __( 'Processing...', 'product-image-upscale' ),
-				'eta'              => __( 'ETA: ~5s', 'product-image-upscale' ),
-				'upscaled'         => __( 'Upscaled', 'product-image-upscale' ),
-				'upscale'          => __( 'Upscale', 'product-image-upscale' ),
-				'upscale_selected' => __( 'Upscale Selected', 'product-image-upscale' ),
-				'try_again'        => __( 'Try Again', 'product-image-upscale' ),
-				'failed'           => __( 'Upscale Failed', 'product-image-upscale' ),
-				'refresh'          => __( 'Processing started... please refresh later.', 'product-image-upscale' ),
-				'timeout'          => __( 'Still processing. Please refresh the page later to check status.', 'product-image-upscale' ),
-				'req_failed'       => __( 'Request failed', 'product-image-upscale' ),
-				'check_fail'       => __( 'Status check failed', 'product-image-upscale' ),
-				'select_at_least'  => __( 'Please select at least one image to upscale.', 'product-image-upscale' ),
-				'batch_completed'  => __( 'Batch upscale completed!', 'product-image-upscale' ),
-				'primary_updated'  => __( 'Primary Image Updated', 'product-image-upscale' ),
+				'requesting'              => __( 'Requesting...', 'product-image-upscale' ),
+				'processing'              => __( 'Processing...', 'product-image-upscale' ),
+				'eta'                     => __( 'ETA: ~5s', 'product-image-upscale' ),
+				'upscaled'                => __( 'Upscaled', 'product-image-upscale' ),
+				'upscale'                 => __( 'Upscale', 'product-image-upscale' ),
+				'upscale_selected'        => __( 'Upscale Selected', 'product-image-upscale' ),
+				'try_again'               => __( 'Try Again', 'product-image-upscale' ),
+				'failed'                  => __( 'Upscale Failed', 'product-image-upscale' ),
+				'refresh'                 => __( 'Processing started... please refresh later.', 'product-image-upscale' ),
+				'timeout'                 => __( 'Still processing. Please refresh the page later to check status.', 'product-image-upscale' ),
+				'req_failed'              => __( 'Request failed', 'product-image-upscale' ),
+				'check_fail'              => __( 'Status check failed', 'product-image-upscale' ),
+				'select_at_least'         => __( 'Please select at least one image to upscale.', 'product-image-upscale' ),
+				'select_at_least_product' => __( 'Please select at least one product to upscale images.', 'product-image-upscale' ),
+				'batch_completed'         => __( 'Batch upscale completed!', 'product-image-upscale' ),
+				'primary_updated'         => __( 'Primary Image Updated', 'product-image-upscale' ),
+				'scanning_products'       => __( 'Scanning selected products for images...', 'product-image-upscale' ),
+				'no_images_found'         => __( 'No eligible images found in selected products.', 'product-image-upscale' ),
+				'start_live_bulk'         => __( 'Start Live Bulk Upscale', 'product-image-upscale' ),
+				'queue_background'        => __( 'Queue in Background', 'product-image-upscale' ),
+				'close'                   => __( 'Close', 'product-image-upscale' ),
+				'reload_page'             => __( 'Reload Page', 'product-image-upscale' ),
+				'cancel'                  => __( 'Cancel', 'product-image-upscale' ),
 			),
 		));
 	}
@@ -439,27 +451,7 @@ class PRODAIIM_Admin {
 						$file_size    = $file_path && file_exists( $file_path ) ? size_format( filesize( $file_path ) ) : '';
 						?>
 						<div class="piu-image-card <?php echo $is_primary ? 'piu-card-primary' : ''; ?>" data-id="<?php echo esc_attr( $img_id ); ?>" data-role="<?php echo esc_attr( $img['role'] ); ?>">
-							<div class="piu-card-header">
-								<label class="piu-card-select-label">
-									<input type="checkbox" class="piu-card-checkbox" value="<?php echo esc_attr( $img_id ); ?>">
-									<span class="piu-badge <?php echo $is_primary ? 'piu-badge-primary' : 'piu-badge-gallery'; ?>">
-										<?php echo $is_primary ? esc_html__( 'Primary Image', 'product-image-upscale' ) : esc_html__( 'Gallery Image', 'product-image-upscale' ); ?>
-									</span>
-								</label>
-								<div class="piu-card-badges">
-									<?php if ( $is_upscaled ) : ?>
-										<span class="piu-status-pill piu-status-done">
-											<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-											<span><?php esc_html_e( 'Upscaled', 'product-image-upscale' ); ?></span>
-										</span>
-									<?php elseif ( $is_low_res ) : ?>
-										<span class="piu-status-pill piu-status-warn">
-											<span><?php esc_html_e( 'Low Res', 'product-image-upscale' ); ?></span>
-										</span>
-									<?php endif; ?>
-								</div>
-							</div>
-
+							
 							<div class="piu-card-preview-area">
 								<a href="<?php echo esc_url( $full_url ); ?>" target="_blank" class="piu-preview-link" title="<?php esc_attr_e( 'View original full size image', 'product-image-upscale' ); ?>">
 									<?php if ( $thumb_src ) : ?>
@@ -472,53 +464,75 @@ class PRODAIIM_Admin {
 										<span><?php esc_html_e( 'View Full', 'product-image-upscale' ); ?></span>
 									</span>
 								</a>
-							</div>
 
-							<div class="piu-card-meta">
-								<div class="piu-meta-row">
-									<span class="piu-meta-label"><?php esc_html_e( 'Dimensions:', 'product-image-upscale' ); ?></span>
-									<span class="piu-meta-val piu-dim-val">
-										<?php echo ( $width && $height ) ? esc_html( $width . ' × ' . $height . ' px' ) : esc_html__( 'Unknown', 'product-image-upscale' ); ?>
-									</span>
+								<!-- Overlays -->
+								<div class="piu-card-overlay-top-left">
+									<input type="checkbox" class="piu-card-checkbox" value="<?php echo esc_attr( $img_id ); ?>">
 								</div>
-								<?php if ( $file_size ) : ?>
-									<div class="piu-meta-row">
-										<span class="piu-meta-label"><?php esc_html_e( 'File Size:', 'product-image-upscale' ); ?></span>
-										<span class="piu-meta-val piu-size-val"><?php echo esc_html( $file_size ); ?></span>
+								
+								<div class="piu-card-overlay-top-right piu-card-badges">
+									<?php if ( $is_upscaled ) : ?>
+										<span class="piu-status-pill piu-status-done">
+											<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+											<span><?php esc_html_e( 'Upscaled', 'product-image-upscale' ); ?></span>
+										</span>
+									<?php elseif ( $is_low_res ) : ?>
+										<span class="piu-status-pill piu-status-warn">
+											<span><?php esc_html_e( 'Low Res', 'product-image-upscale' ); ?></span>
+										</span>
+									<?php endif; ?>
+								</div>
+
+								<?php if ( $is_primary ) : ?>
+									<div class="piu-card-overlay-bottom-left">
+										<span class="piu-badge piu-badge-primary">★ <?php esc_html_e( 'Main Image', 'product-image-upscale' ); ?></span>
 									</div>
 								<?php endif; ?>
 							</div>
 
-							<!-- Action Area -->
-							<div class="piu-card-actions piu-action-wrapper" data-id="<?php echo esc_attr( $img_id ); ?>" data-product-id="<?php echo esc_attr( $post->ID ); ?>">
-								<div class="piu-primary-toggle-wrap">
-									<label class="piu-checkbox-label piu-text-xs">
-										<input type="checkbox" class="piu-set-primary-checkbox" <?php checked( $is_primary ); ?>>
-										<span><?php esc_html_e( 'Set as Main Product Image', 'product-image-upscale' ); ?></span>
-									</label>
+							<div class="piu-card-content">
+								<div class="piu-card-meta-compact">
+									<span class="piu-dim-val">
+										<?php echo ( $width && $height ) ? esc_html( $width . ' × ' . $height . ' px' ) : esc_html__( 'Unknown', 'product-image-upscale' ); ?>
+									</span>
+									<?php if ( $file_size ) : ?>
+										<span class="piu-meta-separator">•</span>
+										<span class="piu-size-val"><?php echo esc_html( $file_size ); ?></span>
+									<?php endif; ?>
 								</div>
 
-								<div class="piu-row piu-gap-1 piu-card-selectors">
-									<select class="piu-select piu-scale" style="flex:1;">
-										<option value="2" <?php selected( $default_scale, 2 ); ?>><?php esc_html_e( '2x', 'product-image-upscale' ); ?></option>
-										<option value="4" <?php selected( $default_scale, 4 ); ?>><?php esc_html_e( '4x', 'product-image-upscale' ); ?></option>
-										<option value="8" <?php selected( $default_scale, 8 ); ?>><?php esc_html_e( '8x', 'product-image-upscale' ); ?></option>
-									</select>
-									<select class="piu-select piu-texture" style="flex:1;">
-										<option value=""><?php esc_html_e( 'Texture', 'product-image-upscale' ); ?></option>
-										<option value="Model"><?php esc_html_e( 'Model', 'product-image-upscale' ); ?></option>
-										<option value="Fabric"><?php esc_html_e( 'Fabric', 'product-image-upscale' ); ?></option>
-										<option value="Leather"><?php esc_html_e( 'Leather', 'product-image-upscale' ); ?></option>
-									</select>
-								</div>
+								<!-- Action Area -->
+								<div class="piu-card-actions piu-action-wrapper" data-id="<?php echo esc_attr( $img_id ); ?>" data-product-id="<?php echo esc_attr( $post->ID ); ?>">
+									<div class="piu-row piu-gap-1 piu-card-selectors">
+										<select class="piu-select piu-scale" style="flex:1;">
+											<option value="2" <?php selected( $default_scale, 2 ); ?>><?php esc_html_e( '2x', 'product-image-upscale' ); ?></option>
+											<option value="4" <?php selected( $default_scale, 4 ); ?>><?php esc_html_e( '4x', 'product-image-upscale' ); ?></option>
+											<option value="8" <?php selected( $default_scale, 8 ); ?>><?php esc_html_e( '8x', 'product-image-upscale' ); ?></option>
+										</select>
+										<select class="piu-select piu-texture" style="flex:1;">
+											<option value=""><?php esc_html_e( 'Texture', 'product-image-upscale' ); ?></option>
+											<option value="Model"><?php esc_html_e( 'Model', 'product-image-upscale' ); ?></option>
+											<option value="Fabric"><?php esc_html_e( 'Fabric', 'product-image-upscale' ); ?></option>
+											<option value="Leather"><?php esc_html_e( 'Leather', 'product-image-upscale' ); ?></option>
+										</select>
+									</div>
 
-								<button type="button" class="piu-btn-primary piu-upscale-btn piu-card-upscale-btn" style="width:100%; justify-content:center;">
-									<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-									</svg>
-									<span><?php esc_html_e( 'Upscale', 'product-image-upscale' ); ?></span>
-								</button>
-								<div class="piu-feedback"></div>
+									<div class="piu-action-row" style="display:flex; gap:8px; align-items:center;">
+										<button type="button" class="piu-btn-primary piu-upscale-btn piu-card-upscale-btn" style="flex:1; justify-content:center;">
+											<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+											</svg>
+											<span><?php esc_html_e( 'Upscale', 'product-image-upscale' ); ?></span>
+										</button>
+										<?php if ( ! $is_primary ) : ?>
+											<label class="piu-set-primary-compact" title="<?php esc_attr_e( 'Set as Main Product Image', 'product-image-upscale' ); ?>" style="cursor:pointer; position:relative; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border:1px solid #e2e8f0; border-radius:8px; color:#94a3b8; transition:all 0.2s;">
+												<input type="checkbox" class="piu-set-primary-checkbox" style="position:absolute; opacity:0; width:0; height:0;">
+												<svg class="piu-icon-sm piu-star-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
+											</label>
+										<?php endif; ?>
+									</div>
+									<div class="piu-feedback"></div>
+								</div>
 							</div>
 						</div>
 					<?php endforeach; ?>
@@ -990,6 +1004,425 @@ class PRODAIIM_Admin {
 		$redirect_to = add_query_arg( 'bulk_upscaled', $processed_count, $redirect_to );
 
 		return $redirect_to;
+	}
+
+	/**
+	 * Register Bulk Action for WooCommerce Products list.
+	 *
+	 * @param array $bulk_actions Existing bulk actions.
+	 * @return array
+	 */
+	public function register_product_bulk_actions( $bulk_actions ) {
+		$bulk_actions['prodaiim_bulk_upscale_products'] = __( 'Upscale Images with AI', 'product-image-upscale' );
+		return $bulk_actions;
+	}
+
+	/**
+	 * AJAX endpoint: Retrieve all images and metadata for selected product IDs.
+	 */
+	public function ajax_get_products_images() {
+		check_ajax_referer( 'prodaiim_upscale_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'edit_products' ) && ! current_user_can( 'upload_files' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'product-image-upscale' ) ) );
+			return;
+		}
+
+		$product_ids = isset( $_POST['product_ids'] ) ? array_filter( array_map( 'intval', (array) $_POST['product_ids'] ) ) : array();
+
+		if ( empty( $product_ids ) ) {
+			wp_send_json_error( array( 'message' => __( 'No products specified.', 'product-image-upscale' ) ) );
+			return;
+		}
+
+		$products_data           = array();
+		$total_images            = 0;
+		$low_res_count           = 0;
+		$already_upscaled_count  = 0;
+		$no_image_products_count = 0;
+
+		foreach ( $product_ids as $pid ) {
+			$product = function_exists( 'wc_get_product' ) ? wc_get_product( $pid ) : null;
+			$p_title = html_entity_decode( get_the_title( $pid ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+			if ( empty( $p_title ) ) {
+				/* translators: %d: product ID */
+				$p_title = sprintf( __( 'Product #%d', 'product-image-upscale' ), $pid );
+			}
+
+			$main_image_id     = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $pid );
+			$gallery_image_ids = array();
+			if ( $product ) {
+				$gallery_image_ids = $product->get_gallery_image_ids();
+			} else {
+				$gallery_raw       = get_post_meta( $pid, '_product_image_gallery', true );
+				$gallery_image_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
+			}
+
+			$images = array();
+			if ( $main_image_id > 0 && wp_get_attachment_url( $main_image_id ) ) {
+				$images[] = array(
+					'id'   => $main_image_id,
+					'role' => 'primary',
+				);
+			}
+
+			if ( ! empty( $gallery_image_ids ) ) {
+				foreach ( $gallery_image_ids as $gid ) {
+					$gid = (int) $gid;
+					if ( $gid > 0 && $gid !== $main_image_id && wp_get_attachment_url( $gid ) ) {
+						$images[] = array(
+							'id'   => $gid,
+							'role' => 'gallery',
+						);
+					}
+				}
+			}
+
+			if ( empty( $images ) ) {
+				$no_image_products_count++;
+			}
+
+			$formatted_images = array();
+			foreach ( $images as $img ) {
+				$img_id      = $img['id'];
+				$meta        = wp_get_attachment_metadata( $img_id );
+				$width       = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
+				$height      = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+				$is_low_res  = ( ( $width > 0 && $width < 1000 ) || ( $height > 0 && $height < 1000 ) );
+				$is_upscaled = (bool) get_post_meta( $img_id, '_prodaiim_is_upscaled', true );
+				$file_path   = get_attached_file( $img_id );
+				$file_size   = $file_path && file_exists( $file_path ) ? size_format( filesize( $file_path ) ) : '';
+				$thumb_src   = wp_get_attachment_image_url( $img_id, 'thumbnail' );
+				$full_src    = wp_get_attachment_url( $img_id );
+
+				if ( $is_low_res ) {
+					$low_res_count++;
+				}
+				if ( $is_upscaled ) {
+					$already_upscaled_count++;
+				}
+				$total_images++;
+
+				$formatted_images[] = array(
+					'id'          => $img_id,
+					'role'        => $img['role'],
+					'width'       => $width,
+					'height'      => $height,
+					'is_low_res'  => $is_low_res,
+					'is_upscaled' => $is_upscaled,
+					'filesize'    => $file_size,
+					'thumb_src'   => $thumb_src ? $thumb_src : $full_src,
+					'src'         => $full_src,
+				);
+			}
+
+			$products_data[] = array(
+				'id'       => $pid,
+				'title'    => $p_title,
+				'edit_url' => get_edit_post_link( $pid, 'raw' ),
+				'images'   => $formatted_images,
+			);
+		}
+
+		wp_send_json_success( array(
+			'products'                => $products_data,
+			'total_products'          => count( $products_data ),
+			'total_images'            => $total_images,
+			'low_res_count'           => $low_res_count,
+			'already_upscaled_count'  => $already_upscaled_count,
+			'no_image_products_count' => $no_image_products_count,
+			'has_action_scheduler'    => function_exists( 'as_schedule_single_action' ),
+		) );
+	}
+
+	/**
+	 * Handle WooCommerce Products List Bulk Action.
+	 *
+	 * @param string $redirect_to URL to redirect to after bulk action.
+	 * @param string $action      Action being executed.
+	 * @param array  $post_ids    Array of product IDs.
+	 * @return string
+	 */
+	public function handle_product_bulk_actions( $redirect_to, $action, $post_ids ) {
+		if ( 'prodaiim_bulk_upscale_products' !== $action || empty( $post_ids ) ) {
+			return $redirect_to;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$scale     = isset( $_REQUEST['prodaiim_bulk_scale'] ) ? intval( $_REQUEST['prodaiim_bulk_scale'] ) : get_option( 'prodaiim_upscale_factor', 2 );
+		$scale     = in_array( $scale, array( 2, 4, 8 ), true ) ? $scale : 2;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$texture   = isset( $_REQUEST['prodaiim_bulk_texture'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['prodaiim_bulk_texture'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$safe_mode = ! isset( $_REQUEST['prodaiim_bulk_safe_mode'] ) || 'false' !== sanitize_text_field( wp_unslash( $_REQUEST['prodaiim_bulk_safe_mode'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$scope     = isset( $_REQUEST['prodaiim_bulk_scope'] ) && 'primary' === sanitize_text_field( wp_unslash( $_REQUEST['prodaiim_bulk_scope'] ) ) ? 'primary' : 'all';
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$set_primary = ! isset( $_REQUEST['prodaiim_bulk_set_primary'] ) || 'false' !== sanitize_text_field( wp_unslash( $_REQUEST['prodaiim_bulk_set_primary'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$skip_upscaled = ! isset( $_REQUEST['prodaiim_bulk_skip_upscaled'] ) || 'false' !== sanitize_text_field( wp_unslash( $_REQUEST['prodaiim_bulk_skip_upscaled'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$only_low_res = isset( $_REQUEST['prodaiim_bulk_only_low_res'] ) && 'true' === sanitize_text_field( wp_unslash( $_REQUEST['prodaiim_bulk_only_low_res'] ) );
+
+		$scheduled_products  = 0;
+		$total_images_queued = 0;
+
+		if ( function_exists( 'as_schedule_single_action' ) ) {
+			foreach ( $post_ids as $pid ) {
+				$pid     = intval( $pid );
+				$product = function_exists( 'wc_get_product' ) ? wc_get_product( $pid ) : null;
+				if ( ! $product && 'product' !== get_post_type( $pid ) ) {
+					continue;
+				}
+
+				// Count images for notice stats
+				$main_id     = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $pid );
+				$gallery_raw = ( 'primary' === $scope ) ? array() : ( $product ? $product->get_gallery_image_ids() : array_filter( array_map( 'intval', explode( ',', (string) get_post_meta( $pid, '_product_image_gallery', true ) ) ) ) );
+				$img_count   = ( $main_id > 0 ? 1 : 0 ) + count( $gallery_raw );
+
+				// Skip products with 0 images
+				if ( $img_count > 0 ) {
+					as_schedule_single_action(
+						time() + ( $scheduled_products * 2 ),
+						'prodaiim_process_background_product_upscale',
+						array(
+							'product_id'    => $pid,
+							'scale'         => $scale,
+							'texture'       => $texture,
+							'safe_mode'     => $safe_mode,
+							'scope'         => $scope,
+							'set_primary'   => $set_primary,
+							'skip_upscaled' => $skip_upscaled,
+							'only_low_res'  => $only_low_res,
+						),
+						'prodaiim-upscale'
+					);
+					$scheduled_products++;
+					$total_images_queued += $img_count;
+				}
+			}
+
+			$redirect_to = add_query_arg(
+				array(
+					'prodaiim_bulk_queued'   => $scheduled_products,
+					'prodaiim_queued_images' => $total_images_queued,
+				),
+				$redirect_to
+			);
+		} else {
+			// If Action Scheduler is not installed, redirect with notice
+			$redirect_to = add_query_arg( 'prodaiim_no_scheduler', 1, $redirect_to );
+		}
+
+		return $redirect_to;
+	}
+
+	/**
+	 * Process bulk product upscale in the background.
+	 *
+	 * @param int    $product_id Product ID.
+	 * @param int    $scale      Scale factor.
+	 * @param string $texture    Texture preset.
+	 * @param bool   $safe_mode  Duplicate rather than replace.
+	 * @param string $scope      'primary' or 'all'.
+	 * @param bool   $set_primary Whether to set upscaled image as primary.
+	 * @param bool   $skip_upscaled Whether to skip already upscaled images.
+	 * @param bool   $only_low_res Whether to skip images >= 1000px.
+	 */
+	public function process_background_product_upscale( $product_id, $scale = 2, $texture = '', $safe_mode = true, $scope = 'all', $set_primary = true, $skip_upscaled = true, $only_low_res = false ) {
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 );
+		}
+
+		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+		if ( ! $product && 'product' !== get_post_type( $product_id ) ) {
+			return;
+		}
+
+		$main_image_id     = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $product_id );
+		$gallery_image_ids = array();
+		if ( 'primary' !== $scope ) {
+			if ( $product ) {
+				$gallery_image_ids = $product->get_gallery_image_ids();
+			} else {
+				$gallery_raw       = get_post_meta( $product_id, '_product_image_gallery', true );
+				$gallery_image_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
+			}
+		}
+
+		$images = array();
+		if ( $main_image_id > 0 ) {
+			$images[] = array(
+				'id'   => $main_image_id,
+				'role' => 'primary',
+			);
+		}
+		foreach ( $gallery_image_ids as $gid ) {
+			$gid = (int) $gid;
+			if ( $gid > 0 && $gid !== $main_image_id ) {
+				$images[] = array(
+					'id'   => $gid,
+					'role' => 'gallery',
+				);
+			}
+		}
+
+		$new_gallery_ids = array();
+
+		foreach ( $images as $img ) {
+			$attach_id = $img['id'];
+
+			// Skip if already upscaled (if requested)
+			if ( $skip_upscaled && get_post_meta( $attach_id, '_prodaiim_is_upscaled', true ) ) {
+				if ( 'gallery' === $img['role'] ) {
+					$new_gallery_ids[] = $attach_id;
+				}
+				continue;
+			}
+
+			$image_url = wp_get_attachment_url( $attach_id );
+			if ( ! $image_url ) {
+				if ( 'gallery' === $img['role'] ) {
+					$new_gallery_ids[] = $attach_id;
+				}
+				continue;
+			}
+			
+			// Skip high-res images if requested
+			if ( $only_low_res ) {
+				$meta = wp_get_attachment_metadata( $attach_id );
+				$width  = isset( $meta['width'] ) ? intval( $meta['width'] ) : 0;
+				$height = isset( $meta['height'] ) ? intval( $meta['height'] ) : 0;
+				if ( $width >= 1000 || $height >= 1000 ) {
+					if ( 'gallery' === $img['role'] ) {
+						$new_gallery_ids[] = $attach_id;
+					}
+					continue;
+				}
+			}
+
+			$image_url = set_url_scheme( $image_url, 'https' );
+			$file_path = get_attached_file( $attach_id );
+
+			$result = $this->api->upscale_image( $image_url, $texture, $scale, $file_path );
+
+			if ( ! is_wp_error( $result ) && isset( $result['status'] ) && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
+				if ( ! $safe_mode ) {
+					// Destructive replace
+					$this->replace_attachment_file( $attach_id, $result['output'] );
+					update_post_meta( $attach_id, '_prodaiim_is_upscaled', true );
+					if ( 'gallery' === $img['role'] ) {
+						$new_gallery_ids[] = $attach_id;
+					}
+				} else {
+					// Safe duplication
+					$new_attach_id = $this->duplicate_and_create_attachment( $attach_id, $result['output'], $product_id, $scale );
+					if ( ! is_wp_error( $new_attach_id ) ) {
+						if ( 'primary' === $img['role'] && $set_primary ) {
+							set_post_thumbnail( $product_id, $new_attach_id );
+						} else {
+							$new_gallery_ids[] = $new_attach_id;
+						}
+					} elseif ( 'gallery' === $img['role'] ) {
+						$new_gallery_ids[] = $attach_id;
+					}
+				}
+			} elseif ( 'gallery' === $img['role'] ) {
+				$new_gallery_ids[] = $attach_id;
+			}
+		}
+
+		if ( ! empty( $new_gallery_ids ) ) {
+			if ( 'primary' === $scope ) {
+				$existing_raw    = get_post_meta( $product_id, '_product_image_gallery', true );
+				$existing_ids    = array_filter( array_map( 'intval', explode( ',', (string) $existing_raw ) ) );
+				$new_gallery_ids = array_unique( array_merge( $existing_ids, $new_gallery_ids ) );
+			}
+			update_post_meta( $product_id, '_product_image_gallery', implode( ',', array_unique( $new_gallery_ids ) ) );
+		}
+
+		// Mark product as updated
+		update_post_meta( $product_id, '_prodaiim_last_bulk_upscaled', time() );
+	}
+
+	/**
+	 * Display admin notices for bulk upscaling operations.
+	 */
+	public function display_bulk_admin_notices() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['prodaiim_bulk_queued'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$queued_count = intval( $_GET['prodaiim_bulk_queued'] );
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$image_count  = isset( $_GET['prodaiim_queued_images'] ) ? intval( $_GET['prodaiim_queued_images'] ) : 0;
+			?>
+			<div class="notice notice-info is-dismissible piu-admin-notice">
+				<div class="piu-notice-inner">
+					<div class="piu-notice-icon">
+						<svg class="piu-icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+						</svg>
+					</div>
+					<div class="piu-notice-body">
+						<p><strong><?php esc_html_e( 'Product Image Upscale: Background Job Started', 'product-image-upscale' ); ?></strong></p>
+						<p>
+							<?php
+							printf(
+								/* translators: 1: product count, 2: image count */
+								esc_html__( 'AI upscaling has been scheduled in the background for %1$d products (~%2$d images). Images will be updated automatically via WooCommerce Action Scheduler.', 'product-image-upscale' ),
+								$queued_count,
+								$image_count
+							);
+							?>
+						</p>
+					</div>
+				</div>
+			</div>
+			<?php
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['bulk_upscaled'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$upscaled_count = intval( $_GET['bulk_upscaled'] );
+			?>
+			<div class="notice notice-success is-dismissible piu-admin-notice">
+				<div class="piu-notice-inner">
+					<div class="piu-notice-icon piu-icon-success">
+						<svg class="piu-icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+						</svg>
+					</div>
+					<div class="piu-notice-body">
+						<p>
+							<?php
+							printf(
+								/* translators: %d: count */
+								esc_html( _n( '%d image successfully upscaled.', '%d images successfully upscaled.', $upscaled_count, 'product-image-upscale' ) ),
+								$upscaled_count
+							);
+							?>
+						</p>
+					</div>
+				</div>
+			</div>
+			<?php
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['prodaiim_no_scheduler'] ) ) {
+			?>
+			<div class="notice notice-warning is-dismissible piu-admin-notice">
+				<div class="piu-notice-inner">
+					<div class="piu-notice-body">
+						<p><strong><?php esc_html_e( 'Action Scheduler Not Found', 'product-image-upscale' ); ?></strong></p>
+						<p><?php esc_html_e( 'WooCommerce Action Scheduler is not active on this site. Please use the Live Bulk Upscale modal from the Products list.', 'product-image-upscale' ); ?></p>
+					</div>
+				</div>
+			</div>
+			<?php
+		}
 	}
 
 }
