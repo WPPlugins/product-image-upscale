@@ -576,3 +576,19 @@ msgstr "Nicht erforderlich beim Überschreiben des Originals"
 
 msgid "Upscaling is in progress. Are you sure you want to cancel remaining items?"
 msgstr "Hochskalierung läuft. Möchten Sie die verbleibenden Elemente wirklich abbrechen?"
+
+#: admin/class-prodaiim-admin.php:367
+msgid "Auto-Pilot Save Notifications"
+msgstr "Auto-Pilot Speicherbenachrichtigungen"
+
+#: admin/class-prodaiim-admin.php:369
+msgid "Only when images are queued (Recommended — Silent on routine edits)"
+msgstr "Nur wenn Bilder in der Warteschlange sind (Empfohlen — Keine Meldung bei routinemäßigen Änderungen)"
+
+#: admin/class-prodaiim-admin.php:370
+msgid "Completely Silent (No banners on product save)"
+msgstr "Komplett lautlos (Keine Banner beim Speichern von Produkten)"
+
+#: admin/class-prodaiim-admin.php:371
+msgid "Always notify on every save (shows confirmation even when images are already optimized)"
+msgstr "Immer bei jedem Speichern benachrichtigen (zeigt Bestätigung, auch wenn Bilder bereits optimiert sind)"

@@ -457,3 +457,19 @@ msgstr ""
 #: admin/class-prodaiim-admin.php:1420
 msgid "WooCommerce Action Scheduler is not active on this site. Please use the Live Bulk Upscale modal from the Products list."
 msgstr ""
+
+#: admin/class-prodaiim-admin.php:367
+msgid "Auto-Pilot Save Notifications"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:369
+msgid "Only when images are queued (Recommended — Silent on routine edits)"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:370
+msgid "Completely Silent (No banners on product save)"
+msgstr ""
+
+#: admin/class-prodaiim-admin.php:371
+msgid "Always notify on every save (shows confirmation even when images are already optimized)"
+msgstr ""

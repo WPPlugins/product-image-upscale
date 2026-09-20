@@ -576,3 +576,19 @@ msgstr "לא נדרש בעת החלפת המקור"
 
 msgid "Upscaling is in progress. Are you sure you want to cancel remaining items?"
 msgstr "השדרוג בתהליך. האם אתה בטוח שברצונך לבטל את הפריטים הנותרים?"
+
+#: admin/class-prodaiim-admin.php:367
+msgid "Auto-Pilot Save Notifications"
+msgstr "התראות שמירה בטייס אוטומטי"
+
+#: admin/class-prodaiim-admin.php:369
+msgid "Only when images are queued (Recommended — Silent on routine edits)"
+msgstr "רק כאשר תמונות בתור (מומלץ — שקט בעריכות שגרתיות)"
+
+#: admin/class-prodaiim-admin.php:370
+msgid "Completely Silent (No banners on product save)"
+msgstr "שקט לחלוטין (ללא באנרים בעת שמירת מוצר)"
+
+#: admin/class-prodaiim-admin.php:371
+msgid "Always notify on every save (shows confirmation even when images are already optimized)"
+msgstr "התראה תמיד בכל שמירה (מציג אישור גם כשתמונות כבר עברו אופטימיזציה)"

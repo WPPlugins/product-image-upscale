@@ -92,6 +92,9 @@ jQuery(document).ready(function ($) {
             if (typeof callback === 'function') callback(false);
           }
         } else {
+          if (response.data && response.data.code === 'no_credits') {
+            showCreditLimitModal(response.data.message);
+          }
           $feedback.html('<span class="piu-text-danger">' + escapeHtml(response.data && response.data.message ? response.data.message : 'Error') + '</span>');
           $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
           if (typeof callback === 'function') callback(false);
@@ -1037,6 +1040,173 @@ jQuery(document).ready(function ($) {
   $(document).on('click', '.piu-bm-reload-btn', function (e) {
     e.preventDefault();
     window.location.reload();
+  });
+
+  /* =============================================
+     Auto-Pilot Toggle in Settings
+     ============================================= */
+  $(document).on('change', '#prodaiim_autopilot_enabled', function () {
+    var $sub = $('#piu-autopilot-subfields');
+    if ($(this).is(':checked')) {
+      $sub.slideDown(200).removeClass('is-disabled').addClass('is-active');
+    } else {
+      $sub.slideUp(200).removeClass('is-active').addClass('is-disabled');
+    }
+  });
+
+  /* =============================================
+     Catalog Image Audit Tool
+     ============================================= */
+  $(document).on('click', '#piu-run-audit-btn, .piu-scan-trigger-btn', function (e) {
+    e.preventDefault();
+    $('#piu-audit-placeholder').hide();
+    $('#piu-audit-table-wrapper').hide();
+    $('#piu-audit-all-good').hide();
+    $('#piu-audit-loading').show();
+
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_catalog_audit',
+        nonce: window.prodaiim_ajax.nonce,
+      },
+      success: function (res) {
+        $('#piu-audit-loading').hide();
+        if (res.success && res.data) {
+          var data = res.data;
+          $('#piu-stat-products').text(data.total_products);
+          $('#piu-stat-lowres').text(data.low_res_count);
+          $('#piu-stat-highres').text(data.high_res_count);
+          $('#piu-stat-upscaled').text(data.already_upscaled);
+
+          if (data.products && data.products.length > 0) {
+            var $tbody = $('#piu-audit-table-body').empty();
+            $('#piu-audit-counter').text(data.products.length + ' products with low-res images');
+
+            $.each(data.products, function (i, prod) {
+              var imgsHtml = '';
+              $.each(prod.low_res_images, function (j, img) {
+                imgsHtml += '<div style="display: inline-flex; align-items: center; margin-right: 12px; margin-bottom: 6px;">' +
+                  '<img src="' + escapeHtml(img.url) + '" class="piu-audit-img-thumb" alt="" />' +
+                  '<span class="piu-audit-img-badge">' + img.width + ' × ' + img.height + ' px</span>' +
+                  '</div>';
+              });
+
+              var tr = '<tr style="border-bottom: 1px solid #f1f5f9;">' +
+                '<td style="padding: 12px 10px;">' +
+                  '<strong style="font-size: 14px; color: #0f172a;">' + escapeHtml(prod.title) + '</strong>' +
+                  '<div style="font-size: 11px; color: #64748b; margin-top: 2px;">ID: #' + prod.id + '</div>' +
+                '</td>' +
+                '<td style="padding: 12px 10px;">' + imgsHtml + '</td>' +
+                '<td style="padding: 12px 10px; text-align: right; white-space: nowrap;">' +
+                  '<a href="' + prod.edit_url + '" class="button button-small" style="font-weight: 600;">Edit & Upscale &rarr;</a>' +
+                '</td>' +
+              '</tr>';
+              $tbody.append(tr);
+            });
+            $('#piu-audit-table-wrapper').show();
+          } else {
+            $('#piu-audit-all-good').show();
+          }
+        } else {
+          alert(res.data && res.data.message ? res.data.message : 'Audit scan failed');
+          $('#piu-audit-placeholder').show();
+        }
+      },
+      error: function () {
+        $('#piu-audit-loading').hide();
+        $('#piu-audit-placeholder').show();
+        alert('Failed to connect for catalog audit scan.');
+      },
+    });
+  });
+
+  /* =============================================
+     Request Beta Credits Feedback Modal
+     ============================================= */
+  function showCreditLimitModal(msg) {
+    if ($('#piu-credit-modal-root').length) return;
+
+    var modalHtml = '<div id="piu-credit-modal-root" class="piu-credit-modal-backdrop">' +
+      '<div class="piu-credit-modal-dialog">' +
+        '<div class="piu-credit-modal-hd">' +
+          '<button type="button" class="piu-credit-modal-close" id="piu-close-credit-modal">&times;</button>' +
+          '<div style="display: flex; align-items: center; gap: 8px;">' +
+            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' +
+            '<h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #fff;">Free Beta Limit Reached</h3>' +
+          '</div>' +
+          '<p style="margin: 6px 0 0; font-size: 13px; color: rgba(255,255,255,0.85);">' +
+            escapeHtml(msg || 'You have exhausted your free upscales. Request an instant free beta limit increase below.') +
+          '</p>' +
+        '</div>' +
+        '<form id="piu-credit-form" class="piu-credit-modal-bd">' +
+          '<div style="margin-bottom: 14px;">' +
+            '<label for="piu-credit-vol">Monthly Image Volume Needed</label>' +
+            '<select id="piu-credit-vol" name="image_volume" required>' +
+              '<option value="50-100">50 – 100 images / month</option>' +
+              '<option value="100-500" selected>100 – 500 images / month</option>' +
+              '<option value="500-2000">500 – 2,000 images / month</option>' +
+              '<option value="2000+">2,000+ high-volume catalog</option>' +
+            '</select>' +
+          '</div>' +
+          '<div style="margin-bottom: 14px;">' +
+            '<label for="piu-credit-types">Product Types (e.g., Apparel, Shoes, Jewelry)</label>' +
+            '<input type="text" id="piu-credit-types" name="product_types" placeholder="e.g. Handmade Leather Bags" />' +
+          '</div>' +
+          '<div style="margin-bottom: 14px;">' +
+            '<label for="piu-credit-feedback">Store Feedback or Needs</label>' +
+            '<textarea id="piu-credit-feedback" name="feedback" rows="3" placeholder="Tell us about your store and how upscaling helps your conversions..." required></textarea>' +
+          '</div>' +
+          '<div class="piu-credit-modal-ft">' +
+            '<button type="button" class="button" id="piu-cancel-credit-modal">Cancel</button>' +
+            '<button type="submit" class="button button-primary" style="background: #6366f1; border-color: #6366f1;">Request Limit Increase</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>' +
+    '</div>';
+
+    $('body').append(modalHtml);
+  }
+
+  $(document).on('click', '#piu-close-credit-modal, #piu-cancel-credit-modal', function (e) {
+    e.preventDefault();
+    $('#piu-credit-modal-root').remove();
+  });
+
+  $(document).on('submit', '#piu-credit-form', function (e) {
+    e.preventDefault();
+    var $form = $(this);
+    var $submitBtn = $form.find('button[type="submit"]').prop('disabled', true).text('Submitting...');
+
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_request_credits',
+        nonce: window.prodaiim_ajax.nonce,
+        image_volume: $('#piu-credit-vol').val(),
+        product_types: $('#piu-credit-types').val(),
+        feedback: $('#piu-credit-feedback').val(),
+      },
+      success: function (res) {
+        if (res.success) {
+          $form.html('<div style="text-align: center; padding: 20px;">' +
+            '<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" style="margin: 0 auto 12px;"><polyline points="20 6 9 17 4 12"/></svg>' +
+            '<h4 style="margin: 0 0 8px; font-size: 16px; font-weight: 700; color: #065f46;">Request Received!</h4>' +
+            '<p style="color: #047857; font-size: 13px; margin: 0 0 16px;">' + escapeHtml(res.data && res.data.message ? res.data.message : 'Thank you! We will review and upgrade your account.') + '</p>' +
+            '<button type="button" class="button" id="piu-close-credit-modal">Close</button>' +
+            '</div>');
+        } else {
+          alert(res.data && res.data.message ? res.data.message : 'Submission failed');
+          $submitBtn.prop('disabled', false).text('Request Limit Increase');
+        }
+      },
+      error: function () {
+        alert('Could not submit request. Please try again later.');
+        $submitBtn.prop('disabled', false).text('Request Limit Increase');
+      },
+    });
   });
 
 });
