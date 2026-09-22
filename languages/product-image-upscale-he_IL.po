@@ -592,3 +592,18 @@ msgstr "שקט לחלוטין (ללא באנרים בעת שמירת מוצר)"
 #: admin/class-prodaiim-admin.php:371
 msgid "Always notify on every save (shows confirmation even when images are already optimized)"
 msgstr "התראה תמיד בכל שמירה (מציג אישור גם כשתמונות כבר עברו אופטימיזציה)"
+
+msgid "Upscale Selected with AI (%d)"
+msgstr "שדרג נבחרים באמצעות בינה מלאכותית (%d)"
+
+msgid "Upscale Selected with AI"
+msgstr "שדרג נבחרים באמצעות בינה מלאכותית"
+
+msgid "Re-scan Catalog"
+msgstr "סרוק קטלוג מחדש"
+
+msgid "Edit Product"
+msgstr "ערוך מוצר"
+
+msgid "Operation stopped: Credit limit reached."
+msgstr "הפעולה הופסקה: הגעת למגבלת הקרדיטים."

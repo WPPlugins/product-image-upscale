@@ -473,3 +473,18 @@ msgstr ""
 #: admin/class-prodaiim-admin.php:371
 msgid "Always notify on every save (shows confirmation even when images are already optimized)"
 msgstr ""
+
+msgid "Upscale Selected with AI (%d)"
+msgstr ""
+
+msgid "Upscale Selected with AI"
+msgstr ""
+
+msgid "Re-scan Catalog"
+msgstr ""
+
+msgid "Edit Product"
+msgstr ""
+
+msgid "Operation stopped: Credit limit reached."
+msgstr ""

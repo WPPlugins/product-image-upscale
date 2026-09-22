@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,9 +20,12 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 
 = Features =
 
+* **Catalog Image Audit & Scanning** — Instant catalog scan in the Bulk Upscale modal and dedicated audit tools that automatically detect low-resolution images across your product catalog on page load.
+* **Customizable Resolution Threshold** — Set your custom low-resolution detection threshold (from 500px up to 4K / 4096px) in settings to match your store's image standards.
+* **Real-Time Live UI Feedback** — Live success badges, real-time progress indicators, and dynamic selection counts in the modal without needing a page refresh.
 * **Auto-Pilot Background Sync** — Automatically detect low-resolution product images whenever you publish or update a WooCommerce product, and queue AI upscaling in the background via WooCommerce Action Scheduler.
 * **Customizable Auto-Pilot Notifications** — Tailor admin alerts on product save to your preference: *Only when images are queued* (silent on routine edits), *Completely Silent*, or *Always notify*.
-* **Smart Low-Res Filtering** — Automatically target images under 1000px while skipping already high-resolution product photography to save time and API quota.
+* **Smart Low-Res Filtering** — Automatically target images below a customizable threshold (default 1000px, up to 4K) while skipping already high-resolution product photography to save time and API quota.
 * **Multi-Language & RTL Ready** — Fully localized into German (de_DE) and Hebrew (he_IL) with complete right-to-left (RTL) interface support.
 * **Deep WooCommerce Integration** — Dedicated AI Image Upscaler meta box directly inside the WooCommerce Product Edit screen.
 * **Global WooCommerce Products Bulk Action** — Upscale images across multiple selected products from the main Products list with an interactive Dark Glassmorphic modal.
@@ -34,7 +37,7 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 * **Multiple scale factors** — Choose 2x, 4x, or 8x per image or set a store-wide default.
 * **Material-aware processing** — Optional texture modes (Model, Fabric, Leather) for specialized e-commerce photography.
 * **Automatic thumbnail regeneration** — Replaces or duplicates images and automatically regenerates all required WordPress thumbnail sizes.
-* **Status indicators & Low-Res Warning** — Instantly identify low-resolution images (< 1000px) and track which images are already upscaled.
+* **Status indicators & Low-Res Warning** — Instantly identify low-resolution images based on your custom threshold and track which images are already upscaled.
 
 = How It Works =
 
@@ -42,8 +45,9 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 2. **Auto-Pilot (Hands-Free):** Enable Auto-Pilot Background Sync in settings. Whenever you create or edit products, low-resolution images are detected and automatically enhanced in the background.
 3. **From WooCommerce Product Edit:** Edit any product, scroll down to the "AI Product Image Upscaler" meta box, and upscale individual images or batch process them all at once.
 4. **From WooCommerce Products List:** Select multiple products, choose "Upscale Images with AI" from Bulk Actions, review the scanned image breakdown in the modal, and upscale live or queue in the background.
-5. **From the Media Library:** Navigate to Media, click "Upscale" on any image or use Bulk Actions.
-6. The plugin sends the image to the API, receives the enhanced version, and depending on your settings, either replaces the original file or safely duplicates it as a new media attachment.
+5. **From Catalog Image Audit:** Navigate to **Media > Image Audit** to run a comprehensive catalog health check, instantly inspect image resolutions across all products, and batch queue flagged items.
+6. **From the Media Library:** Navigate to Media, click "Upscale" on any image or use Bulk Actions.
+7. The plugin sends the image to the API, receives the enhanced version, and depending on your settings, either replaces the original file or safely duplicates it as a new media attachment.
 
 = Third-Party Service =
 
@@ -105,11 +109,19 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 2. Media Library with one-click upscale button and status indicators.
 3. Single attachment edit screen with upscale controls in the sidebar.
 4. WooCommerce Product Edit screen with AI Product Image Upscaler meta box, image cards, and Safe Duplication toggle.
-5. Interactive Bulk Upscale Modal on the WooCommerce Products list view with batch scanning, filter options, and live progress bar.
+5. Interactive Bulk Upscale Modal on the WooCommerce Products list view with batch scanning, real-time success badges, and live progress bar.
 6. WooCommerce Products list view with 'Upscale Images with AI' bulk action.
 7. Auto-Pilot real-time background scheduling notification on product update.
+8. WooCommerce Catalog Image Audit dashboard with real-time scan statistics, low-resolution detection, and one-click batch queuing.
+9. Bulk Upscale Modal demonstrating real-time UI success badges and automatic catalog scanning.
 
 == Changelog ==
+
+= 1.0.8 =
+* Feature: Configurable low-resolution threshold — adjust the threshold (up to 4K) used to detect low-res images in the catalog audit and Auto-Pilot sync.
+* Improvement: Auto-run catalog scan — the image audit now runs automatically on page load, instantly showing which images need upscaling.
+* Improvement: Real-time UI success badges and selection count updates in the bulk upscale modal without requiring a page reload.
+* Fix: Decoded HTML entities in the resolution delta arrows and product titles for cleaner UI.
 
 = 1.0.7 =
 * Feature: Auto-Pilot Background Sync — automatically detect low-resolution product images on save and queue enhancement in the background via Action Scheduler.
@@ -163,6 +175,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.0.8 =
+Adds a customizable low-resolution threshold, auto-running catalog scans, and real-time success badges in the bulk upscale modal. Recommended for all users.
 
 = 1.0.7 =
 Adds Auto-Pilot Background Sync for automated product image enhancement on save, customizable notification preferences, and updated multi-language translations. Highly recommended for all WooCommerce store owners.

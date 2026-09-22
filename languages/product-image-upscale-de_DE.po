@@ -592,3 +592,18 @@ msgstr "Komplett lautlos (Keine Banner beim Speichern von Produkten)"
 #: admin/class-prodaiim-admin.php:371
 msgid "Always notify on every save (shows confirmation even when images are already optimized)"
 msgstr "Immer bei jedem Speichern benachrichtigen (zeigt Bestätigung, auch wenn Bilder bereits optimiert sind)"
+
+msgid "Upscale Selected with AI (%d)"
+msgstr "Ausgewählte mit KI hochskalieren (%d)"
+
+msgid "Upscale Selected with AI"
+msgstr "Ausgewählte mit KI hochskalieren"
+
+msgid "Re-scan Catalog"
+msgstr "Katalog erneut scannen"
+
+msgid "Edit Product"
+msgstr "Produkt bearbeiten"
+
+msgid "Operation stopped: Credit limit reached."
+msgstr "Vorgang gestoppt: Guthabenlimit erreicht."

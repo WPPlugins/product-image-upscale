@@ -55,14 +55,17 @@ class PRODAIIM_Admin {
 		if ( ! $this->is_plugin_page( $hook ) ) {
 			return;
 		}
-		wp_enqueue_style( $this->plugin_name, PRODAIIM_PLUGIN_URL . 'assets/css/admin-style.css', array(), $this->version, 'all' );
+		$ver = file_exists( PRODAIIM_PLUGIN_DIR . 'assets/css/admin-style.css' ) ? (string) filemtime( PRODAIIM_PLUGIN_DIR . 'assets/css/admin-style.css' ) : $this->version;
+		wp_enqueue_style( $this->plugin_name, PRODAIIM_PLUGIN_URL . 'assets/css/admin-style.css', array(), $ver, 'all' );
 	}
 
 	public function enqueue_scripts( $hook ) {
 		if ( ! $this->is_plugin_page( $hook ) ) {
 			return;
 		}
-		wp_enqueue_script( $this->plugin_name, PRODAIIM_PLUGIN_URL . 'assets/js/admin-script.js', array( 'jquery' ), $this->version, true );
+		$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
+		$ver = file_exists( PRODAIIM_PLUGIN_DIR . 'assets/js/admin-script.js' ) ? (string) filemtime( PRODAIIM_PLUGIN_DIR . 'assets/js/admin-script.js' ) : $this->version;
+		wp_enqueue_script( $this->plugin_name, PRODAIIM_PLUGIN_URL . 'assets/js/admin-script.js', array( 'jquery' ), $ver, true );
 
 		wp_localize_script( $this->plugin_name, 'prodaiim_ajax', array(
 			'ajax_url' => admin_url( 'admin-ajax.php' ),
@@ -95,7 +98,7 @@ class PRODAIIM_Admin {
 				'products_selected'       => __( 'Products Selected', 'product-image-upscale' ),
 				// Bulk modal — stats bar
 				'total_images'            => __( 'Total Images', 'product-image-upscale' ),
-				'low_res_label'           => __( 'Low Res (< 1000px)', 'product-image-upscale' ),
+				'low_res_label'           => sprintf( __( 'Low Res (< %dpx)', 'product-image-upscale' ), $threshold ),
 				'all_high_res'            => __( 'All High Res', 'product-image-upscale' ),
 				'already_upscaled'        => __( 'Already Upscaled', 'product-image-upscale' ),
 				// Bulk modal — empty state
@@ -124,7 +127,7 @@ class PRODAIIM_Admin {
 				'safe_mode_desc'          => __( 'Preserve original files', 'product-image-upscale' ),
 				'set_as_featured'         => __( 'Set upscaled image as main featured image', 'product-image-upscale' ),
 				'skip_upscaled'           => __( 'Skip already upscaled images', 'product-image-upscale' ),
-				'only_low_res'            => __( 'Only upscale low-resolution images (< 1000px)', 'product-image-upscale' ),
+				'only_low_res'            => sprintf( __( 'Only upscale low-resolution images (< %dpx)', 'product-image-upscale' ), $threshold ),
 				// Bulk modal — product preview chips
 				'images_label'            => __( 'images', 'product-image-upscale' ),
 				'chip_main'               => __( 'Main', 'product-image-upscale' ),
@@ -166,6 +169,12 @@ class PRODAIIM_Admin {
 			'type'              => 'integer',
 			'sanitize_callback' => array( $this, 'sanitize_upscale_factor' ),
 			'default'           => 2,
+		));
+
+		register_setting( 'prodaiim_settings_group', 'prodaiim_low_res_threshold', array(
+			'type'              => 'integer',
+			'sanitize_callback' => array( $this, 'sanitize_threshold_factor' ),
+			'default'           => 1000,
 		));
 
 		register_setting( 'prodaiim_settings_group', 'prodaiim_autopilot_enabled', array(
@@ -211,6 +220,14 @@ class PRODAIIM_Admin {
 	public function sanitize_upscale_factor( $value ) {
 		$value = intval( $value );
 		return in_array( $value, array( 2, 4, 8 ), true ) ? $value : 2;
+	}
+
+	/**
+	 * Sanitize threshold factor to allowed values.
+	 */
+	public function sanitize_threshold_factor( $value ) {
+		$value = intval( $value );
+		return in_array( $value, array( 800, 1000, 1200, 1500, 2048 ), true ) ? $value : 1000;
 	}
 
 	/**
@@ -314,6 +331,18 @@ class PRODAIIM_Admin {
 						</select>
 						<p class="piu-hint"><?php esc_html_e( 'Applied by default when upscaling from the Media Library. You can override per image.', 'product-image-upscale' ); ?></p>
 					</div>
+					<div class="piu-fld">
+						<?php $low_res_threshold = get_option( 'prodaiim_low_res_threshold', 1000 ); ?>
+						<label for="prodaiim_low_res_threshold"><?php esc_html_e( 'Low-Resolution Threshold', 'product-image-upscale' ); ?></label>
+						<select id="prodaiim_low_res_threshold" name="prodaiim_low_res_threshold">
+							<option value="800" <?php selected( $low_res_threshold, 800 ); ?>><?php esc_html_e( '800px', 'product-image-upscale' ); ?></option>
+							<option value="1000" <?php selected( $low_res_threshold, 1000 ); ?>><?php esc_html_e( '1000px (Default)', 'product-image-upscale' ); ?></option>
+							<option value="1200" <?php selected( $low_res_threshold, 1200 ); ?>><?php esc_html_e( '1200px', 'product-image-upscale' ); ?></option>
+							<option value="1500" <?php selected( $low_res_threshold, 1500 ); ?>><?php esc_html_e( '1500px', 'product-image-upscale' ); ?></option>
+							<option value="2048" <?php selected( $low_res_threshold, 2048 ); ?>><?php esc_html_e( '2048px', 'product-image-upscale' ); ?></option>
+						</select>
+						<p class="piu-hint"><?php esc_html_e( 'Images smaller than this will be flagged for upscaling in the Catalog Audit and Auto-Pilot.', 'product-image-upscale' ); ?></p>
+					</div>
 					<!-- Auto-Pilot Card -->
 					<div class="piu-autopilot-section">
 						<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px;">
@@ -382,7 +411,7 @@ class PRODAIIM_Admin {
 								<?php $auto_low_res = (int) get_option( 'prodaiim_autopilot_only_low_res', 1 ); ?>
 								<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer;">
 									<input type="checkbox" name="prodaiim_autopilot_only_low_res" value="1" <?php checked( $auto_low_res, 1 ); ?> />
-									<span><strong><?php esc_html_e( 'Smart Low-Res Filter:', 'product-image-upscale' ); ?></strong> <?php esc_html_e( 'Only upscale images smaller than 1000px (skips already high-res assets)', 'product-image-upscale' ); ?></span>
+									<span><strong><?php esc_html_e( 'Smart Low-Res Filter:', 'product-image-upscale' ); ?></strong> <?php printf( esc_html__( 'Only upscale images smaller than %dpx (skips already high-res assets)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></span>
 								</label>
 							</div>
 						</div>
@@ -515,7 +544,8 @@ class PRODAIIM_Admin {
 			$meta   = wp_get_attachment_metadata( $img['id'] );
 			$width  = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
 			$height = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-			if ( ( $width > 0 && $width < 1000 ) || ( $height > 0 && $height < 1000 ) ) {
+			$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
+			if ( ( $width > 0 && $width < $threshold ) || ( $height > 0 && $height < $threshold ) ) {
 				$low_res_count++;
 			}
 		}
@@ -564,14 +594,14 @@ class PRODAIIM_Admin {
 								<?php
 								printf(
 									/* translators: %d: low resolution count */
-									esc_html( _n( '%d Needs Upscaling (< 1000px)', '%d Need Upscaling (< 1000px)', $low_res_count, 'product-image-upscale' ) ),
+									sprintf( esc_html( _n( '%1$d Needs Upscaling (< %2$dpx)', '%1$d Need Upscaling (< %2$dpx)', $low_res_count, 'product-image-upscale' ) ), $low_res_count, get_option( 'prodaiim_low_res_threshold', 1000 ) ),
 									$low_res_count
 								);
 								?>
 							</span>
 						<?php else : ?>
 							<span class="piu-stat-badge piu-stat-ok">
-								<?php esc_html_e( 'All Images High Res (≥ 1000px)', 'product-image-upscale' ); ?>
+								<?php printf( esc_html__( 'All Images High Res (≥ %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?>
 							</span>
 						<?php endif; ?>
 					</div>
@@ -632,7 +662,8 @@ class PRODAIIM_Admin {
 						$meta         = wp_get_attachment_metadata( $img_id );
 						$width        = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
 						$height       = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-						$is_low_res   = ( ( $width > 0 && $width < 1000 ) || ( $height > 0 && $height < 1000 ) );
+						$threshold    = get_option( 'prodaiim_low_res_threshold', 1000 );
+						$is_low_res   = ( ( $width > 0 && $width < $threshold ) || ( $height > 0 && $height < $threshold ) );
 						$is_upscaled  = (bool) get_post_meta( $img_id, '_prodaiim_is_upscaled', true );
 						$full_url     = wp_get_attachment_url( $img_id );
 						$thumb_src    = wp_get_attachment_image_url( $img_id, 'medium' );
@@ -1284,7 +1315,8 @@ class PRODAIIM_Admin {
 				$meta        = wp_get_attachment_metadata( $img_id );
 				$width       = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
 				$height      = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-				$is_low_res  = ( ( $width > 0 && $width < 1000 ) || ( $height > 0 && $height < 1000 ) );
+				$threshold   = get_option( 'prodaiim_low_res_threshold', 1000 );
+				$is_low_res  = ( ( $width > 0 && $width < $threshold ) || ( $height > 0 && $height < $threshold ) );
 				$is_upscaled = (bool) get_post_meta( $img_id, '_prodaiim_is_upscaled', true );
 				$file_path   = get_attached_file( $img_id );
 				$file_size   = $file_path && file_exists( $file_path ) ? size_format( filesize( $file_path ) ) : '';
@@ -1490,7 +1522,8 @@ class PRODAIIM_Admin {
 				$meta = wp_get_attachment_metadata( $attach_id );
 				$width  = isset( $meta['width'] ) ? intval( $meta['width'] ) : 0;
 				$height = isset( $meta['height'] ) ? intval( $meta['height'] ) : 0;
-				if ( $width >= 1000 || $height >= 1000 ) {
+				$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
+				if ( $width >= $threshold || $height >= $threshold ) {
 					if ( 'gallery' === $img['role'] ) {
 						$new_gallery_ids[] = $attach_id;
 					}
@@ -1840,7 +1873,8 @@ class PRODAIIM_Admin {
 				$meta = wp_get_attachment_metadata( $aid );
 				$w    = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
 				$h    = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-				if ( $w >= 1000 && $h >= 1000 ) {
+				$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
+				if ( $w >= $threshold && $h >= $threshold ) {
 					continue;
 				}
 			}
@@ -1985,7 +2019,8 @@ class PRODAIIM_Admin {
 					$url = wp_get_attachment_url( $aid );
 				}
 
-				if ( ( $w > 0 && $w < 1000 ) || ( $h > 0 && $h < 1000 ) ) {
+				$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
+				if ( ( $w > 0 && $w < $threshold ) || ( $h > 0 && $h < $threshold ) ) {
 					$low_res_images_count++;
 					$product_has_low_res = true;
 					$low_res_for_product[] = array(
@@ -2003,7 +2038,7 @@ class PRODAIIM_Admin {
 			if ( $product_has_low_res ) {
 				$products_needing_fix[] = array(
 					'id'             => $pid,
-					'title'          => get_the_title( $pid ),
+					'title'          => html_entity_decode( wp_strip_all_tags( get_the_title( $pid ) ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 					'edit_url'       => get_edit_post_link( $pid, 'raw' ),
 					'view_url'       => get_permalink( $pid ),
 					'low_res_images' => $low_res_for_product,
@@ -2044,7 +2079,7 @@ class PRODAIIM_Admin {
 						</div>
 						<div>
 							<h1><?php esc_html_e( 'WooCommerce Catalog Image Audit', 'product-image-upscale' ); ?></h1>
-							<div class="piu-sub"><?php esc_html_e( 'Audit your store images and detect low-resolution assets (< 1000px)', 'product-image-upscale' ); ?></div>
+							<div class="piu-sub"><?php printf( esc_html__( 'Audit your store images and detect low-resolution assets (< %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></div>
 						</div>
 					</div>
 					<div style="display: flex; align-items: center; gap: 10px;">
@@ -2063,7 +2098,7 @@ class PRODAIIM_Admin {
 					<div id="piu-stat-products" style="font-size: 28px; font-weight: 800; color: #0f172a; margin-top: 4px;">-</div>
 				</div>
 				<div class="piu-card" style="padding: 18px 20px; text-align: center; border-color: #c7d2fe; background: #fdfefe;">
-					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #4f46e5; letter-spacing: 0.05em;"><?php esc_html_e( 'Low-Res (< 1000px)', 'product-image-upscale' ); ?></div>
+					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #4f46e5; letter-spacing: 0.05em;"><?php printf( esc_html__( 'Low-Res (< %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></div>
 					<div id="piu-stat-lowres" style="font-size: 28px; font-weight: 800; color: #6366f1; margin-top: 4px;">-</div>
 				</div>
 				<div class="piu-card" style="padding: 18px 20px; text-align: center;">
@@ -2078,12 +2113,18 @@ class PRODAIIM_Admin {
 
 			<!-- Audit Results Container -->
 			<div class="piu-card" id="piu-audit-results-card">
-				<div class="piu-card-hd" style="display: flex; justify-content: space-between; align-items: center;">
+				<div class="piu-card-hd" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
 					<div style="display: flex; align-items: center; gap: 8px;">
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-						<span style="font-weight: 700; font-size: 15px; color: #0f172a;"><?php esc_html_e( 'Products Requiring Attention', 'product-image-upscale' ); ?></span>
+						<span class="piu-card-hd-title" style="font-weight: 700; font-size: 15px; color: #0f172a;"><?php esc_html_e( 'Products Requiring Attention', 'product-image-upscale' ); ?></span>
 					</div>
-					<span id="piu-audit-counter" style="font-size: 12px; color: #64748b; font-weight: 600;"></span>
+					<div style="display: flex; align-items: center; gap: 12px;">
+						<span id="piu-audit-counter" style="font-size: 12px; color: #64748b; font-weight: 600;"></span>
+						<button type="button" id="piu-audit-upscale-selected-btn" class="piu-btn-primary piu-hidden" style="display: none !important;" disabled="disabled">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+							<span id="piu-audit-upscale-btn-text"><?php esc_html_e( 'Batch Queue', 'product-image-upscale' ); ?></span>
+						</button>
+					</div>
 				</div>
 
 				<div id="piu-audit-body" style="padding: 24px;">
@@ -2091,7 +2132,7 @@ class PRODAIIM_Admin {
 						<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 16px;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
 						<h3 style="font-size: 16px; font-weight: 700; color: #334155; margin: 0 0 8px;"><?php esc_html_e( 'Scan your catalog to find low-resolution product images', 'product-image-upscale' ); ?></h3>
 						<p style="color: #64748b; font-size: 13px; max-width: 480px; margin: 0 auto 20px;">
-							<?php esc_html_e( 'Click the button below to analyze your store catalog. The tool will check all featured and gallery images and list any under 1000px.', 'product-image-upscale' ); ?>
+							<?php printf( esc_html__( 'Click the button below to analyze your store catalog. The tool will check all featured and gallery images and list any under %dpx.', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?>
 						</p>
 						<button type="button" class="piu-btn-primary piu-scan-trigger-btn" style="background: #6366f1; color: #fff; font-weight: 600; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer;">
 							<?php esc_html_e( 'Start Catalog Scan', 'product-image-upscale' ); ?>
@@ -2108,8 +2149,12 @@ class PRODAIIM_Admin {
 						<table class="piu-audit-table" style="width: 100%; border-collapse: collapse;">
 							<thead>
 								<tr style="border-bottom: 2px solid #f1f5f9; text-align: left; font-size: 12px; text-transform: uppercase; color: #64748b;">
-									<th style="padding: 12px 10px;"><?php esc_html_e( 'Product', 'product-image-upscale' ); ?></th>
-									<th style="padding: 12px 10px;"><?php esc_html_e( 'Low-Res Images Found', 'product-image-upscale' ); ?></th>
+									<th style="padding: 12px 10px; width: 36px; text-align: center;">
+										<input type="checkbox" id="piu-audit-select-all" checked style="margin: 0; cursor: pointer;" title="<?php esc_attr_e( 'Select / Deselect All', 'product-image-upscale' ); ?>" />
+									</th>
+									<th style="padding: 12px 10px;"><?php esc_html_e( 'Asset', 'product-image-upscale' ); ?></th>
+									<th style="padding: 12px 10px;"><?php esc_html_e( 'File Details', 'product-image-upscale' ); ?></th>
+									<th style="padding: 12px 10px;"><?php esc_html_e( 'Resolution Delta', 'product-image-upscale' ); ?></th>
 									<th style="padding: 12px 10px; text-align: right;"><?php esc_html_e( 'Actions', 'product-image-upscale' ); ?></th>
 								</tr>
 							</thead>
@@ -2124,7 +2169,7 @@ class PRODAIIM_Admin {
 						</div>
 						<h3 style="font-size: 16px; font-weight: 700; color: #065f46; margin: 0 0 6px;"><?php esc_html_e( 'All Catalog Images Are High Resolution!', 'product-image-upscale' ); ?></h3>
 						<p style="color: #047857; font-size: 13px; max-width: 440px; margin: 0 auto;">
-							<?php esc_html_e( 'Great job! Every product in your store meets or exceeds the 1000px resolution standard, or has already been AI upscaled.', 'product-image-upscale' ); ?>
+							<?php printf( esc_html__( 'Great job! Every product in your store meets or exceeds the %dpx resolution standard, or has already been AI upscaled.', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?>
 						</p>
 					</div>
 				</div>

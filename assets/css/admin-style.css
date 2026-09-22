@@ -118,7 +118,8 @@ body #piu-wrap .piu-card-hd {
   margin: 0;
 }
 
-body #piu-wrap .piu-card-hd span {
+body #piu-wrap .piu-card-hd > span,
+body #piu-wrap .piu-card-hd .piu-card-hd-title {
   font-size: 15px;
   font-weight: 600;
   color: #0f172a;
@@ -256,7 +257,7 @@ body #piu-wrap .piu-help strong {
   font-size: 12px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center !important;
   gap: 6px !important;
   box-shadow: 0 2px 5px rgba(99, 102, 241, 0.3) !important;
@@ -1542,3 +1543,257 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
   padding-top: 16px;
   border-top: 1px solid #f1f5f9;
 }
+
+/* =============================================
+   Catalog Audit — Batch Queue Button & Visibility
+   ============================================= */
+
+.piu-hidden,
+#piu-audit-upscale-selected-btn.piu-hidden,
+#piu-audit-upscale-selected-btn[style*="display: none"] {
+  display: none !important;
+}
+
+#piu-audit-upscale-selected-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  border: 1px solid #6366f1 !important;
+  border-radius: 6px !important;
+  padding: 7px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25) !important;
+  transition: all 0.15s ease !important;
+  line-height: 1.2 !important;
+  text-decoration: none !important;
+}
+
+/* Active State: Electric Violet with crisp pure white text */
+#piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) span,
+#piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) #piu-audit-upscale-btn-text,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) span,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) #piu-audit-upscale-btn-text {
+  color: #ffffff !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+
+#piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) svg,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+#piu-audit-upscale-selected-btn:not([disabled]):not(.disabled):hover {
+  background: #4f46e5 !important;
+  border-color: #4f46e5 !important;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Disabled State: Clean Slate-100 pill with crisp Slate-600 text (WCAG AAA 5.8:1 contrast) & informative disabled affordance */
+#piu-audit-upscale-selected-btn.disabled,
+#piu-audit-upscale-selected-btn[disabled],
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+#piu-audit-upscale-selected-btn.disabled span,
+#piu-audit-upscale-selected-btn.disabled #piu-audit-upscale-btn-text,
+#piu-audit-upscale-selected-btn[disabled] span,
+#piu-audit-upscale-selected-btn[disabled] #piu-audit-upscale-btn-text,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled span,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] span,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled #piu-audit-upscale-btn-text,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] #piu-audit-upscale-btn-text {
+  color: #475569 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+
+#piu-audit-upscale-selected-btn.disabled svg,
+#piu-audit-upscale-selected-btn[disabled] svg,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled svg,
+body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
+  color: #64748b !important;
+  stroke: #64748b !important;
+}
+
+/* Modal Chip Interactive Toggling */
+.piu-bm-thumb-chip {
+  cursor: pointer !important;
+  position: relative;
+  transition: all 0.15s ease !important;
+  user-select: none;
+}
+
+.piu-bm-thumb-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15) !important;
+}
+
+.piu-bm-thumb-chip.piu-chip-selected {
+  border: 2px solid #6366f1 !important;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3) !important;
+}
+
+.piu-bm-thumb-chip.piu-chip-selected::after {
+  content: "✓";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: #10b981;
+  color: #ffffff;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  z-index: 2;
+}
+
+.piu-bm-thumb-chip.piu-chip-excluded {
+  opacity: 0.3 !important;
+  filter: grayscale(1) !important;
+  transform: scale(0.92) !important;
+  box-shadow: none !important;
+}
+
+.piu-bm-thumb-chip.piu-chip-excluded::after {
+  content: "✕";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(15, 23, 42, 0.85);
+  color: #ffffff;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  z-index: 2;
+}
+
+/* Modal Preview Toolbar */
+.piu-bm-preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 4px 2px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.piu-bm-toolbar-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.piu-bm-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.piu-bm-btn-link {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.4;
+}
+
+.piu-bm-btn-link:hover {
+  background: rgba(99, 102, 241, 0.25);
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+.piu-bm-prod-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.piu-bm-prod-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.piu-bm-prod-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.piu-bm-prod-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 11px;
+  color: #818cf8;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.15s;
+}
+
+.piu-bm-prod-btn:hover {
+  color: #c7d2fe;
+}
+
+.piu-bm-prod-sep {
+  color: #475569;
+  font-size: 10px;
+}
+
+/* Audit Quick Upscale Row Button */
+.piu-audit-quick-upscale-btn {
+  transition: all 0.15s ease !important;
+}
+
+.piu-audit-quick-upscale-btn:hover {
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  border-color: #6366f1 !important;
+}
+
+
+
+
+
