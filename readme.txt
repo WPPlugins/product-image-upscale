@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,11 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.0.9 =
+* Feature: Added Credit Requests history dashboard card on the Settings page to track recent quota increase requests and status directly in WordPress.
+* Improvement: Enhanced credit limit request submission with dynamic API routing and improved network error logging.
+* Fix: Connected credit increase requests to the main application API gateway for immediate review and account upgrades.
+
 = 1.0.8 =
 * Feature: Configurable low-resolution threshold — adjust the threshold (up to 4K) used to detect low-res images in the catalog audit and Auto-Pilot sync.
 * Improvement: Auto-run catalog scan — the image audit now runs automatically on page load, instantly showing which images need upscaling.
@@ -175,6 +180,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.0.9 =
+Adds a credit requests history viewer in the settings page and improves connectivity with the credit request system. Recommended for all users.
 
 = 1.0.8 =
 Adds a customizable low-resolution threshold, auto-running catalog scans, and real-time success badges in the bulk upscale modal. Recommended for all users.

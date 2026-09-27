@@ -423,6 +423,53 @@ class PRODAIIM_Admin {
 				</form>
 			</div>
 
+			<?php
+			$credit_requests = get_option( 'prodaiim_credit_requests', array() );
+			if ( ! empty( $credit_requests ) && is_array( $credit_requests ) ) :
+				$recent_reqs = array_reverse( array_slice( $credit_requests, -5 ) );
+			?>
+			<!-- Credit Requests Card -->
+			<div class="piu-card">
+				<div class="piu-card-hd">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+					<span><?php esc_html_e( 'Recent Credit Increase Requests', 'product-image-upscale' ); ?></span>
+				</div>
+				<p class="piu-hint" style="margin-bottom: 12px;">
+					<?php esc_html_e( 'Requests submitted from this store. Limit increases are reviewed and processed within 24 hours.', 'product-image-upscale' ); ?>
+				</p>
+				<div style="overflow-x: auto;">
+					<table class="widefat striped" style="border: 1px solid #e2e8f0; border-radius: 8px;">
+						<thead>
+							<tr>
+								<th style="font-weight: 600; padding: 10px 12px;"><?php esc_html_e( 'Date', 'product-image-upscale' ); ?></th>
+								<th style="font-weight: 600; padding: 10px 12px;"><?php esc_html_e( 'Contact Email', 'product-image-upscale' ); ?></th>
+								<th style="font-weight: 600; padding: 10px 12px;"><?php esc_html_e( 'Volume', 'product-image-upscale' ); ?></th>
+								<th style="font-weight: 600; padding: 10px 12px;"><?php esc_html_e( 'Notes / Feedback', 'product-image-upscale' ); ?></th>
+								<th style="font-weight: 600; padding: 10px 12px;"><?php esc_html_e( 'Status', 'product-image-upscale' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $recent_reqs as $r ) : ?>
+								<tr>
+									<td style="padding: 10px 12px;"><?php echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), isset( $r['time'] ) ? $r['time'] : time() ) ); ?></td>
+									<td style="padding: 10px 12px;"><?php echo esc_html( isset( $r['email'] ) ? $r['email'] : '-' ); ?></td>
+									<td style="padding: 10px 12px;"><?php echo esc_html( isset( $r['volume'] ) ? $r['volume'] : '-' ); ?></td>
+									<td style="padding: 10px 12px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?php echo esc_attr( isset( $r['feedback'] ) ? $r['feedback'] : '' ); ?>">
+										<?php echo esc_html( isset( $r['feedback'] ) ? $r['feedback'] : '-' ); ?>
+									</td>
+									<td style="padding: 10px 12px;">
+										<span class="piu-badge" style="background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;">
+											<?php esc_html_e( 'Submitted', 'product-image-upscale' ); ?>
+										</span>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<?php endif; ?>
+
 			<!-- Help Card -->
 			<div class="piu-card piu-card-muted">
 				<div class="piu-help">
@@ -2218,10 +2265,16 @@ class PRODAIIM_Admin {
 		}
 		update_option( 'prodaiim_credit_requests', $requests, false );
 
-		// Forward to SaaS API endpoint if configured
-		$api_key  = get_option( 'prodaiim_api_key', '' );
-		$saas_url = 'https://' . PRODAIIM_DOMAIN . '/api/v1/feedback';
-		wp_remote_post( $saas_url, array(
+		// Forward to SaaS API endpoint (respect custom API endpoint if configured for local dev)
+		$api_key      = get_option( 'prodaiim_api_key', '' );
+		$api_endpoint = get_option( 'prodaiim_api_endpoint', '' );
+		if ( ! empty( $api_endpoint ) && false !== strpos( $api_endpoint, '/api/v1/' ) ) {
+			$saas_url = preg_replace( '#/api/v1/.*$#', '/api/v1/feedback', $api_endpoint );
+		} else {
+			$saas_url = 'https://' . PRODAIIM_DOMAIN . '/api/v1/feedback';
+		}
+
+		$response = wp_remote_post( $saas_url, array(
 			'headers' => array(
 				'Content-Type' => 'application/json',
 				'x-api-key'    => $api_key,
@@ -2236,6 +2289,11 @@ class PRODAIIM_Admin {
 			) ),
 			'timeout' => 15,
 		) );
+
+		if ( is_wp_error( $response ) ) {
+			error_log( 'ProductImageUpscale credit request remote error: ' . $response->get_error_message() );
+		}
+
 
 		wp_send_json_success( array(
 			'message' => __( 'Thank you! Your credit increase request has been submitted. We will review your account shortly.', 'product-image-upscale' ),
