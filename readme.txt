@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,11 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.1.0 =
+* Feature: Added full support for WooCommerce variable product variation images across the Product Edit meta box, bulk upscaler modal, Action Scheduler background processing, Auto-Pilot, and Catalog Audit.
+* Fix: Fixed Safe Duplication re-linking so products, galleries, and variations immediately link to upscaled attachments instead of keeping old low-res images or duplicating entries.
+* Fix: Synchronized WooCommerce native form inputs (_thumbnail_id, _product_image_gallery, and variation upload fields) upon upscale completion to prevent changes from reverting on product save.
+
 = 1.0.9 =
 * Feature: Added Credit Requests history dashboard card on the Settings page to track recent quota increase requests and status directly in WordPress.
 * Improvement: Enhanced credit limit request submission with dynamic API routing and improved network error logging.
@@ -180,6 +185,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds full support for WooCommerce variable product variation images and fixes Safe Duplication linking across products, galleries, and variations. Highly recommended for all WooCommerce store owners.
 
 = 1.0.9 =
 Adds a credit requests history viewer in the settings page and improves connectivity with the credit request system. Recommended for all users.

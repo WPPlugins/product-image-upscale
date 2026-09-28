@@ -1797,3 +1797,18 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 
 
 
+
+/* Variation Card Styles */
+.piu-image-card.piu-card-variation {
+  border-top: 3px solid #8b5cf6;
+}
+
+.piu-badge-variation {
+  background: #8b5cf6;
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

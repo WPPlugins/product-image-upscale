@@ -545,44 +545,229 @@ class PRODAIIM_Admin {
 	 *
 	 * @param WP_Post $post Product post object.
 	 */
-	public function render_product_upscale_meta_box( $post ) {
-		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $post->ID ) : null;
-		$main_image_id = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $post->ID );
 
-		$gallery_image_ids = array();
-		if ( $product ) {
-			$gallery_image_ids = $product->get_gallery_image_ids();
-		} else {
-			$gallery_raw = get_post_meta( $post->ID, '_product_image_gallery', true );
-			$gallery_image_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
-		}
+	/**
+	 * Retrieve all images for a product including featured image, gallery, and variations.
+	 *
+	 * @param int    $product_id Product ID.
+	 * @param string $scope      'all' or 'primary'.
+	 * @return array List of image data arrays.
+	 */
+	public function get_product_all_images( $product_id, $scope = 'all' ) {
+		$product_id = (int) $product_id;
+		$product    = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+		$images_map = array();
 
-		$images = array();
-		if ( $main_image_id > 0 ) {
-			$images[] = array(
-				'id'   => $main_image_id,
-				'role' => 'primary',
+		// 1. Primary image
+		$main_id = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $product_id );
+		if ( $main_id > 0 && wp_get_attachment_url( $main_id ) ) {
+			$images_map[ $main_id ] = array(
+				'id'               => $main_id,
+				'role'             => 'primary',
+				'is_primary'       => true,
+				'is_gallery'       => false,
+				'is_variation'     => false,
+				'variation_ids'    => array(),
+				'variation_labels' => array(),
+				'variation_name'   => '',
 			);
 		}
-		if ( ! empty( $gallery_image_ids ) ) {
-			foreach ( $gallery_image_ids as $gid ) {
-				$gid = (int) $gid;
-				if ( $gid > 0 && $gid !== $main_image_id ) {
-					$images[] = array(
-						'id'   => $gid,
-						'role' => 'gallery',
-					);
+
+		if ( 'primary' === $scope ) {
+			return array_values( $images_map );
+		}
+
+		// 2. Gallery images
+		$gallery_ids = array();
+		if ( $product ) {
+			$gallery_ids = $product->get_gallery_image_ids();
+		} else {
+			$gallery_raw = get_post_meta( $product_id, '_product_image_gallery', true );
+			$gallery_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
+		}
+
+		foreach ( $gallery_ids as $gid ) {
+			$gid = (int) $gid;
+			if ( $gid <= 0 || ! wp_get_attachment_url( $gid ) ) {
+				continue;
+			}
+			if ( isset( $images_map[ $gid ] ) ) {
+				$images_map[ $gid ]['is_gallery'] = true;
+			} else {
+				$images_map[ $gid ] = array(
+					'id'               => $gid,
+					'role'             => 'gallery',
+					'is_primary'       => false,
+					'is_gallery'       => true,
+					'is_variation'     => false,
+					'variation_ids'    => array(),
+					'variation_labels' => array(),
+					'variation_name'   => '',
+				);
+			}
+		}
+
+		// 3. Variations
+		if ( $product && $product->is_type( 'variable' ) ) {
+			$children = $product->get_children();
+			if ( ! empty( $children ) ) {
+				foreach ( $children as $child_id ) {
+					$child_id = (int) $child_id;
+					$child_var = wc_get_product( $child_id );
+					if ( ! $child_var ) {
+						continue;
+					}
+					$var_img_id = (int) get_post_thumbnail_id( $child_id );
+					if ( $var_img_id <= 0 || ! wp_get_attachment_url( $var_img_id ) ) {
+						continue;
+					}
+
+					$var_desc = '';
+					if ( function_exists( 'wc_get_formatted_variation' ) ) {
+						$var_desc = wc_get_formatted_variation( $child_var, true, false, false );
+					}
+					if ( empty( $var_desc ) ) {
+						$var_desc = $child_var->get_name();
+					}
+					if ( empty( $var_desc ) ) {
+						/* translators: %d: variation ID */
+						$var_desc = sprintf( __( 'Variation #%d', 'product-image-upscale' ), $child_id );
+					}
+
+					if ( isset( $images_map[ $var_img_id ] ) ) {
+						$images_map[ $var_img_id ]['is_variation'] = true;
+						if ( ! in_array( $child_id, $images_map[ $var_img_id ]['variation_ids'], true ) ) {
+							$images_map[ $var_img_id ]['variation_ids'][] = $child_id;
+							$images_map[ $var_img_id ]['variation_labels'][] = $var_desc;
+						}
+						if ( empty( $images_map[ $var_img_id ]['variation_name'] ) ) {
+							$images_map[ $var_img_id ]['variation_name'] = $var_desc;
+						}
+					} else {
+						$images_map[ $var_img_id ] = array(
+							'id'               => $var_img_id,
+							'role'             => 'variation',
+							'is_primary'       => false,
+							'is_gallery'       => false,
+							'is_variation'     => true,
+							'variation_ids'    => array( $child_id ),
+							'variation_labels' => array( $var_desc ),
+							'variation_name'   => $var_desc,
+						);
+					}
 				}
 			}
 		}
 
-		$valid_images = array();
-		foreach ( $images as $img ) {
-			if ( wp_get_attachment_url( $img['id'] ) ) {
-				$valid_images[] = $img;
+		return array_values( $images_map );
+	}
+
+	/**
+	 * Link an upscaled media attachment to a product (primary, gallery, or variations).
+	 *
+	 * @param int  $product_id     Product ID.
+	 * @param int  $old_attach_id  Original attachment ID.
+	 * @param int  $new_attach_id  New upscaled attachment ID.
+	 * @param bool $set_as_primary Whether explicitly marked to become primary.
+	 * @return array Info on what was updated.
+	 */
+	public function link_upscaled_attachment_to_product( $product_id, $old_attach_id, $new_attach_id, $set_as_primary = false ) {
+		$product_id    = (int) $product_id;
+		$old_attach_id = (int) $old_attach_id;
+		$new_attach_id = (int) $new_attach_id;
+
+		$result = array(
+			'is_primary'         => false,
+			'gallery_updated'    => false,
+			'updated_variations' => array(),
+			'new_gallery_ids'    => '',
+		);
+
+		if ( $product_id <= 0 || $new_attach_id <= 0 ) {
+			return $result;
+		}
+
+		$product            = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+		$current_primary_id = (int) get_post_thumbnail_id( $product_id );
+
+		// 1. Primary Image:
+		// If explicitly marked as primary OR the old image was already the primary image
+		if ( $set_as_primary || ( $old_attach_id > 0 && $current_primary_id === $old_attach_id ) ) {
+			set_post_thumbnail( $product_id, $new_attach_id );
+			if ( $product ) {
+				$product->set_image_id( $new_attach_id );
+				$product->save();
+			}
+			$result['is_primary'] = true;
+		}
+
+		// 2. Gallery Images:
+		// If old attachment was in the gallery, replace it in-place!
+		$gallery_raw = get_post_meta( $product_id, '_product_image_gallery', true );
+		$gallery_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
+
+		if ( $old_attach_id > 0 && in_array( $old_attach_id, $gallery_ids, true ) ) {
+			$updated_gallery = array();
+			foreach ( $gallery_ids as $gid ) {
+				if ( (int) $gid === $old_attach_id ) {
+					$updated_gallery[] = $new_attach_id;
+				} else {
+					$updated_gallery[] = (int) $gid;
+				}
+			}
+			$gallery_ids = array_values( array_unique( $updated_gallery ) );
+			update_post_meta( $product_id, '_product_image_gallery', implode( ',', $gallery_ids ) );
+			if ( $product ) {
+				$product->set_gallery_image_ids( $gallery_ids );
+				$product->save();
+			}
+			$result['gallery_updated'] = true;
+			$result['new_gallery_ids'] = implode( ',', $gallery_ids );
+		}
+
+		// 3. Variations:
+		if ( $product && $product->is_type( 'variable' ) ) {
+			$children = $product->get_children();
+			if ( ! empty( $children ) ) {
+				foreach ( $children as $child_id ) {
+					$child_id   = (int) $child_id;
+					$var_img_id = (int) get_post_thumbnail_id( $child_id );
+					if ( $var_img_id === $old_attach_id && $old_attach_id > 0 ) {
+						set_post_thumbnail( $child_id, $new_attach_id );
+						$child_var = wc_get_product( $child_id );
+						if ( $child_var ) {
+							$child_var->set_image_id( $new_attach_id );
+							$child_var->save();
+						}
+						$result['updated_variations'][] = $child_id;
+					}
+				}
 			}
 		}
-		$images = $valid_images;
+
+		// 4. Fallback: If not primary, not in gallery, and not a variation, append to gallery
+		if ( ! $result['is_primary'] && ! $result['gallery_updated'] && empty( $result['updated_variations'] ) ) {
+			if ( ! in_array( $new_attach_id, $gallery_ids, true ) ) {
+				$gallery_ids[] = $new_attach_id;
+				update_post_meta( $product_id, '_product_image_gallery', implode( ',', $gallery_ids ) );
+				if ( $product ) {
+					$product->set_gallery_image_ids( $gallery_ids );
+					$product->save();
+				}
+				$result['gallery_updated'] = true;
+				$result['new_gallery_ids'] = implode( ',', $gallery_ids );
+			}
+		}
+
+		if ( empty( $result['new_gallery_ids'] ) ) {
+			$result['new_gallery_ids'] = implode( ',', $gallery_ids );
+		}
+
+		return $result;
+	}
+
+	public function render_product_upscale_meta_box( $post ) {
+		$images = $this->get_product_all_images( $post->ID );
 
 		$default_scale = get_option( 'prodaiim_upscale_factor', 2 );
 		$low_res_count = 0;
@@ -715,10 +900,13 @@ class PRODAIIM_Admin {
 						$full_url     = wp_get_attachment_url( $img_id );
 						$thumb_src    = wp_get_attachment_image_url( $img_id, 'medium' );
 						$is_primary   = ( 'primary' === $img['role'] );
+						$is_variation = ( 'variation' === $img['role'] );
+						$var_name     = ! empty( $img['variation_name'] ) ? $img['variation_name'] : '';
+						$var_ids_str  = ! empty( $img['variation_ids'] ) ? implode( ',', $img['variation_ids'] ) : '';
 						$file_path    = get_attached_file( $img_id );
 						$file_size    = $file_path && file_exists( $file_path ) ? size_format( filesize( $file_path ) ) : '';
 						?>
-						<div class="piu-image-card <?php echo $is_primary ? 'piu-card-primary' : ''; ?>" data-id="<?php echo esc_attr( $img_id ); ?>" data-role="<?php echo esc_attr( $img['role'] ); ?>">
+						<div class="piu-image-card <?php echo $is_primary ? 'piu-card-primary' : ( $is_variation ? 'piu-card-variation' : '' ); ?>" data-id="<?php echo esc_attr( $img_id ); ?>" data-role="<?php echo esc_attr( $img['role'] ); ?>" <?php if ( ! empty( $var_ids_str ) ) : ?>data-variation-ids="<?php echo esc_attr( $var_ids_str ); ?>"<?php endif; ?>>
 							
 							<div class="piu-card-preview-area">
 								<a href="<?php echo esc_url( $full_url ); ?>" target="_blank" class="piu-preview-link" title="<?php esc_attr_e( 'View original full size image', 'product-image-upscale' ); ?>">
@@ -751,11 +939,13 @@ class PRODAIIM_Admin {
 									<?php endif; ?>
 								</div>
 
-								<?php if ( $is_primary ) : ?>
-									<div class="piu-card-overlay-bottom-left">
+								<div class="piu-card-overlay-bottom-left">
+									<?php if ( $is_primary ) : ?>
 										<span class="piu-badge piu-badge-primary">★ <?php esc_html_e( 'Main Image', 'product-image-upscale' ); ?></span>
-									</div>
-								<?php endif; ?>
+									<?php elseif ( $is_variation ) : ?>
+										<span class="piu-badge piu-badge-variation" title="<?php echo esc_attr( ! empty( $img['variation_labels'] ) ? implode( ', ', $img['variation_labels'] ) : $var_name ); ?>">◆ <?php echo esc_html( $var_name ); ?></span>
+									<?php endif; ?>
+								</div>
 							</div>
 
 							<div class="piu-card-content">
@@ -966,6 +1156,12 @@ class PRODAIIM_Admin {
 				$this->replace_attachment_file( $post_id, $result['output'] );
 				update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
 				$target_id = $post_id;
+				$link_info = array(
+					'is_primary'         => ( (int) get_post_thumbnail_id( $product_id ) === (int) $post_id ),
+					'gallery_updated'    => false,
+					'updated_variations' => array(),
+					'new_gallery_ids'    => (string) get_post_meta( $product_id, '_product_image_gallery', true ),
+				);
 			} else {
 				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale );
 				if ( is_wp_error( $new_attach_id ) ) {
@@ -973,27 +1169,20 @@ class PRODAIIM_Admin {
 					return;
 				}
 				$target_id = $new_attach_id;
-
-				if ( $set_as_primary && $product_id > 0 ) {
-					set_post_thumbnail( $product_id, $new_attach_id );
-				} elseif ( $product_id > 0 ) {
-					$gallery_raw = get_post_meta( $product_id, '_product_image_gallery', true );
-					$gallery_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
-					if ( ! in_array( $new_attach_id, $gallery_ids, true ) ) {
-						$gallery_ids[] = $new_attach_id;
-						update_post_meta( $product_id, '_product_image_gallery', implode( ',', $gallery_ids ) );
-					}
-				}
+				$link_info = $this->link_upscaled_attachment_to_product( $product_id, $post_id, $new_attach_id, $set_as_primary );
 			}
 
 			$response_data = array(
-				'message'          => __( 'Image upscaled successfully.', 'product-image-upscale' ),
-				'url'              => $result['output'],
-				'status'           => 'succeeded',
-				'replace'          => $replace,
-				'target_id'        => $target_id,
-				'is_primary'       => ( $set_as_primary && $product_id > 0 ),
-				'original_post_id' => $post_id,
+				'message'            => __( 'Image upscaled successfully.', 'product-image-upscale' ),
+				'url'                => $result['output'],
+				'status'             => 'succeeded',
+				'replace'            => $replace,
+				'target_id'          => $target_id,
+				'is_primary'         => ! empty( $link_info['is_primary'] ),
+				'gallery_updated'    => ! empty( $link_info['gallery_updated'] ),
+				'updated_variations' => ! empty( $link_info['updated_variations'] ) ? $link_info['updated_variations'] : array(),
+				'new_gallery_ids'    => isset( $link_info['new_gallery_ids'] ) ? $link_info['new_gallery_ids'] : (string) get_post_meta( $product_id, '_product_image_gallery', true ),
+				'original_post_id'   => $post_id,
 			);
 
 			// Include updated image details for live preview.
@@ -1173,6 +1362,12 @@ class PRODAIIM_Admin {
 				$this->replace_attachment_file( $post_id, $result['output'] );
 				update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
 				$target_id = $post_id;
+				$link_info = array(
+					'is_primary'         => ( (int) get_post_thumbnail_id( $product_id ) === (int) $post_id ),
+					'gallery_updated'    => false,
+					'updated_variations' => array(),
+					'new_gallery_ids'    => (string) get_post_meta( $product_id, '_product_image_gallery', true ),
+				);
 			} else {
 				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale );
 				if ( is_wp_error( $new_attach_id ) ) {
@@ -1180,26 +1375,19 @@ class PRODAIIM_Admin {
 					return;
 				}
 				$target_id = $new_attach_id;
-
-				if ( $set_as_primary && $product_id > 0 ) {
-					set_post_thumbnail( $product_id, $new_attach_id );
-				} elseif ( $product_id > 0 ) {
-					$gallery_raw = get_post_meta( $product_id, '_product_image_gallery', true );
-					$gallery_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
-					if ( ! in_array( $new_attach_id, $gallery_ids, true ) ) {
-						$gallery_ids[] = $new_attach_id;
-						update_post_meta( $product_id, '_product_image_gallery', implode( ',', $gallery_ids ) );
-					}
-				}
+				$link_info = $this->link_upscaled_attachment_to_product( $product_id, $post_id, $new_attach_id, $set_as_primary );
 			}
 
 			$response_data = array(
-				'status'            => 'succeeded',
-				'url'               => $result['output'],
-				'replace'           => $replace,
-				'target_id'         => $target_id,
-				'is_primary'        => ( $set_as_primary && $product_id > 0 ),
-				'original_post_id'  => $post_id,
+				'status'             => 'succeeded',
+				'url'                => $result['output'],
+				'replace'            => $replace,
+				'target_id'          => $target_id,
+				'is_primary'         => ! empty( $link_info['is_primary'] ),
+				'gallery_updated'    => ! empty( $link_info['gallery_updated'] ),
+				'updated_variations' => ! empty( $link_info['updated_variations'] ) ? $link_info['updated_variations'] : array(),
+				'new_gallery_ids'    => isset( $link_info['new_gallery_ids'] ) ? $link_info['new_gallery_ids'] : (string) get_post_meta( $product_id, '_product_image_gallery', true ),
+				'original_post_id'   => $post_id,
 			);
 
 			$meta = wp_get_attachment_metadata( $target_id );
@@ -1323,34 +1511,7 @@ class PRODAIIM_Admin {
 				$p_title = sprintf( __( 'Product #%d', 'product-image-upscale' ), $pid );
 			}
 
-			$main_image_id     = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $pid );
-			$gallery_image_ids = array();
-			if ( $product ) {
-				$gallery_image_ids = $product->get_gallery_image_ids();
-			} else {
-				$gallery_raw       = get_post_meta( $pid, '_product_image_gallery', true );
-				$gallery_image_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
-			}
-
-			$images = array();
-			if ( $main_image_id > 0 && wp_get_attachment_url( $main_image_id ) ) {
-				$images[] = array(
-					'id'   => $main_image_id,
-					'role' => 'primary',
-				);
-			}
-
-			if ( ! empty( $gallery_image_ids ) ) {
-				foreach ( $gallery_image_ids as $gid ) {
-					$gid = (int) $gid;
-					if ( $gid > 0 && $gid !== $main_image_id && wp_get_attachment_url( $gid ) ) {
-						$images[] = array(
-							'id'   => $gid,
-							'role' => 'gallery',
-						);
-					}
-				}
-			}
+			$images = $this->get_product_all_images( $pid );
 
 			if ( empty( $images ) ) {
 				$no_image_products_count++;
@@ -1379,9 +1540,10 @@ class PRODAIIM_Admin {
 				$total_images++;
 
 				$formatted_images[] = array(
-					'id'          => $img_id,
-					'role'        => $img['role'],
-					'width'       => $width,
+					'id'             => $img_id,
+					'role'           => $img['role'],
+					'variation_name' => ! empty( $img['variation_name'] ) ? $img['variation_name'] : '',
+					'width'          => $width,
 					'height'      => $height,
 					'is_low_res'  => $is_low_res,
 					'is_upscaled' => $is_upscaled,
@@ -1515,33 +1677,7 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		$main_image_id     = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $product_id );
-		$gallery_image_ids = array();
-		if ( 'primary' !== $scope ) {
-			if ( $product ) {
-				$gallery_image_ids = $product->get_gallery_image_ids();
-			} else {
-				$gallery_raw       = get_post_meta( $product_id, '_product_image_gallery', true );
-				$gallery_image_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
-			}
-		}
-
-		$images = array();
-		if ( $main_image_id > 0 ) {
-			$images[] = array(
-				'id'   => $main_image_id,
-				'role' => 'primary',
-			);
-		}
-		foreach ( $gallery_image_ids as $gid ) {
-			$gid = (int) $gid;
-			if ( $gid > 0 && $gid !== $main_image_id ) {
-				$images[] = array(
-					'id'   => $gid,
-					'role' => 'gallery',
-				);
-			}
-		}
+		$images = $this->get_product_all_images( $product_id, $scope );
 
 		$new_gallery_ids = array();
 
@@ -1588,20 +1724,11 @@ class PRODAIIM_Admin {
 					// Destructive replace
 					$this->replace_attachment_file( $attach_id, $result['output'] );
 					update_post_meta( $attach_id, '_prodaiim_is_upscaled', true );
-					if ( 'gallery' === $img['role'] ) {
-						$new_gallery_ids[] = $attach_id;
-					}
 				} else {
 					// Safe duplication
 					$new_attach_id = $this->duplicate_and_create_attachment( $attach_id, $result['output'], $product_id, $scale );
 					if ( ! is_wp_error( $new_attach_id ) ) {
-						if ( 'primary' === $img['role'] && $set_primary ) {
-							set_post_thumbnail( $product_id, $new_attach_id );
-						} else {
-							$new_gallery_ids[] = $new_attach_id;
-						}
-					} elseif ( 'gallery' === $img['role'] ) {
-						$new_gallery_ids[] = $attach_id;
+						$this->link_upscaled_attachment_to_product( $product_id, $attach_id, $new_attach_id, ( 'primary' === $img['role'] && $set_primary ) );
 					}
 				}
 			} elseif ( 'gallery' === $img['role'] ) {
@@ -1609,14 +1736,7 @@ class PRODAIIM_Admin {
 			}
 		}
 
-		if ( ! empty( $new_gallery_ids ) ) {
-			if ( 'primary' === $scope ) {
-				$existing_raw    = get_post_meta( $product_id, '_product_image_gallery', true );
-				$existing_ids    = array_filter( array_map( 'intval', explode( ',', (string) $existing_raw ) ) );
-				$new_gallery_ids = array_unique( array_merge( $existing_ids, $new_gallery_ids ) );
-			}
-			update_post_meta( $product_id, '_product_image_gallery', implode( ',', array_unique( $new_gallery_ids ) ) );
-		}
+// Gallery and variations are updated automatically via link_upscaled_attachment_to_product
 
 		// Mark product as updated
 		update_post_meta( $product_id, '_prodaiim_last_bulk_upscaled', time() );
@@ -1880,28 +2000,8 @@ class PRODAIIM_Admin {
 		$skip_upscaled = true;
 
 		// 7. Check if product actually has eligible images
-		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $post_id ) : null;
-		$main_id = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $post_id );
-
-		$gallery_ids = array();
-		if ( 'primary' !== $scope ) {
-			if ( $product ) {
-				$gallery_ids = $product->get_gallery_image_ids();
-			} else {
-				$gallery_raw = get_post_meta( $post_id, '_product_image_gallery', true );
-				$gallery_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
-			}
-		}
-
-		$images_to_check = array();
-		if ( $main_id > 0 ) {
-			$images_to_check[] = $main_id;
-		}
-		foreach ( $gallery_ids as $gid ) {
-			if ( $gid > 0 && ! in_array( $gid, $images_to_check, true ) ) {
-				$images_to_check[] = (int) $gid;
-			}
-		}
+		$images = $this->get_product_all_images( $post_id, $scope );
+		$images_to_check = wp_list_pluck( $images, 'id' );
 
 		if ( empty( $images_to_check ) ) {
 			return;
@@ -2025,25 +2125,7 @@ class PRODAIIM_Admin {
 		$products_needing_fix = array();
 
 		foreach ( $product_ids as $pid ) {
-			$product = function_exists( 'wc_get_product' ) ? wc_get_product( $pid ) : null;
-			$main_id = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $pid );
-			$gallery_ids = array();
-			if ( $product ) {
-				$gallery_ids = $product->get_gallery_image_ids();
-			} else {
-				$raw = get_post_meta( $pid, '_product_image_gallery', true );
-				$gallery_ids = array_filter( array_map( 'intval', explode( ',', (string) $raw ) ) );
-			}
-
-			$p_images = array();
-			if ( $main_id > 0 ) {
-				$p_images[] = array( 'id' => $main_id, 'type' => 'featured' );
-			}
-			foreach ( $gallery_ids as $gid ) {
-				if ( $gid > 0 && $gid !== $main_id ) {
-					$p_images[] = array( 'id' => $gid, 'type' => 'gallery' );
-				}
-			}
+			$p_images = $this->get_product_all_images( $pid );
 
 			$product_has_low_res = false;
 			$low_res_for_product = array();
@@ -2071,11 +2153,12 @@ class PRODAIIM_Admin {
 					$low_res_images_count++;
 					$product_has_low_res = true;
 					$low_res_for_product[] = array(
-						'id'     => $aid,
-						'type'   => $img_info['type'],
-						'width'  => $w,
-						'height' => $h,
-						'url'    => $url,
+						'id'             => $aid,
+						'type'           => $img_info['role'],
+						'variation_name' => ! empty( $img_info['variation_name'] ) ? $img_info['variation_name'] : '',
+						'width'          => $w,
+						'height'         => $h,
+						'url'            => $url,
 					);
 				} else {
 					$high_res_count++;

@@ -153,9 +153,14 @@ jQuery(document).ready(function ($) {
 
     // Set as Primary flag
     var setAsPrimary = false;
-    var $primaryCheck = $wrapper.find('.piu-set-primary-checkbox');
-    if ($primaryCheck.length) {
-      setAsPrimary = $primaryCheck.is(':checked');
+    var $card = $wrapper.closest('.piu-image-card');
+    if ($card.length && $card.attr('data-role') === 'primary') {
+      setAsPrimary = true;
+    } else {
+      var $primaryCheck = $wrapper.find('.piu-set-primary-checkbox');
+      if ($primaryCheck.length) {
+        setAsPrimary = $primaryCheck.is(':checked');
+      }
     }
 
     var $feedback = $wrapper.find('.piu-feedback');
@@ -296,6 +301,13 @@ jQuery(document).ready(function ($) {
     // Check if inside Product Meta Box card
     var $card = $wrapper.closest('.piu-image-card');
     if ($card.length) {
+      // Update card target ID and checkbox value so subsequent operations use the new attachment ID
+      if (data.target_id) {
+        $card.attr('data-id', data.target_id);
+        $card.find('.piu-card-checkbox').val(data.target_id);
+        $wrapper.attr('data-id', data.target_id);
+      }
+
       // Update preview thumbnail image
       if (newSrc) {
         $card.find('.piu-preview-img').attr('src', newSrc).removeAttr('srcset');
@@ -341,6 +353,31 @@ jQuery(document).ready(function ($) {
         if ($('#_thumbnail_id').length && data.target_id) {
           $('#_thumbnail_id').val(data.target_id);
         }
+      }
+
+      // Sync WooCommerce native product gallery input & DOM preview
+      if (data.gallery_updated && data.new_gallery_ids !== undefined) {
+        $('#product_image_gallery').val(data.new_gallery_ids);
+        if (data.original_post_id && data.target_id) {
+          var $galleryItem = $('#product_images_container').find('li.image[data-attachment_id="' + data.original_post_id + '"]');
+          if ($galleryItem.length) {
+            $galleryItem.attr('data-attachment_id', data.target_id);
+            if (newSrc) {
+              $galleryItem.find('img').attr('src', newSrc).removeAttr('srcset');
+            }
+          }
+        }
+      }
+
+      // Sync WooCommerce native variations panel if variation thumbnails updated
+      if (data.updated_variations && data.updated_variations.length && data.original_post_id && data.target_id) {
+        $('input.upload_image_id[value="' + data.original_post_id + '"]').each(function() {
+          $(this).val(data.target_id);
+          var $container = $(this).closest('.upload_image_button, .upload_image');
+          if ($container.length && newSrc) {
+            $container.find('img').attr('src', newSrc).removeAttr('srcset');
+          }
+        });
       }
     }
 
