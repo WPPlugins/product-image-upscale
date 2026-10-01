@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,14 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.1.1 =
+* Feature: Full WordPress Multisite & Network Media Library compatibility — resolved issue where products on subsites (e.g. subdirectories/subdomains) referencing media from a central media site or another network site displayed "No product images found" in the AI Product Image Upscaler meta box, Catalog Audit, and Bulk Upscale modal.
+* Improvement: Cross-site attachment resolution with automatic blog switching for accurate file retrieval, dimension detection, and media metadata management.
+* Improvement: Network-wide API key fallback — automatically inherit the API key configured on the main network site if a subsite has not set one.
+* Fix: Fallback to raw _product_image_gallery post meta if WooCommerce product gallery image IDs are temporarily uncached, and fallback to get_post_thumbnail_id() for primary images.
+* Improvement: Added clear guidance in the Product Edit meta box empty state prompting users to click "Update" if new images were just added to the product.
+
+
 = 1.1.0 =
 * Feature: Added full support for WooCommerce variable product variation images across the Product Edit meta box, bulk upscaler modal, Action Scheduler background processing, Auto-Pilot, and Catalog Audit.
 * Fix: Fixed Safe Duplication re-linking so products, galleries, and variations immediately link to upscaled attachments instead of keeping old low-res images or duplicating entries.
@@ -185,6 +193,10 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Full WordPress Multisite and Network Media Library support, automatic cross-site attachment resolution for subsites, and network-wide API key inheritance.
+
 
 = 1.1.0 =
 Adds full support for WooCommerce variable product variation images and fixes Safe Duplication linking across products, galleries, and variations. Highly recommended for all WooCommerce store owners.

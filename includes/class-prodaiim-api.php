@@ -12,6 +12,17 @@ class PRODAIIM_API {
 
     public function __construct() {
         $this->api_key = get_option( 'prodaiim_api_key', '' );
+        if ( empty( $this->api_key ) && is_multisite() ) {
+            $this->api_key = get_site_option( 'prodaiim_api_key', '' );
+            if ( empty( $this->api_key ) ) {
+                $main_site_id = (int) get_main_site_id();
+                if ( $main_site_id && $main_site_id !== get_current_blog_id() ) {
+                    switch_to_blog( $main_site_id );
+                    $this->api_key = get_option( 'prodaiim_api_key', '' );
+                    restore_current_blog();
+                }
+            }
+        }
         // Dynamically point to the main application if it's the same domain, or use a setting
         $this->api_endpoint = get_option( 'prodaiim_api_endpoint', 'https://' . PRODAIIM_DOMAIN . '/api/v1/upscale' );
     }

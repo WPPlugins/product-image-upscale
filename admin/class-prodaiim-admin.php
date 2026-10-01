@@ -547,6 +547,201 @@ class PRODAIIM_Admin {
 	 */
 
 	/**
+	 * Find which blog in a Multisite network contains the given attachment ID.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return int Blog ID or 0 if not found / single site.
+	 */
+	public function locate_attachment_blog_id( $attachment_id ) {
+		if ( ! is_multisite() ) {
+			return 0;
+		}
+
+		$current_blog_id = get_current_blog_id();
+
+		// Check if it exists on current site
+		$current_post = get_post( $attachment_id );
+		if ( $current_post && 'attachment' === $current_post->post_type ) {
+			return $current_blog_id;
+		}
+
+		static $blog_id_cache = array();
+		if ( isset( $blog_id_cache[ $attachment_id ] ) ) {
+			return $blog_id_cache[ $attachment_id ];
+		}
+
+		// 1. Check Network Media Library / Multisite Global Media site ID
+		$media_site_id = (int) apply_filters( 'network-media-library/site_id', 0 );
+		if ( ! $media_site_id ) {
+			$media_site_id = (int) apply_filters( 'global_media.site_id', 0 );
+		}
+		if ( $media_site_id && $media_site_id !== $current_blog_id ) {
+			switch_to_blog( $media_site_id );
+			$p = get_post( $attachment_id );
+			restore_current_blog();
+			if ( $p && 'attachment' === $p->post_type ) {
+				$blog_id_cache[ $attachment_id ] = $media_site_id;
+				return $media_site_id;
+			}
+		}
+
+		// 2. Check Main Network Site (usually Blog ID 1)
+		$main_site_id = (int) get_main_site_id();
+		if ( $main_site_id !== $current_blog_id && $main_site_id !== $media_site_id ) {
+			switch_to_blog( $main_site_id );
+			$p = get_post( $attachment_id );
+			restore_current_blog();
+			if ( $p && 'attachment' === $p->post_type ) {
+				$blog_id_cache[ $attachment_id ] = $main_site_id;
+				return $main_site_id;
+			}
+		}
+
+		// 3. Check other sites in the network
+		if ( function_exists( 'get_sites' ) ) {
+			$sites = get_sites( array( 'number' => 20 ) );
+			foreach ( $sites as $site ) {
+				$bid = (int) $site->blog_id;
+				if ( $bid === $current_blog_id || $bid === $media_site_id || $bid === $main_site_id ) {
+					continue;
+				}
+				switch_to_blog( $bid );
+				$p = get_post( $attachment_id );
+				restore_current_blog();
+				if ( $p && 'attachment' === $p->post_type ) {
+					$blog_id_cache[ $attachment_id ] = $bid;
+					return $bid;
+				}
+			}
+		}
+
+		$blog_id_cache[ $attachment_id ] = 0;
+		return 0;
+	}
+
+	/**
+	 * Get attachment information, with full WordPress Multisite & cross-site support.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array|false Attachment info or false if not found.
+	 */
+	public function get_attachment_info( $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( $attachment_id <= 0 ) {
+			return false;
+		}
+
+		static $info_cache = array();
+		$current_blog_id   = is_multisite() ? get_current_blog_id() : 1;
+		$cache_key         = $current_blog_id . '_' . $attachment_id;
+
+		if ( isset( $info_cache[ $cache_key ] ) ) {
+			return $info_cache[ $cache_key ];
+		}
+
+		$info          = false;
+		$owner_blog_id = $current_blog_id;
+
+		// 1. Try resolving locally first
+		$url = wp_get_attachment_url( $attachment_id );
+		if ( ! $url ) {
+			// Try wp_get_attachment_image_url (works when Network Media Library or similar filters wp_get_attachment_image_src)
+			$url = wp_get_attachment_image_url( $attachment_id, 'full' );
+		}
+
+		if ( $url ) {
+			$meta      = wp_get_attachment_metadata( $attachment_id );
+			$file_path = get_attached_file( $attachment_id );
+			$thumb     = wp_get_attachment_image_url( $attachment_id, 'medium' );
+			if ( ! $thumb ) {
+				$thumb = wp_get_attachment_thumb_url( $attachment_id );
+			}
+			if ( ! $thumb ) {
+				$thumb = $url;
+			}
+
+			// If in Multisite and meta or physical file is missing locally, locate the owner blog
+			if ( is_multisite() && ( empty( $meta ) || ! $file_path || ! file_exists( $file_path ) ) ) {
+				$found_blog_id = $this->locate_attachment_blog_id( $attachment_id );
+				if ( $found_blog_id && $found_blog_id !== $current_blog_id ) {
+					$owner_blog_id = $found_blog_id;
+					switch_to_blog( $owner_blog_id );
+					$meta_switched      = wp_get_attachment_metadata( $attachment_id );
+					$file_path_switched = get_attached_file( $attachment_id );
+					if ( ! empty( $meta_switched ) ) {
+						$meta = $meta_switched;
+					}
+					if ( $file_path_switched && file_exists( $file_path_switched ) ) {
+						$file_path = $file_path_switched;
+					}
+					$is_upscaled = (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true );
+					restore_current_blog();
+				}
+			}
+
+			$filesize = ( $file_path && file_exists( $file_path ) ) ? size_format( filesize( $file_path ) ) : '';
+
+			$info = array(
+				'id'          => $attachment_id,
+				'blog_id'     => $owner_blog_id,
+				'url'         => $url,
+				'thumb_url'   => $thumb,
+				'width'       => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
+				'height'      => isset( $meta['height'] ) ? (int) $meta['height'] : 0,
+				'file_path'   => $file_path ? $file_path : '',
+				'filesize'    => $filesize,
+				'is_upscaled' => isset( $is_upscaled ) ? $is_upscaled : (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true ),
+			);
+		} elseif ( is_multisite() ) {
+			// 2. Cross-site lookup across Multisite network
+			$found_blog_id = $this->locate_attachment_blog_id( $attachment_id );
+			if ( $found_blog_id ) {
+				$owner_blog_id = $found_blog_id;
+				switch_to_blog( $found_blog_id );
+				$switched_url = wp_get_attachment_url( $attachment_id );
+				if ( ! $switched_url ) {
+					$switched_url = wp_get_attachment_image_url( $attachment_id, 'full' );
+				}
+				if ( ! $switched_url ) {
+					$post_obj = get_post( $attachment_id );
+					if ( $post_obj && ! empty( $post_obj->guid ) ) {
+						$switched_url = $post_obj->guid;
+					}
+				}
+				$meta        = wp_get_attachment_metadata( $attachment_id );
+				$file_path   = get_attached_file( $attachment_id );
+				$thumb       = wp_get_attachment_image_url( $attachment_id, 'medium' );
+				if ( ! $thumb ) {
+					$thumb = wp_get_attachment_thumb_url( $attachment_id );
+				}
+				if ( ! $thumb ) {
+					$thumb = $switched_url;
+				}
+				$is_upscaled = (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true );
+				$filesize    = ( $file_path && file_exists( $file_path ) ) ? size_format( filesize( $file_path ) ) : '';
+				restore_current_blog();
+
+				if ( $switched_url ) {
+					$info = array(
+						'id'          => $attachment_id,
+						'blog_id'     => $owner_blog_id,
+						'url'         => $switched_url,
+						'thumb_url'   => $thumb,
+						'width'       => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
+						'height'      => isset( $meta['height'] ) ? (int) $meta['height'] : 0,
+						'file_path'   => $file_path ? $file_path : '',
+						'filesize'    => $filesize,
+						'is_upscaled' => $is_upscaled,
+					);
+				}
+			}
+		}
+
+		$info_cache[ $cache_key ] = $info;
+		return $info;
+	}
+
+	/**
 	 * Retrieve all images for a product including featured image, gallery, and variations.
 	 *
 	 * @param int    $product_id Product ID.
@@ -559,18 +754,33 @@ class PRODAIIM_Admin {
 		$images_map = array();
 
 		// 1. Primary image
-		$main_id = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $product_id );
-		if ( $main_id > 0 && wp_get_attachment_url( $main_id ) ) {
-			$images_map[ $main_id ] = array(
-				'id'               => $main_id,
-				'role'             => 'primary',
-				'is_primary'       => true,
-				'is_gallery'       => false,
-				'is_variation'     => false,
-				'variation_ids'    => array(),
-				'variation_labels' => array(),
-				'variation_name'   => '',
-			);
+		$main_id = $product ? (int) $product->get_image_id() : 0;
+		if ( ! $main_id ) {
+			$main_id = (int) get_post_thumbnail_id( $product_id );
+		}
+
+		if ( $main_id > 0 ) {
+			$main_info = $this->get_attachment_info( $main_id );
+			if ( $main_info && ! empty( $main_info['url'] ) ) {
+				$images_map[ $main_id ] = array(
+					'id'               => $main_id,
+					'blog_id'          => $main_info['blog_id'],
+					'url'              => $main_info['url'],
+					'thumb_url'        => $main_info['thumb_url'],
+					'width'            => $main_info['width'],
+					'height'           => $main_info['height'],
+					'file_path'        => $main_info['file_path'],
+					'filesize'         => $main_info['filesize'],
+					'is_upscaled'      => $main_info['is_upscaled'],
+					'role'             => 'primary',
+					'is_primary'       => true,
+					'is_gallery'       => false,
+					'is_variation'     => false,
+					'variation_ids'    => array(),
+					'variation_labels' => array(),
+					'variation_name'   => '',
+				);
+			}
 		}
 
 		if ( 'primary' === $scope ) {
@@ -581,14 +791,23 @@ class PRODAIIM_Admin {
 		$gallery_ids = array();
 		if ( $product ) {
 			$gallery_ids = $product->get_gallery_image_ids();
-		} else {
+		}
+		if ( empty( $gallery_ids ) ) {
 			$gallery_raw = get_post_meta( $product_id, '_product_image_gallery', true );
-			$gallery_ids = array_filter( array_map( 'intval', explode( ',', (string) $gallery_raw ) ) );
+			if ( is_array( $gallery_raw ) ) {
+				$gallery_ids = array_filter( array_map( 'intval', $gallery_raw ) );
+			} elseif ( is_string( $gallery_raw ) && '' !== trim( $gallery_raw ) ) {
+				$gallery_ids = array_filter( array_map( 'intval', explode( ',', $gallery_raw ) ) );
+			}
 		}
 
 		foreach ( $gallery_ids as $gid ) {
 			$gid = (int) $gid;
-			if ( $gid <= 0 || ! wp_get_attachment_url( $gid ) ) {
+			if ( $gid <= 0 ) {
+				continue;
+			}
+			$g_info = $this->get_attachment_info( $gid );
+			if ( ! $g_info || empty( $g_info['url'] ) ) {
 				continue;
 			}
 			if ( isset( $images_map[ $gid ] ) ) {
@@ -596,6 +815,14 @@ class PRODAIIM_Admin {
 			} else {
 				$images_map[ $gid ] = array(
 					'id'               => $gid,
+					'blog_id'          => $g_info['blog_id'],
+					'url'              => $g_info['url'],
+					'thumb_url'        => $g_info['thumb_url'],
+					'width'            => $g_info['width'],
+					'height'           => $g_info['height'],
+					'file_path'        => $g_info['file_path'],
+					'filesize'         => $g_info['filesize'],
+					'is_upscaled'      => $g_info['is_upscaled'],
 					'role'             => 'gallery',
 					'is_primary'       => false,
 					'is_gallery'       => true,
@@ -617,8 +844,15 @@ class PRODAIIM_Admin {
 					if ( ! $child_var ) {
 						continue;
 					}
-					$var_img_id = (int) get_post_thumbnail_id( $child_id );
-					if ( $var_img_id <= 0 || ! wp_get_attachment_url( $var_img_id ) ) {
+					$var_img_id = (int) $child_var->get_image_id();
+					if ( ! $var_img_id ) {
+						$var_img_id = (int) get_post_thumbnail_id( $child_id );
+					}
+					if ( $var_img_id <= 0 ) {
+						continue;
+					}
+					$v_info = $this->get_attachment_info( $var_img_id );
+					if ( ! $v_info || empty( $v_info['url'] ) ) {
 						continue;
 					}
 
@@ -646,6 +880,14 @@ class PRODAIIM_Admin {
 					} else {
 						$images_map[ $var_img_id ] = array(
 							'id'               => $var_img_id,
+							'blog_id'          => $v_info['blog_id'],
+							'url'              => $v_info['url'],
+							'thumb_url'        => $v_info['thumb_url'],
+							'width'            => $v_info['width'],
+							'height'           => $v_info['height'],
+							'file_path'        => $v_info['file_path'],
+							'filesize'         => $v_info['filesize'],
+							'is_upscaled'      => $v_info['is_upscaled'],
 							'role'             => 'variation',
 							'is_primary'       => false,
 							'is_gallery'       => false,
@@ -773,9 +1015,8 @@ class PRODAIIM_Admin {
 		$low_res_count = 0;
 
 		foreach ( $images as $img ) {
-			$meta   = wp_get_attachment_metadata( $img['id'] );
-			$width  = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-			$height = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+			$width  = isset( $img['width'] ) ? (int) $img['width'] : 0;
+			$height = isset( $img['height'] ) ? (int) $img['height'] : 0;
 			$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
 			if ( ( $width > 0 && $width < $threshold ) || ( $height > 0 && $height < $threshold ) ) {
 				$low_res_count++;
@@ -805,7 +1046,7 @@ class PRODAIIM_Admin {
 					</div>
 					<div class="piu-empty-content">
 						<div class="piu-empty-title"><?php esc_html_e( 'No product images found', 'product-image-upscale' ); ?></div>
-						<div class="piu-empty-desc"><?php esc_html_e( 'Please assign a Product Image (Featured Image) or add Gallery Images to upscale them directly with AI.', 'product-image-upscale' ); ?></div>
+						<div class="piu-empty-desc"><?php esc_html_e( 'Please assign a Product Image (Featured Image) or add Gallery Images to upscale them directly with AI. If you just added new images, click \'Update\' above to save them to the product.', 'product-image-upscale' ); ?></div>
 					</div>
 				</div>
 			<?php else : ?>
@@ -891,20 +1132,18 @@ class PRODAIIM_Admin {
 				<div class="piu-image-grid">
 					<?php foreach ( $images as $img ) :
 						$img_id       = $img['id'];
-						$meta         = wp_get_attachment_metadata( $img_id );
-						$width        = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-						$height       = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+						$width        = isset( $img['width'] ) ? (int) $img['width'] : 0;
+						$height       = isset( $img['height'] ) ? (int) $img['height'] : 0;
 						$threshold    = get_option( 'prodaiim_low_res_threshold', 1000 );
 						$is_low_res   = ( ( $width > 0 && $width < $threshold ) || ( $height > 0 && $height < $threshold ) );
-						$is_upscaled  = (bool) get_post_meta( $img_id, '_prodaiim_is_upscaled', true );
-						$full_url     = wp_get_attachment_url( $img_id );
-						$thumb_src    = wp_get_attachment_image_url( $img_id, 'medium' );
+						$is_upscaled  = ! empty( $img['is_upscaled'] );
+						$full_url     = $img['url'];
+						$thumb_src    = ! empty( $img['thumb_url'] ) ? $img['thumb_url'] : $img['url'];
 						$is_primary   = ( 'primary' === $img['role'] );
 						$is_variation = ( 'variation' === $img['role'] );
 						$var_name     = ! empty( $img['variation_name'] ) ? $img['variation_name'] : '';
 						$var_ids_str  = ! empty( $img['variation_ids'] ) ? implode( ',', $img['variation_ids'] ) : '';
-						$file_path    = get_attached_file( $img_id );
-						$file_size    = $file_path && file_exists( $file_path ) ? size_format( filesize( $file_path ) ) : '';
+						$file_size    = ! empty( $img['filesize'] ) ? $img['filesize'] : '';
 						?>
 						<div class="piu-image-card <?php echo $is_primary ? 'piu-card-primary' : ( $is_variation ? 'piu-card-variation' : '' ); ?>" data-id="<?php echo esc_attr( $img_id ); ?>" data-role="<?php echo esc_attr( $img['role'] ); ?>" <?php if ( ! empty( $var_ids_str ) ) : ?>data-variation-ids="<?php echo esc_attr( $var_ids_str ); ?>"<?php endif; ?>>
 							
@@ -1099,22 +1338,30 @@ class PRODAIIM_Admin {
 		$replace        = isset( $_POST['replace'] ) && sanitize_text_field( wp_unslash( $_POST['replace'] ) ) === 'true';
 		$set_as_primary = isset( $_POST['set_as_primary'] ) && sanitize_text_field( wp_unslash( $_POST['set_as_primary'] ) ) === 'true';
 
-		$image_url = wp_get_attachment_url( $post_id );
-
-		if ( ! $image_url ) {
+		$img_info = $this->get_attachment_info( $post_id );
+		if ( ! $img_info || empty( $img_info['url'] ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid Image.', 'product-image-upscale' ) ) );
 			return;
 		}
 
-		$mime_type = get_post_mime_type( $post_id );
+		$image_url     = $img_info['url'];
+		$owner_blog_id = ! empty( $img_info['blog_id'] ) ? (int) $img_info['blog_id'] : ( is_multisite() ? get_current_blog_id() : 1 );
+
+		$mime_type = '';
+		if ( is_multisite() && $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( $owner_blog_id );
+			$mime_type = get_post_mime_type( $post_id );
+			restore_current_blog();
+		} else {
+			$mime_type = get_post_mime_type( $post_id );
+		}
+
 		if ( 'image/gif' === $mime_type ) {
 			wp_send_json_error( array( 'message' => __( 'GIF files are not supported for AI upscaling. Please use JPG, PNG, or WebP.', 'product-image-upscale' ) ) );
 			return;
 		}
 
-		// API requires HTTPS image URLs. WordPress stores whatever scheme was
-		// in use at upload time, which may be http:// on sites that later
-		// moved to HTTPS.
+		// API requires HTTPS image URLs.
 		$image_url = set_url_scheme( $image_url, 'https' );
 
 		if ( 0 !== strpos( $image_url, 'https://' ) ) {
@@ -1122,7 +1369,7 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		$file_path = get_attached_file( $post_id );
+		$file_path = ! empty( $img_info['file_path'] ) ? $img_info['file_path'] : '';
 		$max_size  = 50 * 1024 * 1024;
 
 		if ( $file_path && file_exists( $file_path ) && filesize( $file_path ) > $max_size ) {
@@ -1153,8 +1400,15 @@ class PRODAIIM_Admin {
 
 		if ( isset( $result['status'] ) && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
 			if ( $replace ) {
-				$this->replace_attachment_file( $post_id, $result['output'] );
-				update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
+				if ( is_multisite() && $owner_blog_id !== get_current_blog_id() ) {
+					switch_to_blog( $owner_blog_id );
+					$this->replace_attachment_file( $post_id, $result['output'] );
+					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
+					restore_current_blog();
+				} else {
+					$this->replace_attachment_file( $post_id, $result['output'] );
+					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
+				}
 				$target_id = $post_id;
 				$link_info = array(
 					'is_primary'         => ( (int) get_post_thumbnail_id( $product_id ) === (int) $post_id ),
@@ -1163,7 +1417,7 @@ class PRODAIIM_Admin {
 					'new_gallery_ids'    => (string) get_post_meta( $product_id, '_product_image_gallery', true ),
 				);
 			} else {
-				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale );
+				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale, $owner_blog_id );
 				if ( is_wp_error( $new_attach_id ) ) {
 					wp_send_json_error( array( 'message' => $new_attach_id->get_error_message() ) );
 					return;
@@ -1186,17 +1440,17 @@ class PRODAIIM_Admin {
 			);
 
 			// Include updated image details for live preview.
-			$meta = wp_get_attachment_metadata( $target_id );
-			if ( $meta ) {
-				$response_data['width']  = isset( $meta['width'] ) ? $meta['width'] : 0;
-				$response_data['height'] = isset( $meta['height'] ) ? $meta['height'] : 0;
+			$updated_target_info = $this->get_attachment_info( $target_id );
+			if ( $updated_target_info ) {
+				$response_data['width']     = $updated_target_info['width'];
+				$response_data['height']    = $updated_target_info['height'];
+				$response_data['filesize']  = $updated_target_info['filesize'];
+				$response_data['src']       = $updated_target_info['url'];
+				$response_data['thumb_src'] = $updated_target_info['thumb_url'];
+			} else {
+				$response_data['src']       = $result['output'];
+				$response_data['thumb_src'] = $result['output'];
 			}
-			$updated_file = get_attached_file( $target_id );
-			if ( $updated_file && file_exists( $updated_file ) ) {
-				$response_data['filesize'] = size_format( filesize( $updated_file ) );
-			}
-			$response_data['src']       = wp_get_attachment_url( $target_id );
-			$response_data['thumb_src'] = wp_get_attachment_image_url( $target_id, 'medium' );
 
 			wp_send_json_success( $response_data );
 			return;
@@ -1223,7 +1477,7 @@ class PRODAIIM_Admin {
 	 * @param int    $scale          Upscale factor.
 	 * @return int|WP_Error New attachment ID on success or WP_Error.
 	 */
-	private function duplicate_and_create_attachment( $source_post_id, $url, $product_id = 0, $scale = 2 ) {
+	private function duplicate_and_create_attachment( $source_post_id, $url, $product_id = 0, $scale = 2, $owner_blog_id = 0 ) {
 		if ( ! preg_match( '#^https://#i', $url ) ) {
 			return new WP_Error( 'invalid_url', __( 'Invalid image URL.', 'product-image-upscale' ) );
 		}
@@ -1243,9 +1497,29 @@ class PRODAIIM_Admin {
 			return $temp_file;
 		}
 
-		$orig_path     = get_attached_file( $source_post_id );
-		$orig_filename = $orig_path ? pathinfo( $orig_path, PATHINFO_FILENAME ) : 'product-image';
-		$orig_ext      = $orig_path ? pathinfo( $orig_path, PATHINFO_EXTENSION ) : 'jpg';
+		if ( is_multisite() && $owner_blog_id && $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( $owner_blog_id );
+			$orig_path  = get_attached_file( $source_post_id );
+			$orig_title = get_the_title( $source_post_id );
+			restore_current_blog();
+		} else {
+			$orig_path  = get_attached_file( $source_post_id );
+			$orig_title = get_the_title( $source_post_id );
+		}
+
+		$orig_filename = $orig_path ? pathinfo( $orig_path, PATHINFO_FILENAME ) : '';
+		$orig_ext      = $orig_path ? pathinfo( $orig_path, PATHINFO_EXTENSION ) : '';
+		if ( empty( $orig_filename ) ) {
+			$url_path = parse_url( $url, PHP_URL_PATH );
+			if ( $url_path ) {
+				$path_parts    = pathinfo( $url_path );
+				$orig_filename = ! empty( $path_parts['filename'] ) ? $path_parts['filename'] : 'product-image';
+				$orig_ext      = ! empty( $path_parts['extension'] ) ? $path_parts['extension'] : 'jpg';
+			} else {
+				$orig_filename = 'product-image';
+				$orig_ext      = 'jpg';
+			}
+		}
 
 		// Clean up any double extensions
 		$new_filename = sanitize_file_name( $orig_filename . '-upscaled-' . $scale . 'x.' . $orig_ext );
@@ -1256,7 +1530,9 @@ class PRODAIIM_Admin {
 		);
 
 		$parent_id  = $product_id ? $product_id : 0;
-		$orig_title = get_the_title( $source_post_id );
+		if ( ! isset( $orig_title ) || empty( $orig_title ) ) {
+			$orig_title = get_the_title( $source_post_id );
+		}
 		$post_title = $orig_title ? sprintf( __( '%s (Upscaled %dx)', 'product-image-upscale' ), $orig_title, $scale ) : '';
 
 		$new_attach_id = media_handle_sideload(
@@ -1358,9 +1634,19 @@ class PRODAIIM_Admin {
 		}
 
 		if ( $result['success'] && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
+			$img_info      = $this->get_attachment_info( $post_id );
+			$owner_blog_id = ! empty( $img_info['blog_id'] ) ? (int) $img_info['blog_id'] : ( is_multisite() ? get_current_blog_id() : 1 );
+
 			if ( $replace ) {
-				$this->replace_attachment_file( $post_id, $result['output'] );
-				update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
+				if ( is_multisite() && $owner_blog_id !== get_current_blog_id() ) {
+					switch_to_blog( $owner_blog_id );
+					$this->replace_attachment_file( $post_id, $result['output'] );
+					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
+					restore_current_blog();
+				} else {
+					$this->replace_attachment_file( $post_id, $result['output'] );
+					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
+				}
 				$target_id = $post_id;
 				$link_info = array(
 					'is_primary'         => ( (int) get_post_thumbnail_id( $product_id ) === (int) $post_id ),
@@ -1369,7 +1655,7 @@ class PRODAIIM_Admin {
 					'new_gallery_ids'    => (string) get_post_meta( $product_id, '_product_image_gallery', true ),
 				);
 			} else {
-				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale );
+				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale, $owner_blog_id );
 				if ( is_wp_error( $new_attach_id ) ) {
 					wp_send_json_error( array( 'message' => $new_attach_id->get_error_message() ) );
 					return;
@@ -1390,17 +1676,17 @@ class PRODAIIM_Admin {
 				'original_post_id'   => $post_id,
 			);
 
-			$meta = wp_get_attachment_metadata( $target_id );
-			if ( $meta ) {
-				$response_data['width']  = isset( $meta['width'] ) ? $meta['width'] : 0;
-				$response_data['height'] = isset( $meta['height'] ) ? $meta['height'] : 0;
+			$updated_target_info = $this->get_attachment_info( $target_id );
+			if ( $updated_target_info ) {
+				$response_data['width']     = $updated_target_info['width'];
+				$response_data['height']    = $updated_target_info['height'];
+				$response_data['filesize']  = $updated_target_info['filesize'];
+				$response_data['src']       = $updated_target_info['url'];
+				$response_data['thumb_src'] = $updated_target_info['thumb_url'];
+			} else {
+				$response_data['src']       = $result['output'];
+				$response_data['thumb_src'] = $result['output'];
 			}
-			$updated_file = get_attached_file( $target_id );
-			if ( $updated_file && file_exists( $updated_file ) ) {
-				$response_data['filesize'] = size_format( filesize( $updated_file ) );
-			}
-			$response_data['src']       = wp_get_attachment_url( $target_id );
-			$response_data['thumb_src'] = wp_get_attachment_image_url( $target_id, 'medium' );
 
 			wp_send_json_success( $response_data );
 			return;
@@ -1682,17 +1968,18 @@ class PRODAIIM_Admin {
 		$new_gallery_ids = array();
 
 		foreach ( $images as $img ) {
-			$attach_id = $img['id'];
+			$attach_id     = $img['id'];
+			$owner_blog_id = ! empty( $img['blog_id'] ) ? (int) $img['blog_id'] : 0;
 
 			// Skip if already upscaled (if requested)
-			if ( $skip_upscaled && get_post_meta( $attach_id, '_prodaiim_is_upscaled', true ) ) {
+			if ( $skip_upscaled && ! empty( $img['is_upscaled'] ) ) {
 				if ( 'gallery' === $img['role'] ) {
 					$new_gallery_ids[] = $attach_id;
 				}
 				continue;
 			}
 
-			$image_url = wp_get_attachment_url( $attach_id );
+			$image_url = $img['url'];
 			if ( ! $image_url ) {
 				if ( 'gallery' === $img['role'] ) {
 					$new_gallery_ids[] = $attach_id;
@@ -1702,11 +1989,10 @@ class PRODAIIM_Admin {
 			
 			// Skip high-res images if requested
 			if ( $only_low_res ) {
-				$meta = wp_get_attachment_metadata( $attach_id );
-				$width  = isset( $meta['width'] ) ? intval( $meta['width'] ) : 0;
-				$height = isset( $meta['height'] ) ? intval( $meta['height'] ) : 0;
+				$width     = isset( $img['width'] ) ? intval( $img['width'] ) : 0;
+				$height    = isset( $img['height'] ) ? intval( $img['height'] ) : 0;
 				$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
-				if ( $width >= $threshold || $height >= $threshold ) {
+				if ( ( $width >= $threshold || $height >= $threshold ) && ( $width > 0 || $height > 0 ) ) {
 					if ( 'gallery' === $img['role'] ) {
 						$new_gallery_ids[] = $attach_id;
 					}
@@ -1715,18 +2001,25 @@ class PRODAIIM_Admin {
 			}
 
 			$image_url = set_url_scheme( $image_url, 'https' );
-			$file_path = get_attached_file( $attach_id );
+			$file_path = ! empty( $img['file_path'] ) ? $img['file_path'] : '';
 
 			$result = $this->api->upscale_image( $image_url, $texture, $scale, $file_path );
 
 			if ( ! is_wp_error( $result ) && isset( $result['status'] ) && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
 				if ( ! $safe_mode ) {
 					// Destructive replace
-					$this->replace_attachment_file( $attach_id, $result['output'] );
-					update_post_meta( $attach_id, '_prodaiim_is_upscaled', true );
+					if ( is_multisite() && $owner_blog_id && $owner_blog_id !== get_current_blog_id() ) {
+						switch_to_blog( $owner_blog_id );
+						$this->replace_attachment_file( $attach_id, $result['output'] );
+						update_post_meta( $attach_id, '_prodaiim_is_upscaled', true );
+						restore_current_blog();
+					} else {
+						$this->replace_attachment_file( $attach_id, $result['output'] );
+						update_post_meta( $attach_id, '_prodaiim_is_upscaled', true );
+					}
 				} else {
 					// Safe duplication
-					$new_attach_id = $this->duplicate_and_create_attachment( $attach_id, $result['output'], $product_id, $scale );
+					$new_attach_id = $this->duplicate_and_create_attachment( $attach_id, $result['output'], $product_id, $scale, $owner_blog_id );
 					if ( ! is_wp_error( $new_attach_id ) ) {
 						$this->link_upscaled_attachment_to_product( $product_id, $attach_id, $new_attach_id, ( 'primary' === $img['role'] && $set_primary ) );
 					}
@@ -2001,27 +2294,25 @@ class PRODAIIM_Admin {
 
 		// 7. Check if product actually has eligible images
 		$images = $this->get_product_all_images( $post_id, $scope );
-		$images_to_check = wp_list_pluck( $images, 'id' );
 
-		if ( empty( $images_to_check ) ) {
+		if ( empty( $images ) ) {
 			return;
 		}
 
 		// Verify eligibility: find at least one image that needs upscaling
 		$eligible_count = 0;
-		foreach ( $images_to_check as $aid ) {
+		foreach ( $images as $img ) {
 			// Skip if already upscaled
-			if ( get_post_meta( $aid, '_prodaiim_is_upscaled', true ) ) {
+			if ( ! empty( $img['is_upscaled'] ) ) {
 				continue;
 			}
 
 			// If only_low_res, verify dimensions
 			if ( $only_low_res ) {
-				$meta = wp_get_attachment_metadata( $aid );
-				$w    = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-				$h    = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+				$w         = isset( $img['width'] ) ? (int) $img['width'] : 0;
+				$h         = isset( $img['height'] ) ? (int) $img['height'] : 0;
 				$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
-				if ( $w >= $threshold && $h >= $threshold ) {
+				if ( ( $w >= $threshold || $h >= $threshold ) && ( $w > 0 || $h > 0 ) ) {
 					continue;
 				}
 			}
@@ -2134,19 +2425,15 @@ class PRODAIIM_Admin {
 				$aid = $img_info['id'];
 				$total_images_scanned++;
 
-				$is_upscaled = (bool) get_post_meta( $aid, '_prodaiim_is_upscaled', true );
+				$is_upscaled = ! empty( $img_info['is_upscaled'] );
 				if ( $is_upscaled ) {
 					$already_upscaled++;
 					continue;
 				}
 
-				$meta   = wp_get_attachment_metadata( $aid );
-				$w      = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-				$h      = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-				$url    = wp_get_attachment_thumb_url( $aid );
-				if ( ! $url ) {
-					$url = wp_get_attachment_url( $aid );
-				}
+				$w   = isset( $img_info['width'] ) ? (int) $img_info['width'] : 0;
+				$h   = isset( $img_info['height'] ) ? (int) $img_info['height'] : 0;
+				$url = ! empty( $img_info['thumb_url'] ) ? $img_info['thumb_url'] : $img_info['url'];
 
 				$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
 				if ( ( $w > 0 && $w < $threshold ) || ( $h > 0 && $h < $threshold ) ) {
