@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,6 +116,12 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 9. Bulk Upscale Modal demonstrating real-time UI success badges and automatic catalog scanning.
 
 == Changelog ==
+
+= 1.1.2 =
+* Fix: Enhanced content moderation resilience and timeout handling for high-latency stores.
+* Fix: Added server-side image byte streaming fallback for multisite cross-subsite images to prevent external crawler blocking.
+* Enhancement: Added client-side concurrency queue (max 2 concurrent) in product editor to prevent rate bursts.
+* Enhancement: Improved user-facing messages for transient network verification timeouts.
 
 = 1.1.1 =
 * Feature: Full WordPress Multisite & Network Media Library compatibility — resolved issue where products on subsites (e.g. subdirectories/subdomains) referencing media from a central media site or another network site displayed "No product images found" in the AI Product Image Upscaler meta box, Catalog Audit, and Bulk Upscale modal.

@@ -56,6 +56,22 @@ class PRODAIIM_API {
                 $body['imageBase64']  = base64_encode( $contents );
                 $body['mimeType']     = ! empty( $filetype['type'] ) ? $filetype['type'] : 'image/jpeg';
             }
+        } elseif ( empty( $body['imageBase64'] ) && ! empty( $image_url ) ) {
+            // Multisite cross-subsite or remote storage fallback:
+            // Fetch bytes server-side so API receives bytes directly and never has to crawl the store.
+            $remote_img = wp_remote_get( $image_url, array(
+                'timeout'    => 15,
+                'sslverify'  => false,
+                'user-agent' => 'ProductImageUpscale/' . PRODAIIM_VERSION,
+            ) );
+            if ( ! is_wp_error( $remote_img ) && 200 === wp_remote_retrieve_response_code( $remote_img ) ) {
+                $remote_body = wp_remote_retrieve_body( $remote_img );
+                if ( ! empty( $remote_body ) && strlen( $remote_body ) <= $max_direct_upload ) {
+                    $content_type        = wp_remote_retrieve_header( $remote_img, 'content-type' );
+                    $body['imageBase64'] = base64_encode( $remote_body );
+                    $body['mimeType']    = ! empty( $content_type ) ? sanitize_mime_type( $content_type ) : 'image/jpeg';
+                }
+            }
         }
 
         // Make the request

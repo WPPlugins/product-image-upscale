@@ -10,8 +10,52 @@ jQuery(document).ready(function ($) {
   }
 
   // =========================================================================
-  // 1. Single Image Upscale (Works for Media Library and Product Meta Box)
+  // 1. Single Image Upscale with Concurrency Queue (Max 2 at a time)
   // =========================================================================
+
+  var piuSingleQueue = [];
+  var piuActiveSingleUpscales = 0;
+  var PIU_MAX_CONCURRENT = 2;
+
+  function enqueueSingleUpscale($wrapper, callback) {
+    var $btn = $wrapper.find('.piu-upscale-btn');
+    if ($btn.hasClass('disabled')) {
+      return;
+    }
+
+    if (piuActiveSingleUpscales >= PIU_MAX_CONCURRENT) {
+      $btn.addClass('disabled').find('span').text(i18n.queued || 'Queued...');
+      var $feedback = $wrapper.find('.piu-feedback');
+      $feedback.html(
+        '<div class="piu-status-pill piu-status-queued" style="background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;padding:3px 8px;border-radius:12px;font-size:11px;display:inline-flex;align-items:center;gap:4px;">' +
+        '<span>' + escapeHtml(i18n.waiting_queue || 'Queued (waiting)...') + '</span></div>'
+      );
+    }
+
+    piuSingleQueue.push({
+      wrapper: $wrapper,
+      callback: callback
+    });
+
+    processSingleQueue();
+  }
+
+  function processSingleQueue() {
+    if (piuActiveSingleUpscales >= PIU_MAX_CONCURRENT || piuSingleQueue.length === 0) {
+      return;
+    }
+
+    var next = piuSingleQueue.shift();
+    piuActiveSingleUpscales++;
+
+    runSingleUpscale(next.wrapper, function (success, resData) {
+      piuActiveSingleUpscales--;
+      if (typeof next.callback === 'function') {
+        next.callback(success, resData);
+      }
+      processSingleQueue();
+    });
+  }
 
   $(document).on('click', '.piu-upscale-btn', function (e) {
     e.preventDefault();
@@ -22,7 +66,7 @@ jQuery(document).ready(function ($) {
     }
 
     var $wrapper = $btn.closest('.piu-action-wrapper');
-    runSingleUpscale($wrapper, null);
+    enqueueSingleUpscale($wrapper, null);
   });
   
   // =========================================================================
@@ -200,7 +244,11 @@ jQuery(document).ready(function ($) {
           if (response.data && response.data.code === 'no_credits') {
             showCreditLimitModal(response.data.message);
           }
-          $feedback.html('<span class="piu-text-danger">' + escapeHtml(response.data && response.data.message ? response.data.message : 'Error') + '</span>');
+          var rawMsg = response.data && response.data.message ? response.data.message : 'Error';
+          if (rawMsg.toLowerCase().indexOf('content moderation') !== -1 || rawMsg.indexOf('MODERATION') !== -1) {
+            rawMsg = i18n.verification_timeout || 'Verification timed out. Please click Try Again in a moment.';
+          }
+          $feedback.html('<span class="piu-text-danger">' + escapeHtml(rawMsg) + '</span>');
           $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
           if (typeof callback === 'function') callback(false, response.data);
         }
@@ -251,7 +299,11 @@ jQuery(document).ready(function ($) {
               if (typeof callback === 'function') callback(false);
             }
           } else {
-            $feedback.html('<span class="piu-text-danger">' + escapeHtml(response.data && response.data.message ? response.data.message : 'Error') + '</span>');
+            var rawMsg = response.data && response.data.message ? response.data.message : 'Error';
+          if (rawMsg.toLowerCase().indexOf('content moderation') !== -1 || rawMsg.indexOf('MODERATION') !== -1) {
+            rawMsg = i18n.verification_timeout || 'Verification timed out. Please click Try Again in a moment.';
+          }
+          $feedback.html('<span class="piu-text-danger">' + escapeHtml(rawMsg) + '</span>');
             $btn.removeClass('disabled').find('span').text(i18n.try_again || 'Try Again');
             if (typeof callback === 'function') callback(false, response.data);
           }
