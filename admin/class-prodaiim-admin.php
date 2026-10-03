@@ -552,16 +552,17 @@ class PRODAIIM_Admin {
 	 * @param int $attachment_id Attachment ID.
 	 * @return int Blog ID or 0 if not found / single site.
 	 */
-	public function locate_attachment_blog_id( $attachment_id ) {
+	public function locate_attachment_blog_id( $attachment_id, $hint_url = '' ) {
 		if ( ! is_multisite() ) {
 			return 0;
 		}
 
 		$current_blog_id = get_current_blog_id();
 
-		// Check if it exists on current site
+		// Check if it exists on current site AND has valid metadata or attached file
 		$current_post = get_post( $attachment_id );
-		if ( $current_post && 'attachment' === $current_post->post_type ) {
+		$current_meta = wp_get_attachment_metadata( $attachment_id );
+		if ( $current_post && 'attachment' === $current_post->post_type && ! empty( $current_meta ) ) {
 			return $current_blog_id;
 		}
 
@@ -570,49 +571,81 @@ class PRODAIIM_Admin {
 			return $blog_id_cache[ $attachment_id ];
 		}
 
-		// 1. Check Network Media Library / Multisite Global Media site ID
+		// 1. Check hint URL: In WordPress Multisite, subsite uploads contain /uploads/sites/{id}/ or /blogs.dir/{id}/
+		if ( ! empty( $hint_url ) ) {
+			if ( preg_match( '#/uploads/sites/(\d+)/#i', $hint_url, $url_matches ) || preg_match( '#/blogs\.dir/(\d+)/#i', $hint_url, $url_matches ) ) {
+				$candidate_bid = (int) $url_matches[1];
+				if ( $candidate_bid > 0 ) {
+					switch_to_blog( $candidate_bid );
+					$p = get_post( $attachment_id );
+					$m = wp_get_attachment_metadata( $attachment_id );
+					restore_current_blog();
+					if ( ( $p && 'attachment' === $p->post_type ) || ! empty( $m ) ) {
+						$blog_id_cache[ $attachment_id ] = $candidate_bid;
+						return $candidate_bid;
+					}
+				}
+			}
+		}
+
+		// 2. Check Network Media Library / Multisite Global Media site ID
 		$media_site_id = (int) apply_filters( 'network-media-library/site_id', 0 );
 		if ( ! $media_site_id ) {
 			$media_site_id = (int) apply_filters( 'global_media.site_id', 0 );
 		}
+		if ( ! $media_site_id && defined( 'NETWORK_MEDIA_LIBRARY_SITE_ID' ) ) {
+			$media_site_id = (int) NETWORK_MEDIA_LIBRARY_SITE_ID;
+		}
 		if ( $media_site_id && $media_site_id !== $current_blog_id ) {
 			switch_to_blog( $media_site_id );
 			$p = get_post( $attachment_id );
+			$m = wp_get_attachment_metadata( $attachment_id );
 			restore_current_blog();
-			if ( $p && 'attachment' === $p->post_type ) {
+			if ( ( $p && 'attachment' === $p->post_type ) || ! empty( $m ) ) {
 				$blog_id_cache[ $attachment_id ] = $media_site_id;
 				return $media_site_id;
 			}
 		}
 
-		// 2. Check Main Network Site (usually Blog ID 1)
+		// 3. Check Main Network Site (usually Blog ID 1)
 		$main_site_id = (int) get_main_site_id();
+		if ( ! $main_site_id ) {
+			$main_site_id = 1;
+		}
 		if ( $main_site_id !== $current_blog_id && $main_site_id !== $media_site_id ) {
 			switch_to_blog( $main_site_id );
 			$p = get_post( $attachment_id );
+			$m = wp_get_attachment_metadata( $attachment_id );
 			restore_current_blog();
-			if ( $p && 'attachment' === $p->post_type ) {
+			if ( ( $p && 'attachment' === $p->post_type ) || ! empty( $m ) ) {
 				$blog_id_cache[ $attachment_id ] = $main_site_id;
 				return $main_site_id;
 			}
 		}
 
-		// 3. Check other sites in the network
+		// 4. Check other sites in the network
 		if ( function_exists( 'get_sites' ) ) {
-			$sites = get_sites( array( 'number' => 20 ) );
-			foreach ( $sites as $site ) {
-				$bid = (int) $site->blog_id;
+			$sites = get_sites( array( 'number' => 100, 'fields' => 'ids' ) );
+			foreach ( $sites as $bid ) {
+				$bid = (int) $bid;
 				if ( $bid === $current_blog_id || $bid === $media_site_id || $bid === $main_site_id ) {
 					continue;
 				}
 				switch_to_blog( $bid );
 				$p = get_post( $attachment_id );
+				$m = wp_get_attachment_metadata( $attachment_id );
 				restore_current_blog();
-				if ( $p && 'attachment' === $p->post_type ) {
+				if ( ( $p && 'attachment' === $p->post_type ) || ! empty( $m ) ) {
 					$blog_id_cache[ $attachment_id ] = $bid;
 					return $bid;
 				}
 			}
+		}
+
+		// 5. Fallback: if post exists on current site even without meta, return current site
+		if ( $current_post && 'attachment' === $current_post->post_type ) {
+			$blog_id_cache[ $attachment_id ] = $current_blog_id;
+			return $current_blog_id;
 		}
 
 		$blog_id_cache[ $attachment_id ] = 0;
@@ -625,7 +658,7 @@ class PRODAIIM_Admin {
 	 * @param int $attachment_id Attachment ID.
 	 * @return array|false Attachment info or false if not found.
 	 */
-	public function get_attachment_info( $attachment_id ) {
+	public function get_attachment_info( $attachment_id, $force_refresh = false ) {
 		$attachment_id = (int) $attachment_id;
 		if ( $attachment_id <= 0 ) {
 			return false;
@@ -635,111 +668,250 @@ class PRODAIIM_Admin {
 		$current_blog_id   = is_multisite() ? get_current_blog_id() : 1;
 		$cache_key         = $current_blog_id . '_' . $attachment_id;
 
-		if ( isset( $info_cache[ $cache_key ] ) ) {
+		if ( ! $force_refresh && isset( $info_cache[ $cache_key ] ) ) {
 			return $info_cache[ $cache_key ];
 		}
 
 		$info          = false;
 		$owner_blog_id = $current_blog_id;
+		$url           = '';
+		$thumb         = '';
+		$width         = 0;
+		$height        = 0;
+		$file_path     = '';
+		$filesize      = '';
+		$is_upscaled   = false;
 
-		// 1. Try resolving locally first
-		$url = wp_get_attachment_url( $attachment_id );
-		if ( ! $url ) {
-			// Try wp_get_attachment_image_url (works when Network Media Library or similar filters wp_get_attachment_image_src)
+		// 1. Primary retrieval: wp_get_attachment_image_src for 'full'
+		// In WordPress core and cross-site media plugins (such as Network Media Library),
+		// wp_get_attachment_image_src runs through 'image_downsize' and returns array( $url, $width, $height, $is_intermediate )
+		$src_full = wp_get_attachment_image_src( $attachment_id, 'full' );
+		if ( is_array( $src_full ) && ! empty( $src_full[0] ) ) {
+			$url    = $src_full[0];
+			$width  = ! empty( $src_full[1] ) ? (int) $src_full[1] : 0;
+			$height = ! empty( $src_full[2] ) ? (int) $src_full[2] : 0;
+		}
+
+		if ( empty( $url ) ) {
+			$url = wp_get_attachment_url( $attachment_id );
+		}
+		if ( empty( $url ) ) {
 			$url = wp_get_attachment_image_url( $attachment_id, 'full' );
 		}
 
-		if ( $url ) {
-			$meta      = wp_get_attachment_metadata( $attachment_id );
-			$file_path = get_attached_file( $attachment_id );
-			$thumb     = wp_get_attachment_image_url( $attachment_id, 'medium' );
+		// Thumbnail URL
+		$src_medium = wp_get_attachment_image_src( $attachment_id, 'medium' );
+		if ( is_array( $src_medium ) && ! empty( $src_medium[0] ) ) {
+			$thumb = $src_medium[0];
+		} else {
+			$thumb = wp_get_attachment_image_url( $attachment_id, 'medium' );
 			if ( ! $thumb ) {
 				$thumb = wp_get_attachment_thumb_url( $attachment_id );
 			}
-			if ( ! $thumb ) {
-				$thumb = $url;
-			}
+		}
+		if ( empty( $thumb ) ) {
+			$thumb = $url;
+		}
 
-			// If in Multisite and meta or physical file is missing locally, locate the owner blog
-			if ( is_multisite() && ( empty( $meta ) || ! $file_path || ! file_exists( $file_path ) ) ) {
-				$found_blog_id = $this->locate_attachment_blog_id( $attachment_id );
-				if ( $found_blog_id && $found_blog_id !== $current_blog_id ) {
-					$owner_blog_id = $found_blog_id;
-					switch_to_blog( $owner_blog_id );
-					$meta_switched      = wp_get_attachment_metadata( $attachment_id );
-					$file_path_switched = get_attached_file( $attachment_id );
-					if ( ! empty( $meta_switched ) ) {
-						$meta = $meta_switched;
+		// Local metadata and file path
+		$meta      = wp_get_attachment_metadata( $attachment_id );
+		$file_path = get_attached_file( $attachment_id );
+		if ( ( $width <= 0 || $height <= 0 ) && ! empty( $meta ) ) {
+			if ( ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+				$width  = (int) $meta['width'];
+				$height = (int) $meta['height'];
+			}
+		}
+		if ( $file_path && file_exists( $file_path ) ) {
+			$filesize = size_format( (int) @filesize( $file_path ) );
+		}
+		$is_upscaled = (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true );
+
+		// 2. Multisite Cross-site owner blog resolution:
+		// If in Multisite and either dimensions are missing, or file/meta is missing locally
+		if ( is_multisite() && ( $width <= 0 || $height <= 0 || empty( $meta ) || ! $file_path || ! file_exists( $file_path ) ) ) {
+			$found_blog_id = $this->locate_attachment_blog_id( $attachment_id, $url );
+			if ( $found_blog_id && $found_blog_id !== $current_blog_id ) {
+				$owner_blog_id = $found_blog_id;
+				switch_to_blog( $owner_blog_id );
+				$meta_switched      = wp_get_attachment_metadata( $attachment_id );
+				$file_path_switched = get_attached_file( $attachment_id );
+				$is_up_switched     = (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true );
+				$src_switched       = wp_get_attachment_image_src( $attachment_id, 'full' );
+
+				if ( is_array( $src_switched ) && ! empty( $src_switched[0] ) ) {
+					if ( empty( $url ) ) {
+						$url = $src_switched[0];
 					}
-					if ( $file_path_switched && file_exists( $file_path_switched ) ) {
-						$file_path = $file_path_switched;
+					if ( $width <= 0 && ! empty( $src_switched[1] ) ) {
+						$width = (int) $src_switched[1];
 					}
-					$is_upscaled = (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true );
-					restore_current_blog();
+					if ( $height <= 0 && ! empty( $src_switched[2] ) ) {
+						$height = (int) $src_switched[2];
+					}
+				}
+
+				if ( ! empty( $meta_switched ) ) {
+					$meta = $meta_switched;
+					if ( $width <= 0 && ! empty( $meta_switched['width'] ) ) {
+						$width = (int) $meta_switched['width'];
+					}
+					if ( $height <= 0 && ! empty( $meta_switched['height'] ) ) {
+						$height = (int) $meta_switched['height'];
+					}
+				}
+
+				if ( $file_path_switched && file_exists( $file_path_switched ) ) {
+					$file_path = $file_path_switched;
+					if ( empty( $filesize ) ) {
+						$filesize = size_format( (int) @filesize( $file_path ) );
+					}
+				}
+
+				if ( $is_up_switched ) {
+					$is_upscaled = true;
+				}
+
+				restore_current_blog();
+			}
+		}
+
+		// 3. Fallback: If URL still not found, check post GUID across network
+		if ( empty( $url ) && is_multisite() && ! empty( $owner_blog_id ) ) {
+			switch_to_blog( $owner_blog_id );
+			$post_obj = get_post( $attachment_id );
+			if ( $post_obj && ! empty( $post_obj->guid ) ) {
+				$url = $post_obj->guid;
+			}
+			restore_current_blog();
+		}
+
+		// 4. Disk Path Resolution via WP_CONTENT_DIR:
+		// In WordPress Multisite, all subsites share the same filesystem under WP_CONTENT_DIR.
+		// If $file_path is missing or doesn't exist on disk, resolve it directly from the URL.
+		if ( ( ! $file_path || ! file_exists( $file_path ) ) && ! empty( $url ) ) {
+			$url_path = parse_url( $url, PHP_URL_PATH );
+			if ( $url_path ) {
+				$pos = strpos( $url_path, '/wp-content/' );
+				if ( false !== $pos ) {
+					$relative_sub = substr( $url_path, $pos + strlen( '/wp-content/' ) );
+					$disk_cand    = WP_CONTENT_DIR . '/' . ltrim( $relative_sub, '/' );
+					if ( file_exists( $disk_cand ) ) {
+						$file_path = $disk_cand;
+					}
 				}
 			}
+		}
 
-			$filesize = ( $file_path && file_exists( $file_path ) ) ? size_format( filesize( $file_path ) ) : '';
+		// 5. Physical image inspection for dimensions & filesize
+		if ( $file_path && file_exists( $file_path ) ) {
+			if ( $width <= 0 || $height <= 0 ) {
+				$img_size = function_exists( 'wp_getimagesize' ) ? wp_getimagesize( $file_path ) : @getimagesize( $file_path );
+				if ( is_array( $img_size ) && ! empty( $img_size[0] ) && ! empty( $img_size[1] ) ) {
+					$width  = (int) $img_size[0];
+					$height = (int) $img_size[1];
+				}
+			}
+			if ( empty( $filesize ) ) {
+				$f_bytes = (int) @filesize( $file_path );
+				if ( $f_bytes > 0 ) {
+					$filesize = size_format( $f_bytes );
+				}
+			}
+		}
 
+		// 6. Filesize fallback from metadata
+		if ( empty( $filesize ) && ! empty( $meta['filesize'] ) ) {
+			$filesize = size_format( (int) $meta['filesize'] );
+		}
+
+		// 7. Fast Remote Header fallback (if hosted on S3/CDN/remote without local disk file)
+		if ( ( $width <= 0 || $height <= 0 || empty( $filesize ) ) && ! empty( $url ) && 0 === strpos( $url, 'http' ) ) {
+			static $remote_fetch_count = 0;
+			$dim_transient_key = 'piu_dim_' . md5( $attachment_id . '_' . $url );
+			$cached_remote_dim = $force_refresh ? false : get_transient( $dim_transient_key );
+			if ( is_array( $cached_remote_dim ) ) {
+				if ( $width <= 0 && ! empty( $cached_remote_dim['width'] ) ) {
+					$width = (int) $cached_remote_dim['width'];
+				}
+				if ( $height <= 0 && ! empty( $cached_remote_dim['height'] ) ) {
+					$height = (int) $cached_remote_dim['height'];
+				}
+				if ( empty( $filesize ) && ! empty( $cached_remote_dim['filesize'] ) ) {
+					$filesize = $cached_remote_dim['filesize'];
+				}
+			} elseif ( $remote_fetch_count < 3 ) {
+				$remote_fetch_count++;
+				// Fast range fetch (first 32KB is plenty for JPEG, PNG, WEBP, GIF headers)
+				$remote_res = wp_safe_remote_get( $url, array(
+					'timeout'     => 2,
+					'redirection' => 2,
+					'headers'     => array(
+						'Range'      => 'bytes=0-32767',
+						'User-Agent' => 'WordPress/ProductImageUpscale',
+					),
+				) );
+
+				$res_code = is_wp_error( $remote_res ) ? 0 : (int) wp_remote_retrieve_response_code( $remote_res );
+
+				if ( ! is_wp_error( $remote_res ) && ( 200 === $res_code || 206 === $res_code ) ) {
+					$chunk = wp_remote_retrieve_body( $remote_res );
+					if ( ! empty( $chunk ) && function_exists( 'getimagesizefromstring' ) ) {
+						$chunk_size = @getimagesizefromstring( $chunk );
+						if ( is_array( $chunk_size ) && ! empty( $chunk_size[0] ) && ! empty( $chunk_size[1] ) ) {
+							if ( $width <= 0 ) {
+								$width = (int) $chunk_size[0];
+							}
+							if ( $height <= 0 ) {
+								$height = (int) $chunk_size[1];
+							}
+						}
+					}
+					if ( empty( $filesize ) ) {
+						$content_range = wp_remote_retrieve_header( $remote_res, 'content-range' );
+						if ( $content_range && preg_match( '#/(\d+)$#', $content_range, $cr_match ) ) {
+							$filesize = size_format( (int) $cr_match[1] );
+						} else {
+							$content_len = wp_remote_retrieve_header( $remote_res, 'content-length' );
+							if ( $content_len && (int) $content_len > 32767 ) {
+								$filesize = size_format( (int) $content_len );
+							}
+						}
+					}
+					set_transient( $dim_transient_key, array(
+						'width'    => $width,
+						'height'   => $height,
+						'filesize' => $filesize,
+					), WEEK_IN_SECONDS );
+				} else {
+					// Cache failure/non-200 for 1 hour to prevent blocking future page loads
+					set_transient( $dim_transient_key, array(
+						'width'    => 0,
+						'height'   => 0,
+						'filesize' => '',
+					), HOUR_IN_SECONDS );
+				}
+			}
+		}
+
+		if ( ! empty( $url ) ) {
 			$info = array(
 				'id'          => $attachment_id,
 				'blog_id'     => $owner_blog_id,
 				'url'         => $url,
 				'thumb_url'   => $thumb,
-				'width'       => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
-				'height'      => isset( $meta['height'] ) ? (int) $meta['height'] : 0,
+				'width'       => $width,
+				'height'      => $height,
 				'file_path'   => $file_path ? $file_path : '',
 				'filesize'    => $filesize,
-				'is_upscaled' => isset( $is_upscaled ) ? $is_upscaled : (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true ),
+				'is_upscaled' => $is_upscaled,
 			);
-		} elseif ( is_multisite() ) {
-			// 2. Cross-site lookup across Multisite network
-			$found_blog_id = $this->locate_attachment_blog_id( $attachment_id );
-			if ( $found_blog_id ) {
-				$owner_blog_id = $found_blog_id;
-				switch_to_blog( $found_blog_id );
-				$switched_url = wp_get_attachment_url( $attachment_id );
-				if ( ! $switched_url ) {
-					$switched_url = wp_get_attachment_image_url( $attachment_id, 'full' );
-				}
-				if ( ! $switched_url ) {
-					$post_obj = get_post( $attachment_id );
-					if ( $post_obj && ! empty( $post_obj->guid ) ) {
-						$switched_url = $post_obj->guid;
-					}
-				}
-				$meta        = wp_get_attachment_metadata( $attachment_id );
-				$file_path   = get_attached_file( $attachment_id );
-				$thumb       = wp_get_attachment_image_url( $attachment_id, 'medium' );
-				if ( ! $thumb ) {
-					$thumb = wp_get_attachment_thumb_url( $attachment_id );
-				}
-				if ( ! $thumb ) {
-					$thumb = $switched_url;
-				}
-				$is_upscaled = (bool) get_post_meta( $attachment_id, '_prodaiim_is_upscaled', true );
-				$filesize    = ( $file_path && file_exists( $file_path ) ) ? size_format( filesize( $file_path ) ) : '';
-				restore_current_blog();
-
-				if ( $switched_url ) {
-					$info = array(
-						'id'          => $attachment_id,
-						'blog_id'     => $owner_blog_id,
-						'url'         => $switched_url,
-						'thumb_url'   => $thumb,
-						'width'       => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
-						'height'      => isset( $meta['height'] ) ? (int) $meta['height'] : 0,
-						'file_path'   => $file_path ? $file_path : '',
-						'filesize'    => $filesize,
-						'is_upscaled' => $is_upscaled,
-					);
-				}
-			}
 		}
 
 		$info_cache[ $cache_key ] = $info;
 		return $info;
 	}
+
 
 	/**
 	 * Retrieve all images for a product including featured image, gallery, and variations.
@@ -1440,7 +1612,7 @@ class PRODAIIM_Admin {
 			);
 
 			// Include updated image details for live preview.
-			$updated_target_info = $this->get_attachment_info( $target_id );
+			$updated_target_info = $this->get_attachment_info( $target_id, true );
 			if ( $updated_target_info ) {
 				$response_data['width']     = $updated_target_info['width'];
 				$response_data['height']    = $updated_target_info['height'];
@@ -1676,7 +1848,7 @@ class PRODAIIM_Admin {
 				'original_post_id'   => $post_id,
 			);
 
-			$updated_target_info = $this->get_attachment_info( $target_id );
+			$updated_target_info = $this->get_attachment_info( $target_id, true );
 			if ( $updated_target_info ) {
 				$response_data['width']     = $updated_target_info['width'];
 				$response_data['height']    = $updated_target_info['height'];
@@ -1806,16 +1978,15 @@ class PRODAIIM_Admin {
 			$formatted_images = array();
 			foreach ( $images as $img ) {
 				$img_id      = $img['id'];
-				$meta        = wp_get_attachment_metadata( $img_id );
-				$width       = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-				$height      = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+				$width       = isset( $img['width'] ) ? (int) $img['width'] : 0;
+				$height      = isset( $img['height'] ) ? (int) $img['height'] : 0;
 				$threshold   = get_option( 'prodaiim_low_res_threshold', 1000 );
 				$is_low_res  = ( ( $width > 0 && $width < $threshold ) || ( $height > 0 && $height < $threshold ) );
-				$is_upscaled = (bool) get_post_meta( $img_id, '_prodaiim_is_upscaled', true );
-				$file_path   = get_attached_file( $img_id );
-				$file_size   = $file_path && file_exists( $file_path ) ? size_format( filesize( $file_path ) ) : '';
-				$thumb_src   = wp_get_attachment_image_url( $img_id, 'thumbnail' );
-				$full_src    = wp_get_attachment_url( $img_id );
+				$is_upscaled = ! empty( $img['is_upscaled'] );
+				$file_path   = ! empty( $img['file_path'] ) ? $img['file_path'] : '';
+				$file_size   = ! empty( $img['filesize'] ) ? $img['filesize'] : '';
+				$thumb_src   = ! empty( $img['thumb_url'] ) ? $img['thumb_url'] : $img['url'];
+				$full_src    = $img['url'];
 
 				if ( $is_low_res ) {
 					$low_res_count++;
@@ -1830,12 +2001,12 @@ class PRODAIIM_Admin {
 					'role'           => $img['role'],
 					'variation_name' => ! empty( $img['variation_name'] ) ? $img['variation_name'] : '',
 					'width'          => $width,
-					'height'      => $height,
-					'is_low_res'  => $is_low_res,
-					'is_upscaled' => $is_upscaled,
-					'filesize'    => $file_size,
-					'thumb_src'   => $thumb_src ? $thumb_src : $full_src,
-					'src'         => $full_src,
+					'height'         => $height,
+					'is_low_res'     => $is_low_res,
+					'is_upscaled'    => $is_upscaled,
+					'filesize'       => $file_size,
+					'thumb_src'      => $thumb_src ? $thumb_src : $full_src,
+					'src'            => $full_src,
 				);
 			}
 

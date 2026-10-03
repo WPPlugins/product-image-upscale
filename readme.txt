@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, image enhancem
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -116,6 +116,11 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 9. Bulk Upscale Modal demonstrating real-time UI success badges and automatic catalog scanning.
 
 == Changelog ==
+
+= 1.1.3 =
+* Fix: Bulletproof Multisite and cross-site media dimension (width x height) and file size resolution across all subsite setups.
+* Fix: Resolved "Unknown" dimension display on WooCommerce product edit image cards.
+* Fix: Multi-tier metadata detection: image_downsize filter, URL blog ID extraction, switched blog metadata, local disk WP_CONTENT_DIR inspection, and cached fast header lookup.
 
 = 1.1.2 =
 * Fix: Enhanced content moderation resilience and timeout handling for high-latency stores.
