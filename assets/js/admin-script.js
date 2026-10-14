@@ -1630,51 +1630,109 @@ jQuery(document).ready(function ($) {
   });
 
   /* =============================================
-     Request Beta Credits Feedback Modal
+     Dual-Path Credit Limit & Pro Upgrade Modal
      ============================================= */
   function showCreditLimitModal(msg) {
     if ($('#piu-credit-modal-root').length) return;
 
+    var upgradeUrl = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_url) ?
+      window.prodaiim_ajax.upgrade_url :
+      'https://www.productimageupscale.com/pricing?utm_source=woocommerce&utm_medium=plugin';
+
     var modalHtml = '<div id="piu-credit-modal-root" class="piu-credit-modal-backdrop">' +
-      '<div class="piu-credit-modal-dialog">' +
+      '<div class="piu-credit-modal-dialog" style="max-width: 520px;">' +
         '<div class="piu-credit-modal-hd">' +
           '<button type="button" class="piu-credit-modal-close" id="piu-close-credit-modal">&times;</button>' +
           '<div style="display: flex; align-items: center; gap: 8px;">' +
             '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' +
-            '<h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #fff;">Free Beta Limit Reached</h3>' +
+            '<h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #fff;">Credit Limit Reached</h3>' +
           '</div>' +
-          '<p style="margin: 6px 0 0; font-size: 13px; color: rgba(255,255,255,0.85);">' +
-            escapeHtml(msg || 'You have exhausted your free upscales. Request an instant free beta limit increase below.') +
+          '<p style="margin: 6px 0 0; font-size: 13px; color: rgba(255,255,255,0.9);">' +
+            escapeHtml(msg || 'You have reached your free image credit limit. Choose how to continue:') +
           '</p>' +
         '</div>' +
-        '<form id="piu-credit-form" class="piu-credit-modal-bd">' +
-          '<div style="margin-bottom: 14px;">' +
-            '<label for="piu-credit-vol">Monthly Image Volume Needed</label>' +
-            '<select id="piu-credit-vol" name="image_volume" required>' +
-              '<option value="50-100">50 – 100 images / month</option>' +
-              '<option value="100-500" selected>100 – 500 images / month</option>' +
-              '<option value="500-2000">500 – 2,000 images / month</option>' +
-              '<option value="2000+">2,000+ high-volume catalog</option>' +
-            '</select>' +
+
+        '<div class="piu-credit-modal-bd">' +
+
+          '<!-- Path 1: Instant Pro Upgrade Card -->' +
+          '<div style="background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%); border: 2px solid #6366f1; border-radius: 12px; padding: 16px 18px; margin-bottom: 16px;">' +
+            '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">' +
+              '<div style="display: flex; align-items: center; gap: 6px;">' +
+                '<strong style="font-size: 15px; color: #1e1b4b;">Pro Plan Subscription</strong>' +
+                '<span style="background: #4f46e5; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; text-transform: uppercase;">Instant</span>' +
+              '</div>' +
+              '<span style="font-size: 16px; font-weight: 800; color: #4338ca;">$19 <span style="font-size: 12px; font-weight: 500; color: #6366f1;">/ month</span></span>' +
+            '</div>' +
+            '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 12px; color: #334155; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">' +
+              '<li style="display: flex; align-items: center; gap: 5px;">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                '2,000 credits / mo' +
+              '</li>' +
+              '<li style="display: flex; align-items: center; gap: 5px;">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                'Ultra-HD 4K Upscale' +
+              '</li>' +
+              '<li style="display: flex; align-items: center; gap: 5px;">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                'Batch Catalog Queue' +
+              '</li>' +
+              '<li style="display: flex; align-items: center; gap: 5px;">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                'Commercial License' +
+              '</li>' +
+            '</ul>' +
+            '<a href="' + escapeHtml(upgradeUrl) + '" target="_blank" rel="noopener" class="button button-primary" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 7px 16px; font-size: 13px; text-decoration: none; color: #fff; border-radius: 8px;">' +
+              'Upgrade to Pro Now ($19/mo) &rarr;' +
+            '</a>' +
           '</div>' +
-          '<div style="margin-bottom: 14px;">' +
-            '<label for="piu-credit-types">Product Types (e.g., Apparel, Shoes, Jewelry)</label>' +
-            '<input type="text" id="piu-credit-types" name="product_types" placeholder="e.g. Handmade Leather Bags" />' +
+
+          '<!-- Divider -->' +
+          '<div style="display: flex; align-items: center; margin: 14px 0; color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">' +
+            '<span style="flex: 1; height: 1px; background: #e2e8f0;"></span>' +
+            '<span style="padding: 0 10px;">or request evaluation credits</span>' +
+            '<span style="flex: 1; height: 1px; background: #e2e8f0;"></span>' +
           '</div>' +
-          '<div style="margin-bottom: 14px;">' +
-            '<label for="piu-credit-feedback">Store Feedback or Needs</label>' +
-            '<textarea id="piu-credit-feedback" name="feedback" rows="3" placeholder="Tell us about your store and how upscaling helps your conversions..." required></textarea>' +
-          '</div>' +
-          '<div class="piu-credit-modal-ft">' +
-            '<button type="button" class="button" id="piu-cancel-credit-modal">Cancel</button>' +
-            '<button type="submit" class="button button-primary" style="background: #6366f1; border-color: #6366f1;">Request Limit Increase</button>' +
-          '</div>' +
-        '</form>' +
+
+          '<!-- Path 2: Evaluation Trial Request Form -->' +
+          '<form id="piu-credit-form" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;">' +
+            '<div style="margin-bottom: 10px;">' +
+              '<strong style="display: block; font-size: 13px; color: #1e293b; margin-bottom: 3px;">Testing a Large Catalog?</strong>' +
+              '<p style="margin: 0; font-size: 12px; color: #64748b;">Request free evaluation credits to test with your catalog before subscribing.</p>' +
+            '</div>' +
+            '<div style="margin-bottom: 10px;">' +
+              '<label for="piu-credit-vol" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Monthly Image Volume Needed</label>' +
+              '<select id="piu-credit-vol" name="image_volume" required style="width: 100%; font-size: 12px;">' +
+                '<option value="50-100">50 – 100 images / month</option>' +
+                '<option value="100-500" selected>100 – 500 images / month</option>' +
+                '<option value="500-2000">500 – 2,000 images / month</option>' +
+                '<option value="2000+">2,000+ high-volume catalog</option>' +
+              '</select>' +
+            '</div>' +
+            '<div style="margin-bottom: 10px;">' +
+              '<label for="piu-credit-types" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Product Types (e.g., Apparel, Shoes, Jewelry)</label>' +
+              '<input type="text" id="piu-credit-types" name="product_types" placeholder="e.g. Handmade Leather Bags" style="width: 100%; font-size: 12px;" />' +
+            '</div>' +
+            '<div style="margin-bottom: 12px;">' +
+              '<label for="piu-credit-feedback" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Store Notes or Catalog Size</label>' +
+              '<textarea id="piu-credit-feedback" name="feedback" rows="2" placeholder="Tell us about your store and how many products you need to test..." required style="width: 100%; font-size: 12px;"></textarea>' +
+            '</div>' +
+            '<div style="display: flex; justify-content: flex-end; gap: 8px;">' +
+              '<button type="button" class="button" id="piu-cancel-credit-modal" style="font-size: 12px;">Cancel</button>' +
+              '<button type="submit" class="button" style="font-size: 12px; font-weight: 600;">Request Evaluation Credits</button>' +
+            '</div>' +
+          '</form>' +
+
+        '</div>' +
       '</div>' +
     '</div>';
 
     $('body').append(modalHtml);
   }
+
+  $(document).on('click', '#piu-open-eval-modal', function (e) {
+    e.preventDefault();
+    showCreditLimitModal('Request free evaluation credits to test batch upscaling on your store catalog.');
+  });
 
   $(document).on('click', '#piu-close-credit-modal, #piu-cancel-credit-modal', function (e) {
     e.preventDefault();

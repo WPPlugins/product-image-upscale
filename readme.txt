@@ -1,10 +1,10 @@
 === ProductImageUpscale – AI Image Upscaler ===
 Contributors: puskalkafle
-Tags: image upscaler, woocommerce, product images, media library, image enhancement
+Tags: image upscaler, woocommerce, product images, media library, bulk image optimizer, ai photo enhancer, woocommerce product photos, increase image resolution
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.3
+Stable tag: 1.1.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,23 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 * **Material-aware processing** — Optional texture modes (Model, Fabric, Leather) for specialized e-commerce photography.
 * **Automatic thumbnail regeneration** — Replaces or duplicates images and automatically regenerates all required WordPress thumbnail sizes.
 * **Status indicators & Low-Res Warning** — Instantly identify low-resolution images based on your custom threshold and track which images are already upscaled.
+
+= Free vs Pro Comparison =
+
+* **Free Evaluation Tier:**
+  * 5 free starter credits on initial setup
+  * Standard 2x AI resolution upscaling
+  * Product Edit and Media Library single-image enhancement
+  * Evaluation trial credit requests available for testing large catalogs
+
+* **Pro Plan ($19 / month):**
+  * **2,000 monthly credits** included (less than $0.01 per high-res image)
+  * **2x, 4x, and Ultra-HD 8x enlargement** up to 4K resolution
+  * **Auto-Pilot Background Sync** on product save via WooCommerce Action Scheduler
+  * **Global WooCommerce Catalog Bulk Actions** (upscale dozens of products at once)
+  * **Safe Duplication Mode** & automatic WordPress thumbnail regeneration
+  * **High-Priority GPU Queue** with zero throttling
+  * **Full Commercial E-Commerce License** for all upscaled assets
 
 = How It Works =
 
@@ -116,6 +133,13 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 9. Bulk Upscale Modal demonstrating real-time UI success badges and automatic catalog scanning.
 
 == Changelog ==
+
+= 1.1.4 =
+* Feature: Instant 1-Click Pro Upgrade card ($19/mo, 2,000 credits, 4K upscale, commercial license) directly accessible from plugin settings and credit modals.
+* Feature: Live account credit balance meter and subscription status indicator with dynamic color bar.
+* Feature: Dual-path conversion flow offering instant Pro activation or customized catalog evaluation trial requests.
+* Improvement: Enhanced 402 API credit limit messaging with direct Pro upgrade and trial links.
+* Improvement: Automated post-checkout return handshake (?upgraded=1) with instant transient cache clearance for real-time credit provisioning.
 
 = 1.1.3 =
 * Fix: Bulletproof Multisite and cross-site media dimension (width x height) and file size resolution across all subsite setups.
@@ -204,6 +228,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.4 =
+Adds live credit balance monitoring, 1-click Pro plan upgrade integration ($19/mo for 2,000 monthly credits), and enhanced evaluation request workflows. Highly recommended for all WooCommerce store owners.
 
 = 1.1.1 =
 Full WordPress Multisite and Network Media Library support, automatic cross-site attachment resolution for subsites, and network-wide API key inheritance.
