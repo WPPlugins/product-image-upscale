@@ -116,7 +116,7 @@ class PRODAIIM_API {
 
         // Handle specific HTTP status codes with clear messages
         if ( $status_code === 402 || ( isset( $data['code'] ) && in_array( $data['code'], array( 'NO_CREDITS', 'CREDITS_EXHAUSTED', 'LIMIT_REACHED' ), true ) ) ) {
-            return new WP_Error( 'no_credits', __( 'You have reached your image credit limit. Upgrade to Pro ($19/mo) or request evaluation credits to continue.', 'product-image-upscale' ) );
+            return new WP_Error( 'no_credits', __( 'You have reached your image credit limit. Upgrade to Starter ($9/mo) or Pro ($19/mo) to continue.', 'product-image-upscale' ) );
         }
         if ( $status_code === 403 ) {
             return new WP_Error( 'account_blocked', __( 'Your account has been blocked. Please contact support.', 'product-image-upscale' ) );

@@ -70,19 +70,30 @@ class PRODAIIM_Admin {
 		$api_key = get_option( 'prodaiim_api_key', '' );
 		$base_saas_url = self::get_saas_base_url();
 		$store_url = admin_url( 'upload.php?page=product-image-upscale' );
-		$upgrade_url = add_query_arg(
+		$upgrade_pro_url = add_query_arg(
 			array(
 				'api_key'   => $api_key,
 				'store_url' => $store_url,
+				'plan'      => 'pro',
+			),
+			$base_saas_url . '/api/v1/checkout'
+		);
+		$upgrade_starter_url = add_query_arg(
+			array(
+				'api_key'   => $api_key,
+				'store_url' => $store_url,
+				'plan'      => 'starter',
 			),
 			$base_saas_url . '/api/v1/checkout'
 		);
 
 		wp_localize_script( $this->plugin_name, 'prodaiim_ajax', array(
-			'ajax_url'     => admin_url( 'admin-ajax.php' ),
-			'nonce'        => wp_create_nonce( 'prodaiim_upscale_nonce' ),
-			'upgrade_url'  => $upgrade_url,
-			'pricing_url'  => $base_saas_url . '/pricing?utm_source=woocommerce&utm_medium=plugin',
+			'ajax_url'            => admin_url( 'admin-ajax.php' ),
+			'nonce'               => wp_create_nonce( 'prodaiim_upscale_nonce' ),
+			'upgrade_url'         => $upgrade_pro_url,
+			'upgrade_pro_url'     => $upgrade_pro_url,
+			'upgrade_starter_url' => $upgrade_starter_url,
+			'pricing_url'         => $base_saas_url . '/pricing?utm_source=woocommerce&utm_medium=plugin',
 			'has_action_scheduler' => function_exists( 'as_schedule_single_action' ),
 			'i18n'     => array(
 				// Single upscale states
@@ -361,7 +372,7 @@ class PRODAIIM_Admin {
 				<div class="notice notice-success is-dismissible" style="border-left-color: #10b981; padding: 12px 16px; margin: 16px 0; background: #ecfdf5; border-radius: 8px;">
 					<p style="margin: 0; font-size: 13px; color: #065f46;">
 						<strong style="color: #047857;"><?php esc_html_e( 'Upgrade Complete!', 'product-image-upscale' ); ?></strong>
-						<?php esc_html_e( 'Your Pro Plan subscription is active. 2,000 monthly credits are now available for your store.', 'product-image-upscale' ); ?>
+						<?php esc_html_e( 'Your subscription is active. Credits are now ready for your store.', 'product-image-upscale' ); ?>
 					</p>
 				</div>
 			<?php endif; ?>
@@ -403,6 +414,15 @@ class PRODAIIM_Admin {
 				array(
 					'api_key'   => $api_key,
 					'store_url' => $store_url,
+					'plan'      => 'pro',
+				),
+				$base_saas_url . '/api/v1/checkout'
+			);
+			$settings_starter_url = add_query_arg(
+				array(
+					'api_key'   => $api_key,
+					'store_url' => $store_url,
+					'plan'      => 'starter',
 				),
 				$base_saas_url . '/api/v1/checkout'
 			);
@@ -419,6 +439,10 @@ class PRODAIIM_Admin {
 						<?php if ( 'pro' === $account['tier'] ) : ?>
 							<span class="piu-badge" style="background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
 								★ <?php esc_html_e( 'Pro Plan Active', 'product-image-upscale' ); ?>
+							</span>
+						<?php elseif ( 'starter' === $account['tier'] ) : ?>
+							<span class="piu-badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
+								★ <?php esc_html_e( 'Starter Plan Active', 'product-image-upscale' ); ?>
 							</span>
 						<?php else : ?>
 							<span class="piu-badge" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
@@ -445,12 +469,17 @@ class PRODAIIM_Admin {
 						<div>
 							<strong style="color: #1e293b; font-size: 14px;"><?php esc_html_e( 'API Key Connected', 'product-image-upscale' ); ?></strong>
 							<p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">
-								<?php esc_html_e( 'Your store is connected. You can upgrade to Pro anytime for 2,000 monthly credits.', 'product-image-upscale' ); ?>
+								<?php esc_html_e( 'Your store is connected. You can upgrade to Starter ($9/mo) or Pro ($19/mo) anytime for additional monthly credits.', 'product-image-upscale' ); ?>
 							</p>
 						</div>
-						<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #6366f1; border-color: #6366f1; font-weight: 700; white-space: nowrap;">
-							<?php esc_html_e( 'Upgrade to Pro ($19/mo)', 'product-image-upscale' ); ?>
-						</a>
+						<div style="display: flex; align-items: center; gap: 8px;">
+							<a href="<?php echo esc_url( $settings_starter_url ); ?>" class="button" style="border-color: #6366f1; color: #4338ca; font-weight: 700; white-space: nowrap;">
+								<?php esc_html_e( 'Starter ($9/mo)', 'product-image-upscale' ); ?>
+							</a>
+							<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #6366f1; border-color: #6366f1; font-weight: 700; white-space: nowrap;">
+								<?php esc_html_e( 'Pro ($19/mo)', 'product-image-upscale' ); ?>
+							</a>
+						</div>
 					</div>
 				<?php else : ?>
 					<div style="display: flex; flex-direction: column; gap: 14px;">
@@ -467,14 +496,31 @@ class PRODAIIM_Admin {
 								</div>
 							</div>
 
-							<?php if ( 'pro' !== $account['tier'] ) : ?>
-								<div style="display: flex; align-items: center; gap: 10px;">
+							<?php if ( 'free' === $account['tier'] ) : ?>
+								<div style="display: flex; align-items: center; gap: 8px;">
 									<button type="button" class="button" id="piu-open-eval-modal" style="font-size: 13px; font-weight: 500;">
 										<?php esc_html_e( 'Request Evaluation Credits', 'product-image-upscale' ); ?>
 									</button>
+									<a href="<?php echo esc_url( $settings_starter_url ); ?>" class="button button-secondary" style="border-color: #6366f1; color: #4338ca; font-weight: 700; padding: 4px 14px; display: inline-flex; align-items: center; gap: 6px;">
+										<?php esc_html_e( 'Starter ($9/mo)', 'product-image-upscale' ); ?>
+									</a>
+									<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 4px 16px; display: inline-flex; align-items: center; gap: 6px;">
+										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+										<?php esc_html_e( 'Pro ($19/mo)', 'product-image-upscale' ); ?>
+									</a>
+								</div>
+							<?php elseif ( 'starter' === $account['tier'] ) : ?>
+								<div style="display: flex; align-items: center; gap: 10px;">
+									<span style="font-size: 13px; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+										<?php esc_html_e( '200 monthly credits active', 'product-image-upscale' ); ?>
+									</span>
 									<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 4px 16px; display: inline-flex; align-items: center; gap: 6px;">
 										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
 										<?php esc_html_e( 'Upgrade to Pro ($19/mo)', 'product-image-upscale' ); ?>
+									</a>
+									<a href="<?php echo esc_url( $site_url . '/app/dashboard?utm_source=woocommerce&utm_medium=plugin' ); ?>" target="_blank" rel="noopener" class="button">
+										<?php esc_html_e( 'Account Dashboard', 'product-image-upscale' ); ?>
 									</a>
 								</div>
 							<?php else : ?>

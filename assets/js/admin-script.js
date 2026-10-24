@@ -1635,12 +1635,18 @@ jQuery(document).ready(function ($) {
   function showCreditLimitModal(msg) {
     if ($('#piu-credit-modal-root').length) return;
 
-    var upgradeUrl = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_url) ?
-      window.prodaiim_ajax.upgrade_url :
+    var basePricingUrl = (window.prodaiim_ajax && window.prodaiim_ajax.pricing_url) ?
+      window.prodaiim_ajax.pricing_url :
       'https://www.productimageupscale.com/pricing?utm_source=woocommerce&utm_medium=plugin';
+    var starterUpgradeUrl = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_starter_url) ?
+      window.prodaiim_ajax.upgrade_starter_url :
+      basePricingUrl;
+    var proUpgradeUrl = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_pro_url) ?
+      window.prodaiim_ajax.upgrade_pro_url :
+      ((window.prodaiim_ajax && window.prodaiim_ajax.upgrade_url) ? window.prodaiim_ajax.upgrade_url : basePricingUrl);
 
     var modalHtml = '<div id="piu-credit-modal-root" class="piu-credit-modal-backdrop">' +
-      '<div class="piu-credit-modal-dialog" style="max-width: 520px;">' +
+      '<div class="piu-credit-modal-dialog" style="max-width: 560px;">' +
         '<div class="piu-credit-modal-hd">' +
           '<button type="button" class="piu-credit-modal-close" id="piu-close-credit-modal">&times;</button>' +
           '<div style="display: flex; align-items: center; gap: 8px;">' +
@@ -1654,36 +1660,78 @@ jQuery(document).ready(function ($) {
 
         '<div class="piu-credit-modal-bd">' +
 
-          '<!-- Path 1: Instant Pro Upgrade Card -->' +
-          '<div style="background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%); border: 2px solid #6366f1; border-radius: 12px; padding: 16px 18px; margin-bottom: 16px;">' +
-            '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">' +
-              '<div style="display: flex; align-items: center; gap: 6px;">' +
-                '<strong style="font-size: 15px; color: #1e1b4b;">Pro Plan Subscription</strong>' +
-                '<span style="background: #4f46e5; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; text-transform: uppercase;">Instant</span>' +
+          '<!-- Dual-Plan Upgrade Cards -->' +
+          '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">' +
+
+            '<!-- Starter Plan -->' +
+            '<div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;">' +
+              '<div>' +
+                '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">' +
+                  '<strong style="font-size: 14px; color: #0f172a;">Starter Plan</strong>' +
+                '</div>' +
+                '<div style="margin-bottom: 10px;">' +
+                  '<span style="font-size: 20px; font-weight: 800; color: #0f172a;">$9</span>' +
+                  '<span style="font-size: 12px; font-weight: 500; color: #64748b;"> / month</span>' +
+                '</div>' +
+                '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 5px;">' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '200 credits / mo' +
+                  '</li>' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '2x, 4x, 8x HD Upscale' +
+                  '</li>' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '500 MB Permanent Storage' +
+                  '</li>' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    'Auto-Pilot Sync' +
+                  '</li>' +
+                '</ul>' +
               '</div>' +
-              '<span style="font-size: 16px; font-weight: 800; color: #4338ca;">$19 <span style="font-size: 12px; font-weight: 500; color: #6366f1;">/ month</span></span>' +
+              '<a href="' + escapeHtml(starterUpgradeUrl) + '" target="_blank" rel="noopener" class="button" style="display: block; width: 100%; box-sizing: border-box; text-align: center; border-color: #6366f1; color: #4338ca; font-weight: 700; padding: 6px 12px; font-size: 12px; text-decoration: none; border-radius: 8px;">' +
+                'Get Starter ($9/mo) &rarr;' +
+              '</a>' +
             '</div>' +
-            '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 12px; color: #334155; display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">' +
-              '<li style="display: flex; align-items: center; gap: 5px;">' +
-                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
-                '2,000 credits / mo' +
-              '</li>' +
-              '<li style="display: flex; align-items: center; gap: 5px;">' +
-                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
-                'Ultra-HD 4K Upscale' +
-              '</li>' +
-              '<li style="display: flex; align-items: center; gap: 5px;">' +
-                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
-                'Batch Catalog Queue' +
-              '</li>' +
-              '<li style="display: flex; align-items: center; gap: 5px;">' +
-                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
-                'Commercial License' +
-              '</li>' +
-            '</ul>' +
-            '<a href="' + escapeHtml(upgradeUrl) + '" target="_blank" rel="noopener" class="button button-primary" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 7px 16px; font-size: 13px; text-decoration: none; color: #fff; border-radius: 8px;">' +
-              'Upgrade to Pro Now ($19/mo) &rarr;' +
-            '</a>' +
+
+            '<!-- Pro Plan -->' +
+            '<div style="background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%); border: 2px solid #6366f1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">' +
+              '<div>' +
+                '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">' +
+                  '<strong style="font-size: 14px; color: #1e1b4b;">Pro Plan</strong>' +
+                  '<span style="background: #4f46e5; color: #fff; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px; text-transform: uppercase;">Best Value</span>' +
+                '</div>' +
+                '<div style="margin-bottom: 10px;">' +
+                  '<span style="font-size: 20px; font-weight: 800; color: #4338ca;">$19</span>' +
+                  '<span style="font-size: 12px; font-weight: 500; color: #6366f1;"> / month</span>' +
+                '</div>' +
+                '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 5px;">' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '2,000 credits / mo' +
+                  '</li>' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    'Ultra-HD 4K Upscale' +
+                  '</li>' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '2 GB Permanent Storage' +
+                  '</li>' +
+                  '<li style="display: flex; align-items: center; gap: 5px;">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    'Batch Catalog Queue' +
+                  '</li>' +
+                '</ul>' +
+              '</div>' +
+              '<a href="' + escapeHtml(proUpgradeUrl) + '" target="_blank" rel="noopener" class="button button-primary" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 6px 12px; font-size: 12px; text-decoration: none; color: #fff; border-radius: 8px;">' +
+                'Upgrade to Pro ($19/mo) &rarr;' +
+              '</a>' +
+            '</div>' +
+
           '</div>' +
 
           '<!-- Divider -->' +

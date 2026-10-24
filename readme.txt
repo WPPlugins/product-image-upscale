@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.4
+Stable tag: 1.1.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,22 +39,34 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 * **Automatic thumbnail regeneration** — Replaces or duplicates images and automatically regenerates all required WordPress thumbnail sizes.
 * **Status indicators & Low-Res Warning** — Instantly identify low-resolution images based on your custom threshold and track which images are already upscaled.
 
-= Free vs Pro Comparison =
+= Free vs Paid Plans Comparison =
 
 * **Free Evaluation Tier:**
   * 5 free starter credits on initial setup
   * Standard 2x AI resolution upscaling
   * Product Edit and Media Library single-image enhancement
   * Evaluation trial credit requests available for testing large catalogs
+  * 30-day temporary image retention (100 MB quota)
+
+* **Starter Plan ($9 / month):**
+  * **200 monthly credits** included ($0.045 per high-res image)
+  * **2x, 4x, and Ultra-HD 8x enlargement** up to 4K resolution
+  * **Auto-Pilot Background Sync** on product save via WooCommerce Action Scheduler
+  * **Global WooCommerce Catalog Bulk Actions** (upscale dozens of products at once)
+  * **Safe Duplication Mode** & automatic WordPress thumbnail regeneration
+  * **Permanent Storage** (500 MB quota) with zero automatic expiration
+  * **Full Commercial E-Commerce License** for all upscaled assets
+  * Access to non-expiring credit top-up packs
 
 * **Pro Plan ($19 / month):**
   * **2,000 monthly credits** included (less than $0.01 per high-res image)
   * **2x, 4x, and Ultra-HD 8x enlargement** up to 4K resolution
   * **Auto-Pilot Background Sync** on product save via WooCommerce Action Scheduler
-  * **Global WooCommerce Catalog Bulk Actions** (upscale dozens of products at once)
+  * **Global WooCommerce Catalog Bulk Actions** (high-volume catalog processing)
   * **Safe Duplication Mode** & automatic WordPress thumbnail regeneration
-  * **High-Priority GPU Queue** with zero throttling
+  * **Permanent Storage** (2 GB quota) with zero automatic expiration
   * **Full Commercial E-Commerce License** for all upscaled assets
+  * Access to non-expiring credit top-up packs
 
 = How It Works =
 
@@ -133,6 +145,12 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 9. Bulk Upscale Modal demonstrating real-time UI success badges and automatic catalog scanning.
 
 == Changelog ==
+
+= 1.1.5 =
+* Feature: Full support for the new Starter Plan tier ($9/mo for 200 credits, $0.045/image, and 500 MB permanent storage).
+* Feature: Multi-tier account status tracking dynamically displays Free, Starter, or Pro plan status and live credit quotas.
+* Feature: 1-click dual-tier checkout options for Starter ($9/mo) and Pro ($19/mo) directly from settings and out-of-credits modals.
+* Improvement: Enhanced API balance and quota synchronization to instantly reflect plan changes and top-up balances.
 
 = 1.1.4 =
 * Feature: Instant 1-Click Pro Upgrade card ($19/mo, 2,000 credits, 4K upscale, commercial license) directly accessible from plugin settings and credit modals.
@@ -228,6 +246,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.5 =
+Adds full support for the new Starter Plan tier ($9/mo for 200 credits), dynamic multi-tier subscription status tracking, and 1-click checkout options. Recommended for all WooCommerce store owners.
 
 = 1.1.4 =
 Adds live credit balance monitoring, 1-click Pro plan upgrade integration ($19/mo for 2,000 monthly credits), and enhanced evaluation request workflows. Highly recommended for all WooCommerce store owners.
