@@ -103,6 +103,9 @@ class PRODAIIM_Core {
 		// Add Settings link to plugin list
 		add_filter( 'plugin_action_links_' . PRODAIIM_PLUGIN_BASENAME, array( $plugin_admin, 'add_action_links' ) );
 
+		// Action Scheduler background attachment upscaling
+		add_action( 'prodaiim_process_background_attachment_upscale', array( $plugin_admin, 'process_background_attachment_upscale' ), 10, 3 );
+
 		// WooCommerce-specific hooks (only when WooCommerce is active)
 		if ( self::is_woocommerce_active() ) {
 			add_action( 'add_meta_boxes_product', array( $plugin_admin, 'add_product_upscale_meta_box' ) );

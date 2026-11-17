@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.5
+Stable tag: 1.1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,6 +146,11 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.1.6 =
+* Fix: Resolved 504 Gateway Time-out when selecting multiple images in the Media Library by replacing the synchronous form submission with an interactive AJAX batch progress modal and WooCommerce Action Scheduler background queueing.
+* Feature: In-place file replacement default — upscaling from Image Audit, Media Library, and bulk modals now preserves exact original filenames and URLs by default instead of appending '-upscaled-2x.png'.
+* Feature: Added 'Default File Handling Mode' setting under Configuration to choose between in-place file replacement and Safe Duplication.
+
 = 1.1.5 =
 * Feature: Full support for the new Starter Plan tier ($9/mo for 200 credits, $0.045/image, and 500 MB permanent storage).
 * Feature: Multi-tier account status tracking dynamically displays Free, Starter, or Pro plan status and live credit quotas.
@@ -246,6 +251,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.6 =
+Fixes Media Library bulk upscale 504 Gateway Timeouts via real-time batch queueing, and ensures upscaling preserves exact original filenames by default. Highly recommended for all users.
 
 = 1.1.5 =
 Adds full support for the new Starter Plan tier ($9/mo for 200 credits), dynamic multi-tier subscription status tracking, and 1-click checkout options. Recommended for all WooCommerce store owners.

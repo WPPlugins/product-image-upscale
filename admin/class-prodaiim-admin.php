@@ -95,6 +95,8 @@ class PRODAIIM_Admin {
 			'upgrade_starter_url' => $upgrade_starter_url,
 			'pricing_url'         => $base_saas_url . '/pricing?utm_source=woocommerce&utm_medium=plugin',
 			'has_action_scheduler' => function_exists( 'as_schedule_single_action' ),
+			'default_safe_mode'    => (bool) get_option( 'prodaiim_safe_mode', 0 ),
+			'default_scale'        => (int) get_option( 'prodaiim_upscale_factor', 2 ),
 			'i18n'     => array(
 				// Single upscale states
 				'requesting'              => __( 'Requesting...', 'product-image-upscale' ),
@@ -116,6 +118,9 @@ class PRODAIIM_Admin {
 				'reload_page'             => __( 'Reload Page', 'product-image-upscale' ),
 				'cancel'                  => __( 'Cancel', 'product-image-upscale' ),
 				'close'                   => __( 'Close', 'product-image-upscale' ),
+				'media_batch_title'       => __( 'Media Library AI Upscaler', 'product-image-upscale' ),
+				'start_batch_upscale'     => __( 'Start Batch Upscale', 'product-image-upscale' ),
+				'in_place_replace'        => __( 'Replace Original In-Place (Keep exact filenames)', 'product-image-upscale' ),
 				// Bulk modal — header & scanning
 				'bulk_title'              => __( 'Bulk AI Image Upscaler', 'product-image-upscale' ),
 				'scanning_products'       => __( 'Scanning selected products for images...', 'product-image-upscale' ),
@@ -264,6 +269,12 @@ class PRODAIIM_Admin {
 			'type'              => 'integer',
 			'sanitize_callback' => array( $this, 'sanitize_threshold_factor' ),
 			'default'           => 1000,
+		));
+
+		register_setting( 'prodaiim_settings_group', 'prodaiim_safe_mode', array(
+			'type'              => 'integer',
+			'sanitize_callback' => array( $this, 'sanitize_checkbox' ),
+			'default'           => 0,
 		));
 
 		register_setting( 'prodaiim_settings_group', 'prodaiim_autopilot_enabled', array(
@@ -593,6 +604,26 @@ class PRODAIIM_Admin {
 							<option value="2048" <?php selected( $low_res_threshold, 2048 ); ?>><?php esc_html_e( '2048px', 'product-image-upscale' ); ?></option>
 						</select>
 						<p class="piu-hint"><?php esc_html_e( 'Images smaller than this will be flagged for upscaling in the Catalog Audit and Auto-Pilot.', 'product-image-upscale' ); ?></p>
+					</div>
+					<div class="piu-fld">
+						<?php $safe_mode_opt = (int) get_option( 'prodaiim_safe_mode', 0 ); ?>
+						<label><?php esc_html_e( 'Default File Handling Mode', 'product-image-upscale' ); ?></label>
+						<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
+							<label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; color: #1e293b;">
+								<input type="radio" name="prodaiim_safe_mode" value="0" <?php checked( $safe_mode_opt, 0 ); ?> style="margin-top: 2px;" />
+								<div>
+									<strong><?php esc_html_e( 'Replace Original File In-Place (Recommended)', 'product-image-upscale' ); ?></strong>
+									<p class="piu-hint" style="margin: 2px 0 0;"><?php esc_html_e( 'Keeps the exact original filename and URL. Automatically refreshes all WordPress thumbnail sizes without cluttering your Media Library with duplicate files or renaming.', 'product-image-upscale' ); ?></p>
+								</div>
+							</label>
+							<label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; color: #1e293b;">
+								<input type="radio" name="prodaiim_safe_mode" value="1" <?php checked( $safe_mode_opt, 1 ); ?> style="margin-top: 2px;" />
+								<div>
+									<strong><?php esc_html_e( 'Safe Duplication', 'product-image-upscale' ); ?></strong>
+									<p class="piu-hint" style="margin: 2px 0 0;"><?php esc_html_e( 'Creates a new media attachment file with \'-upscaled-2x.png\' suffix and preserves the original file untouched.', 'product-image-upscale' ); ?></p>
+								</div>
+							</label>
+						</div>
 					</div>
 					<!-- Auto-Pilot Card -->
 					<div class="piu-autopilot-section">
@@ -1533,8 +1564,9 @@ class PRODAIIM_Admin {
 
 				<!-- Safety & Options Bar -->
 				<div class="piu-pmb-options-bar">
+					<?php $default_meta_safe = (bool) get_option( 'prodaiim_safe_mode', 0 ); ?>
 					<label class="piu-checkbox-label" title="<?php esc_attr_e( 'Creates a new media attachment file instead of overwriting the original file.', 'product-image-upscale' ); ?>">
-						<input type="checkbox" class="piu-global-safe-mode" checked="checked">
+						<input type="checkbox" class="piu-global-safe-mode" <?php checked( $default_meta_safe ); ?>>
 						<strong><?php esc_html_e( 'Safe Duplication:', 'product-image-upscale' ); ?></strong>
 						<span><?php esc_html_e( 'Create new high-res image & preserve original', 'product-image-upscale' ); ?></span>
 					</label>
@@ -2132,13 +2164,48 @@ class PRODAIIM_Admin {
 	 * Handle bulk upscale action.
 	 */
 	public function handle_bulk_actions( $redirect_to, $action, $post_ids ) {
-		if ( 'prodaiim_batch_upscale' !== $action ) {
+		if ( 'prodaiim_batch_upscale' !== $action || empty( $post_ids ) ) {
 			return $redirect_to;
+		}
+
+		$scale     = (int) get_option( 'prodaiim_upscale_factor', 2 );
+		$scale     = in_array( $scale, array( 2, 4, 8 ), true ) ? $scale : 2;
+		$safe_mode = (bool) get_option( 'prodaiim_safe_mode', 0 );
+
+		if ( function_exists( 'as_schedule_single_action' ) ) {
+			$queued_count = 0;
+			foreach ( $post_ids as $index => $post_id ) {
+				$post_id = intval( $post_id );
+				if ( ! $post_id || 'attachment' !== get_post_type( $post_id ) ) {
+					continue;
+				}
+				if ( 'image/gif' === get_post_mime_type( $post_id ) ) {
+					continue;
+				}
+				as_schedule_single_action(
+					time() + ( $queued_count * 2 ),
+					'prodaiim_process_background_attachment_upscale',
+					array(
+						'attachment_id' => $post_id,
+						'scale'         => $scale,
+						'replace'       => ! $safe_mode,
+					),
+					'prodaiim-upscale'
+				);
+				$queued_count++;
+			}
+			$redirect_to = add_query_arg( 'prodaiim_media_queued', $queued_count, $redirect_to );
+			return $redirect_to;
+		}
+
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 );
 		}
 
 		$processed_count = 0;
 
 		foreach ( $post_ids as $post_id ) {
+			$post_id = intval( $post_id );
 			if ( get_post_meta( $post_id, '_prodaiim_is_upscaled', true ) ) {
 				continue;
 			}
@@ -2155,7 +2222,6 @@ class PRODAIIM_Admin {
 			}
 
 			$image_url = wp_get_attachment_url( $post_id );
-			$scale     = get_option( 'prodaiim_upscale_factor', 2 );
 
 			if ( $image_url ) {
 				$image_url = set_url_scheme( $image_url, 'https' );
@@ -2165,7 +2231,11 @@ class PRODAIIM_Admin {
 				$result = $this->api->upscale_image( $image_url, '', $scale, $file_path );
 
 				if ( ! is_wp_error( $result ) && isset( $result['status'] ) && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
-					$this->replace_attachment_file( $post_id, $result['output'] );
+					if ( ! $safe_mode ) {
+						$this->replace_attachment_file( $post_id, $result['output'] );
+					} else {
+						$this->duplicate_and_create_attachment( $post_id, $result['output'], 0, $scale );
+					}
 					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
 					$processed_count++;
 				}
@@ -2175,6 +2245,58 @@ class PRODAIIM_Admin {
 		$redirect_to = add_query_arg( 'bulk_upscaled', $processed_count, $redirect_to );
 
 		return $redirect_to;
+	}
+
+	/**
+	 * Process background attachment upscale via Action Scheduler.
+	 *
+	 * @param int  $attachment_id Attachment post ID.
+	 * @param int  $scale         Scale factor (2, 4, 8).
+	 * @param bool $replace       Whether to overwrite original file in-place.
+	 */
+	public function process_background_attachment_upscale( $attachment_id, $scale = 2, $replace = true ) {
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 );
+		}
+
+		$attachment_id = intval( $attachment_id );
+		if ( ! $attachment_id || 'attachment' !== get_post_type( $attachment_id ) ) {
+			return;
+		}
+
+		if ( 'image/gif' === get_post_mime_type( $attachment_id ) ) {
+			return;
+		}
+
+		$file_path = get_attached_file( $attachment_id );
+		$file_size = $file_path && file_exists( $file_path ) ? filesize( $file_path ) : 0;
+
+		if ( $file_size > 50 * 1024 * 1024 ) {
+			return;
+		}
+
+		$image_url = wp_get_attachment_url( $attachment_id );
+		if ( ! $image_url ) {
+			return;
+		}
+
+		$image_url = set_url_scheme( $image_url, 'https' );
+		if ( 0 !== strpos( $image_url, 'https://' ) ) {
+			return;
+		}
+
+		$scale = in_array( intval( $scale ), array( 2, 4, 8 ), true ) ? intval( $scale ) : 2;
+
+		$result = $this->api->upscale_image( $image_url, '', $scale, $file_path );
+
+		if ( ! is_wp_error( $result ) && isset( $result['status'] ) && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
+			if ( $replace ) {
+				$this->replace_attachment_file( $attachment_id, $result['output'] );
+			} else {
+				$this->duplicate_and_create_attachment( $attachment_id, $result['output'], 0, $scale );
+			}
+			update_post_meta( $attachment_id, '_prodaiim_is_upscaled', true );
+		}
 	}
 
 	/**
@@ -2569,6 +2691,35 @@ class PRODAIIM_Admin {
 								esc_html__( 'AI upscaling has been scheduled in the background for %1$d products (~%2$d images). Images will be updated automatically via WooCommerce Action Scheduler.', 'product-image-upscale' ),
 								$queued_count,
 								$image_count
+							);
+							?>
+						</p>
+					</div>
+				</div>
+			</div>
+			<?php
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['prodaiim_media_queued'] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$media_queued_count = intval( $_GET['prodaiim_media_queued'] );
+			?>
+			<div class="notice notice-info is-dismissible piu-admin-notice">
+				<div class="piu-notice-inner">
+					<div class="piu-notice-icon">
+						<svg class="piu-icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+						</svg>
+					</div>
+					<div class="piu-notice-body">
+						<p><strong><?php esc_html_e( 'Media Library: AI Upscaling Queued', 'product-image-upscale' ); ?></strong></p>
+						<p>
+							<?php
+							printf(
+								/* translators: %d: image count */
+								esc_html( _n( '%d media attachment has been scheduled for background AI upscaling via Action Scheduler.', '%d media attachments have been scheduled for background AI upscaling via Action Scheduler.', $media_queued_count, 'product-image-upscale' ) ),
+								$media_queued_count
 							);
 							?>
 						</p>
