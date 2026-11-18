@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.6
+Stable tag: 1.1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,6 +146,17 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.1.7 =
+* Improvement: Streamlined Bulk Upscale Modal when opened from Image Audit — only displays targeted images and hides redundant store-wide statistics.
+* Improvement: Replaced ambiguous "all images in each product" scope with an explicit "Selected images only" indicator when targeting checked assets.
+* Improvement: Added direct "Manage Subscription & Invoices" link in the plugin settings page for effortless account and billing management.
+* Improvement: Added a clickable link to WooCommerce Action Scheduler in background queue notices to easily monitor live processing.
+* Improvement: Added persistent background queue status banner on the Image Audit page to show in-progress tasks across page refreshes and prevent accidental double-queueing.
+* Improvement: Expanded Catalog Audit scan limit selector (150, 300, 500, or All products) with total store catalog ratio display.
+* Fix: Corrected batch upscale progress bar calculation (eliminates the 95% display on completion).
+* Fix: Fixed background job notice calculation to report exact queued low-resolution image counts instead of total gallery estimates.
+* UI: Renamed completion button from "Reload Page" to "Close & Reload".
+
 = 1.1.6 =
 * Fix: Resolved 504 Gateway Time-out when selecting multiple images in the Media Library by replacing the synchronous form submission with an interactive AJAX batch progress modal and WooCommerce Action Scheduler background queueing.
 * Feature: In-place file replacement default — upscaling from Image Audit, Media Library, and bulk modals now preserves exact original filenames and URLs by default instead of appending '-upscaled-2x.png'.
@@ -251,6 +262,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.7 =
+Improves Bulk Upscale Modal clarity for specific image selections, adds direct subscription management links, introduces persistent background queue monitoring on Image Audit, fixes progress bar math, and enables catalog audit scanning beyond 150 products. Highly recommended for all WooCommerce store owners.
 
 = 1.1.6 =
 Fixes Media Library bulk upscale 504 Gateway Timeouts via real-time batch queueing, and ensures upscaling preserves exact original filenames by default. Highly recommended for all users.

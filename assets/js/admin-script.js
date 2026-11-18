@@ -145,7 +145,7 @@ jQuery(document).ready(function ($) {
       return;
     }
 
-    openBulkModal(allAuditProductIds.length ? allAuditProductIds : selectedProductIds, {
+    openBulkModal(selectedProductIds.length ? selectedProductIds : allAuditProductIds, {
       onlyLowRes: true,
       selectedImageIds: selectedImageIds
     });
@@ -573,7 +573,7 @@ jQuery(document).ready(function ($) {
       }
 
       var $currentWrapper = queue[currentIndex];
-      var progressPercent = Math.round((currentIndex / total) * 100);
+      var progressPercent = Math.min(100, Math.round(((currentIndex + 1) / total) * 100));
       $progressFill.css('width', Math.max(progressPercent, 10) + '%');
       $progressText.text(i18n.processing + ' ' + (currentIndex + 1) + '/' + total);
 
@@ -806,14 +806,14 @@ jQuery(document).ready(function ($) {
         $('.piu-bm-footer-right').html(
           '<button type="button" class="piu-btn-primary piu-bm-reload-btn" style="display: inline-flex; align-items: center; gap: 6px;">' +
             '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
-            '<span>' + escapeHtml(i18n.reload_page || 'Reload Page') + '</span>' +
+            '<span>' + escapeHtml(i18n.close_and_reload || 'Close & Reload') + '</span>' +
           '</button>'
         );
         return;
       }
 
       var item = items[currentIndex];
-      var pct = Math.round((currentIndex / total) * 100);
+      var pct = Math.min(100, Math.round(((currentIndex + 1) / total) * 100));
       $progressFill.css('width', Math.max(pct, 5) + '%');
       $progressPct.text(pct + '%');
       $progressText.text(
@@ -1031,14 +1031,23 @@ jQuery(document).ready(function ($) {
       return !p.images || !p.images.length;
     });
 
-    var statsHtml =
-      '<div class="piu-bm-stats-bar">' +
-        '<span class="piu-stat-badge" id="piu-bm-stat-selected-count" style="background: #6366f1; color: #ffffff; font-weight: 700;">0 Images Selected</span>' +
-        '<span class="piu-stat-badge piu-stat-total" id="piu-bm-stat-products-count" style="background: rgba(255,255,255,0.08); color: #cbd5e1; font-weight: 600;">0 Products Selected</span>' +
-        '<span class="piu-stat-badge piu-stat-total">' + data.total_images + ' ' + escapeHtml(i18n.total_images || 'Total Images') + '</span>' +
-        (data.low_res_count > 0 ? '<span class="piu-stat-badge piu-stat-warn">' + data.low_res_count + ' ' + escapeHtml(i18n.low_res_label || 'Low Res (< 1000px)') + '</span>' : '<span class="piu-stat-badge piu-stat-ok">' + escapeHtml(i18n.all_high_res || 'All High Res') + '</span>') +
-        (data.already_upscaled_count > 0 ? '<span class="piu-stat-badge piu-stat-done">' + data.already_upscaled_count + ' ' + escapeHtml(i18n.already_upscaled || 'Already Upscaled') + '</span>' : '') +
-      '</div>';
+    var statsHtml = '';
+    if (initialTargets && initialTargets.length > 0) {
+      statsHtml =
+        '<div class="piu-bm-stats-bar">' +
+          '<span class="piu-stat-badge" id="piu-bm-stat-selected-count" style="background: #6366f1; color: #ffffff; font-weight: 700;">' + initialTargets.length + ' ' + (initialTargets.length === 1 ? escapeHtml(i18n.image_selected || 'Image Selected') : escapeHtml(i18n.images_selected || 'Images Selected')) + '</span>' +
+          '<span class="piu-stat-badge piu-stat-total" id="piu-bm-stat-products-count" style="background: rgba(255,255,255,0.08); color: #cbd5e1; font-weight: 600;">' + data.products.length + ' ' + (data.products.length === 1 ? escapeHtml(i18n.product_selected || 'Product Selected') : escapeHtml(i18n.products_selected || 'Products Selected')) + '</span>' +
+        '</div>';
+    } else {
+      statsHtml =
+        '<div class="piu-bm-stats-bar">' +
+          '<span class="piu-stat-badge" id="piu-bm-stat-selected-count" style="background: #6366f1; color: #ffffff; font-weight: 700;">0 Images Selected</span>' +
+          '<span class="piu-stat-badge piu-stat-total" id="piu-bm-stat-products-count" style="background: rgba(255,255,255,0.08); color: #cbd5e1; font-weight: 600;">0 Products Selected</span>' +
+          '<span class="piu-stat-badge piu-stat-total">' + data.total_images + ' ' + escapeHtml(i18n.total_images || 'Total Images') + '</span>' +
+          (data.low_res_count > 0 ? '<span class="piu-stat-badge piu-stat-warn">' + data.low_res_count + ' ' + escapeHtml(i18n.low_res_label || 'Low Res (< 1000px)') + '</span>' : '<span class="piu-stat-badge piu-stat-ok">' + escapeHtml(i18n.all_high_res || 'All High Res') + '</span>') +
+          (data.already_upscaled_count > 0 ? '<span class="piu-stat-badge piu-stat-done">' + data.already_upscaled_count + ' ' + escapeHtml(i18n.already_upscaled || 'Already Upscaled') + '</span>' : '') +
+        '</div>';
+    }
 
     var bannerHtml = '';
     if (noImageProducts.length > 0) {
@@ -1052,16 +1061,26 @@ jQuery(document).ready(function ($) {
         '</div>';
     }
 
+    var scopeControlHtml = (initialTargets && initialTargets.length > 0)
+      ? '<div class="piu-bm-field">' +
+          '<label class="piu-control-label">' + escapeHtml(i18n.target_scope || 'Target Scope:') + '</label>' +
+          '<div style="padding: 7px 12px; background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.3); border-radius: 8px; color: #a5b4fc; font-size: 13px; font-weight: 600;">' +
+            escapeHtml(i18n.selected_images_only || 'Selected images only') + ' (' + initialTargets.length + ')' +
+          '</div>' +
+          '<input type="hidden" id="piu-bm-image-scope" value="all">' +
+        '</div>'
+      : '<div class="piu-bm-field">' +
+          '<label class="piu-control-label">' + escapeHtml(i18n.images_to_upscale || 'Images to Upscale:') + '</label>' +
+          '<select id="piu-bm-image-scope" class="piu-select">' +
+            '<option value="all" selected>' + escapeHtml(i18n.scope_all || 'All images in each product') + '</option>' +
+            '<option value="primary">' + escapeHtml(i18n.scope_primary || 'Primary (Featured) image only') + '</option>' +
+          '</select>' +
+        '</div>';
+
     var controlsHtml =
       '<div class="piu-bm-controls-panel">' +
         '<div class="piu-bm-controls-row">' +
-          '<div class="piu-bm-field">' +
-            '<label class="piu-control-label">' + escapeHtml(i18n.images_to_upscale || 'Images to Upscale:') + '</label>' +
-            '<select id="piu-bm-image-scope" class="piu-select">' +
-              '<option value="all" selected>' + escapeHtml(i18n.scope_all || 'All images in each product') + '</option>' +
-              '<option value="primary">' + escapeHtml(i18n.scope_primary || 'Primary (Featured) image only') + '</option>' +
-            '</select>' +
-          '</div>' +
+          scopeControlHtml +
           '<div class="piu-bm-field">' +
             '<label class="piu-control-label">' + escapeHtml(i18n.upscale_factor_label || 'Upscale Factor:') + '</label>' +
             '<select id="piu-bm-scale" class="piu-select">' +
@@ -1625,14 +1644,14 @@ jQuery(document).ready(function ($) {
             '</button>'
           : '<button type="button" class="piu-btn-primary piu-bm-reload-btn">' +
               '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
-              '<span>' + escapeHtml(i18n.reload_page || 'Reload Page') + '</span>' +
+              '<span>' + escapeHtml(i18n.close_and_reload || 'Close & Reload') + '</span>' +
             '</button>';
         $('.piu-bm-footer-right').html(btnHtml);
         return;
       }
 
       var item = queue[currentIndex];
-      var pct = Math.round((currentIndex / total) * 100);
+      var pct = Math.min(100, Math.round(((currentIndex + 1) / total) * 100));
       $progressFill.css('width', Math.max(pct, 5) + '%');
       $progressPct.text(pct + '%');
       $progressText.text(
@@ -1812,12 +1831,16 @@ jQuery(document).ready(function ($) {
       data: {
         action: 'prodaiim_catalog_audit',
         nonce: window.prodaiim_ajax.nonce,
+        audit_limit: $('#piu-audit-limit-select').length ? $('#piu-audit-limit-select').val() : 150,
       },
       success: function (res) {
         $('#piu-audit-loading').hide();
         if (res.success && res.data) {
           var data = res.data;
-          $('#piu-stat-products').text(data.total_products);
+          var productsLabel = (data.total_store_products && data.total_store_products > data.total_products)
+            ? data.total_products + ' of ' + data.total_store_products
+            : data.total_products;
+          $('#piu-stat-products').text(productsLabel);
           $('#piu-stat-lowres').text(data.low_res_count);
           $('#piu-stat-highres').text(data.high_res_count);
           $('#piu-stat-upscaled').text(data.already_upscaled);

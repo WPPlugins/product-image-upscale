@@ -116,6 +116,7 @@ class PRODAIIM_Admin {
 				'batch_completed'         => __( 'Batch upscale completed!', 'product-image-upscale' ),
 				'primary_updated'         => __( 'Primary Image Updated', 'product-image-upscale' ),
 				'reload_page'             => __( 'Reload Page', 'product-image-upscale' ),
+				'close_and_reload'        => __( 'Close & Reload', 'product-image-upscale' ),
 				'cancel'                  => __( 'Cancel', 'product-image-upscale' ),
 				'close'                   => __( 'Close', 'product-image-upscale' ),
 				'media_batch_title'       => __( 'Media Library AI Upscaler', 'product-image-upscale' ),
@@ -125,6 +126,11 @@ class PRODAIIM_Admin {
 				'bulk_title'              => __( 'Bulk AI Image Upscaler', 'product-image-upscale' ),
 				'scanning_products'       => __( 'Scanning selected products for images...', 'product-image-upscale' ),
 				'products_selected'       => __( 'Products Selected', 'product-image-upscale' ),
+				'product_selected'        => __( 'Product Selected', 'product-image-upscale' ),
+				'images_selected'         => __( 'Images Selected', 'product-image-upscale' ),
+				'image_selected'          => __( 'Image Selected', 'product-image-upscale' ),
+				'target_scope'            => __( 'Target Scope:', 'product-image-upscale' ),
+				'selected_images_only'    => __( 'Selected images only', 'product-image-upscale' ),
 				// Bulk modal — stats bar
 				'total_images'            => __( 'Total Images', 'product-image-upscale' ),
 				'low_res_label'           => sprintf( __( 'Low Res (< %dpx)', 'product-image-upscale' ), $threshold ),
@@ -521,7 +527,7 @@ class PRODAIIM_Admin {
 									</a>
 								</div>
 							<?php elseif ( 'starter' === $account['tier'] ) : ?>
-								<div style="display: flex; align-items: center; gap: 10px;">
+								<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
 									<span style="font-size: 13px; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
 										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
 										<?php esc_html_e( '200 monthly credits active', 'product-image-upscale' ); ?>
@@ -530,16 +536,19 @@ class PRODAIIM_Admin {
 										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
 										<?php esc_html_e( 'Upgrade to Pro ($19/mo)', 'product-image-upscale' ); ?>
 									</a>
-									<a href="<?php echo esc_url( $site_url . '/app/dashboard?utm_source=woocommerce&utm_medium=plugin' ); ?>" target="_blank" rel="noopener" class="button">
-										<?php esc_html_e( 'Account Dashboard', 'product-image-upscale' ); ?>
+									<a href="<?php echo esc_url( $site_url . '/app/settings?utm_source=woocommerce&utm_medium=plugin#billing' ); ?>" target="_blank" rel="noopener" class="button">
+										<?php esc_html_e( 'Manage Subscription & Invoices', 'product-image-upscale' ); ?> &rarr;
 									</a>
 								</div>
 							<?php else : ?>
-								<div style="display: flex; align-items: center; gap: 10px;">
+								<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
 									<span style="font-size: 13px; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
 										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
 										<?php esc_html_e( '2,000 monthly credits active', 'product-image-upscale' ); ?>
 									</span>
+									<a href="<?php echo esc_url( $site_url . '/app/settings?utm_source=woocommerce&utm_medium=plugin#billing' ); ?>" target="_blank" rel="noopener" class="button button-secondary" style="font-weight: 600;">
+										<?php esc_html_e( 'Manage Subscription & Invoices', 'product-image-upscale' ); ?> &rarr;
+									</a>
 									<a href="<?php echo esc_url( $site_url . '/app/dashboard?utm_source=woocommerce&utm_medium=plugin' ); ?>" target="_blank" rel="noopener" class="button">
 										<?php esc_html_e( 'Account Dashboard', 'product-image-upscale' ); ?>
 									</a>
@@ -2446,9 +2455,34 @@ class PRODAIIM_Admin {
 				// Count images for notice stats
 				$main_id     = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $pid );
 				$gallery_raw = ( 'primary' === $scope ) ? array() : ( $product ? $product->get_gallery_image_ids() : array_filter( array_map( 'intval', explode( ',', (string) get_post_meta( $pid, '_product_image_gallery', true ) ) ) ) );
-				$img_count   = ( $main_id > 0 ? 1 : 0 ) + count( $gallery_raw );
 
-				// Skip products with 0 images
+				$threshold   = get_option( 'prodaiim_low_res_threshold', 1000 );
+				$all_img_ids = array();
+				if ( $main_id > 0 ) {
+					$all_img_ids[] = $main_id;
+				}
+				if ( ! empty( $gallery_raw ) ) {
+					$all_img_ids = array_merge( $all_img_ids, $gallery_raw );
+				}
+
+				$img_count = 0;
+				foreach ( $all_img_ids as $aid ) {
+					if ( $skip_upscaled && get_post_meta( $aid, '_prodaiim_upscaled', true ) ) {
+						continue;
+					}
+					if ( $only_low_res ) {
+						$meta = wp_get_attachment_metadata( $aid );
+						$w    = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
+						$h    = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+						if ( ( $w > 0 && $w < $threshold ) || ( $h > 0 && $h < $threshold ) ) {
+							$img_count++;
+						}
+					} else {
+						$img_count++;
+					}
+				}
+
+				// Skip products with 0 images matching criteria
 				if ( $img_count > 0 ) {
 					as_schedule_single_action(
 						time() + ( $scheduled_products * 2 ),
@@ -2686,11 +2720,14 @@ class PRODAIIM_Admin {
 						<p><strong><?php esc_html_e( 'Product Image Upscale: Background Job Started', 'product-image-upscale' ); ?></strong></p>
 						<p>
 							<?php
+							$action_scheduler_url = admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=in-progress' );
+							$scheduler_link       = '<a href="' . esc_url( $action_scheduler_url ) . '" target="_blank" rel="noopener noreferrer" style="font-weight: 600; text-decoration: underline;">' . esc_html__( 'WooCommerce Action Scheduler', 'product-image-upscale' ) . ' &rarr;</a>';
 							printf(
-								/* translators: 1: product count, 2: image count */
-								esc_html__( 'AI upscaling has been scheduled in the background for %1$d products (~%2$d images). Images will be updated automatically via WooCommerce Action Scheduler.', 'product-image-upscale' ),
+								/* translators: 1: product count, 2: image count, 3: action scheduler link */
+								esc_html__( 'AI upscaling has been scheduled in the background for %1$d products (%2$d images). You can monitor live progress in %3$s.', 'product-image-upscale' ),
 								$queued_count,
-								$image_count
+								$image_count,
+								$scheduler_link
 							);
 							?>
 						</p>
@@ -2953,6 +2990,45 @@ class PRODAIIM_Admin {
 	}
 
 	/**
+	 * Get count of pending or running background tasks in Action Scheduler.
+	 *
+	 * @return int
+	 */
+	public function get_pending_background_tasks_count() {
+		if ( ! class_exists( 'ActionScheduler' ) || ! interface_exists( 'ActionScheduler_Store' ) ) {
+			return 0;
+		}
+
+		try {
+			$store = ActionScheduler::store();
+			$count = 0;
+
+			$hooks = array(
+				'prodaiim_process_background_product_upscale',
+				'prodaiim_process_background_attachment_upscale',
+			);
+
+			foreach ( $hooks as $hook ) {
+				$pending = $store->query_actions( array(
+					'hook'     => $hook,
+					'status'   => ActionScheduler_Store::STATUS_PENDING,
+					'per_page' => 500,
+				) );
+				$running = $store->query_actions( array(
+					'hook'     => $hook,
+					'status'   => ActionScheduler_Store::STATUS_RUNNING,
+					'per_page' => 500,
+				) );
+				$count += count( $pending ) + count( $running );
+			}
+
+			return $count;
+		} catch ( Exception $e ) {
+			return 0;
+		}
+	}
+
+	/**
 	 * AJAX endpoint for Catalog Audit.
 	 */
 	public function ajax_catalog_audit() {
@@ -2963,20 +3039,35 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		$data = $this->perform_catalog_audit();
+		$limit = 150;
+		if ( isset( $_POST['audit_limit'] ) ) {
+			$req_limit = intval( $_POST['audit_limit'] );
+			if ( in_array( $req_limit, array( 100, 150, 300, 500, -1 ), true ) ) {
+				$limit = $req_limit;
+			}
+		}
+
+		$data = $this->perform_catalog_audit( $limit );
 		wp_send_json_success( $data );
 	}
 
 	/**
 	 * Perform Catalog Image Audit: Scan products and inspect image dimensions.
 	 *
+	 * @param int $limit Number of products to scan (-1 for all).
 	 * @return array
 	 */
-	public function perform_catalog_audit() {
+	public function perform_catalog_audit( $limit = 150 ) {
+		$product_counts       = wp_count_posts( 'product' );
+		$total_store_products = isset( $product_counts->publish ) ? (int) $product_counts->publish : 0;
+		if ( isset( $product_counts->draft ) ) {
+			$total_store_products += (int) $product_counts->draft;
+		}
+
 		$args = array(
 			'post_type'      => 'product',
 			'post_status'    => array( 'publish', 'draft' ),
-			'posts_per_page' => 150,
+			'posts_per_page' => $limit,
 			'fields'         => 'ids',
 		);
 		$product_ids = get_posts( $args );
@@ -3038,6 +3129,7 @@ class PRODAIIM_Admin {
 
 		return array(
 			'total_products'       => $total_products,
+			'total_store_products' => $total_store_products,
 			'total_images_scanned' => $total_images_scanned,
 			'low_res_count'        => $low_res_images_count,
 			'already_upscaled'     => $already_upscaled,
@@ -3072,7 +3164,13 @@ class PRODAIIM_Admin {
 							<div class="piu-sub"><?php printf( esc_html__( 'Audit your store images and detect low-resolution assets (< %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></div>
 						</div>
 					</div>
-					<div style="display: flex; align-items: center; gap: 10px;">
+					<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+						<select id="piu-audit-limit-select" style="font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.18); color: #ffffff; cursor: pointer;">
+							<option value="150" selected style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: 150 Products', 'product-image-upscale' ); ?></option>
+							<option value="300" style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: 300 Products', 'product-image-upscale' ); ?></option>
+							<option value="500" style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: 500 Products', 'product-image-upscale' ); ?></option>
+							<option value="-1" style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: All Products', 'product-image-upscale' ); ?></option>
+						</select>
 						<button type="button" id="piu-run-audit-btn" class="piu-btn-primary" style="background: #ffffff; color: #4338ca; font-weight: 700; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
 							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
 							<span><?php esc_html_e( 'Scan Catalog Now', 'product-image-upscale' ); ?></span>
@@ -3080,6 +3178,32 @@ class PRODAIIM_Admin {
 					</div>
 				</div>
 			</div>
+
+			<?php
+			$pending_tasks = $this->get_pending_background_tasks_count();
+			if ( $pending_tasks > 0 ) :
+			?>
+				<div class="piu-card" style="padding: 14px 18px; margin-bottom: 20px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+					<div style="display: flex; align-items: center; gap: 10px;">
+						<span style="font-size: 20px;">⚡</span>
+						<div>
+							<strong style="color: #3730a3; font-size: 14px;"><?php esc_html_e( 'Background AI Upscaling in Progress', 'product-image-upscale' ); ?></strong>
+							<p style="margin: 2px 0 0; color: #4338ca; font-size: 13px;">
+								<?php
+								printf(
+									/* translators: %d: number of tasks */
+									esc_html__( '%d task(s) currently pending or running in WooCommerce Action Scheduler.', 'product-image-upscale' ),
+									$pending_tasks
+								);
+								?>
+							</p>
+						</div>
+					</div>
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=in-progress' ) ); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary" style="background: #4f46e5; border-color: #4f46e5; font-weight: 600; white-space: nowrap;">
+						<?php esc_html_e( 'View Queue in Action Scheduler', 'product-image-upscale' ); ?> &rarr;
+					</a>
+				</div>
+			<?php endif; ?>
 
 			<!-- Audit Summary Stats Grid -->
 			<div id="piu-audit-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px;">
