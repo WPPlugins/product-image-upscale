@@ -333,7 +333,7 @@ class PRODAIIM_Admin {
 	 */
 	public function sanitize_threshold_factor( $value ) {
 		$value = intval( $value );
-		return in_array( $value, array( 800, 1000, 1200, 1500, 2048 ), true ) ? $value : 1000;
+		return in_array( $value, array( 500, 600, 800, 1000, 1200, 1500, 2048 ), true ) ? $value : 1000;
 	}
 
 	/**
@@ -606,6 +606,8 @@ class PRODAIIM_Admin {
 						<?php $low_res_threshold = get_option( 'prodaiim_low_res_threshold', 1000 ); ?>
 						<label for="prodaiim_low_res_threshold"><?php esc_html_e( 'Low-Resolution Threshold', 'product-image-upscale' ); ?></label>
 						<select id="prodaiim_low_res_threshold" name="prodaiim_low_res_threshold">
+							<option value="500" <?php selected( $low_res_threshold, 500 ); ?>><?php esc_html_e( '500px', 'product-image-upscale' ); ?></option>
+							<option value="600" <?php selected( $low_res_threshold, 600 ); ?>><?php esc_html_e( '600px', 'product-image-upscale' ); ?></option>
 							<option value="800" <?php selected( $low_res_threshold, 800 ); ?>><?php esc_html_e( '800px', 'product-image-upscale' ); ?></option>
 							<option value="1000" <?php selected( $low_res_threshold, 1000 ); ?>><?php esc_html_e( '1000px (Default)', 'product-image-upscale' ); ?></option>
 							<option value="1200" <?php selected( $low_res_threshold, 1200 ); ?>><?php esc_html_e( '1200px', 'product-image-upscale' ); ?></option>

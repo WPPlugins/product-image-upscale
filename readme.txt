@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.7
+Stable tag: 1.1.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,6 +146,10 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.1.8 =
+* Feature: Added 500px and 600px options to the Low-Resolution Threshold setting for stores with compact product thumbnail requirements.
+* Enhancement: Improved threshold validation and sanitization for customized catalog audit scans.
+
 = 1.1.7 =
 * Improvement: Streamlined Bulk Upscale Modal when opened from Image Audit — only displays targeted images and hides redundant store-wide statistics.
 * Improvement: Replaced ambiguous "all images in each product" scope with an explicit "Selected images only" indicator when targeting checked assets.
@@ -262,6 +266,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.8 =
+Adds 500px and 600px low-resolution threshold options in Settings for finer catalog audit control.
 
 = 1.1.7 =
 Improves Bulk Upscale Modal clarity for specific image selections, adds direct subscription management links, introduces persistent background queue monitoring on Image Audit, fixes progress bar math, and enables catalog audit scanning beyond 150 products. Highly recommended for all WooCommerce store owners.
