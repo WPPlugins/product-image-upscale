@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.8
+Stable tag: 1.1.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,6 +146,12 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.1.9 =
+* Feature: Added Failed Items Breakdown & Details viewer in Bulk Upscaler with direct product links and exact error messages.
+* Feature: Added 1-Click "Retry Failed" button in Bulk Upscaler to effortlessly re-run transient failures without re-scanning.
+* Enhancement: Added batch queue deduplication to prevent shared product images from being processed or counted multiple times.
+* Enhancement: Added automatic transient retry with exponential backoff on temporary server busy and rate-limit responses.
+
 = 1.1.8 =
 * Feature: Added 500px and 600px options to the Low-Resolution Threshold setting for stores with compact product thumbnail requirements.
 * Enhancement: Improved threshold validation and sanitization for customized catalog audit scans.
@@ -266,6 +272,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.1.9 =
+Adds Failed Items breakdown with direct product links and failure reasons, 1-click retry button for batch upscaling, and automatic queue deduplication for shared product images.
 
 = 1.1.8 =
 Adds 500px and 600px low-resolution threshold options in Settings for finer catalog audit control.

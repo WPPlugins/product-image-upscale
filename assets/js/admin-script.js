@@ -610,6 +610,9 @@ jQuery(document).ready(function ($) {
   var isBulkProcessing = false;
   var modalSelectedImageIds = {};
   var bulkSuccessImageIds = [];
+  var currentBulkQueue = [];
+  var currentBulkFailedItems = [];
+  var currentBulkOptions = {};
 
   // Intercept Bulk Action submit on Media Library and Products screen
   $(document).on('click', '#doaction, #doaction2', function (e) {
@@ -744,6 +747,7 @@ jQuery(document).ready(function ($) {
           '<div class="piu-bulk-progress-fill piu-media-progress-fill" style="width:0%; height: 100%; background: #6366f1; transition: width 0.2s ease;"></div>' +
         '</div>' +
         '<div class="piu-media-active-item" style="margin-top: 10px; font-size: 12px; color: #64748b;"></div>' +
+        '<div id="piu-media-failed-box" style="display:none; margin-top:12px;"></div>' +
       '</div>';
 
     var footerHtml =
@@ -792,6 +796,7 @@ jQuery(document).ready(function ($) {
     var currentIndex = 0;
     var successCount = 0;
     var failedCount = 0;
+    var mediaFailedItems = [];
 
     function processNextMedia() {
       if (!isBulkProcessing) return;
@@ -800,15 +805,44 @@ jQuery(document).ready(function ($) {
         isBulkProcessing = false;
         $progressFill.css('width', '100%');
         $progressPct.text('100%');
-        $progressText.html('<strong>' + escapeHtml(i18n.batch_completed || 'Batch upscale completed!') + '</strong> (' + successCount + ' succeeded, ' + failedCount + ' failed)');
+        var summaryHtml = '<strong>' + escapeHtml(i18n.batch_completed || 'Batch upscale completed!') + '</strong> (' + successCount + ' succeeded, ' + failedCount + ' failed)';
+        if (mediaFailedItems.length > 0) {
+          summaryHtml += ' <button type="button" class="piu-view-media-failed-toggle" style="background:none; border:none; color:#ef4444; font-weight:700; text-decoration:underline; cursor:pointer; padding:0 4px; font-size:12px;">' + escapeHtml(i18n.view_failed || 'View Failed Details') + '</button>';
+        }
+        $progressText.html(summaryHtml);
         $activeItem.empty();
 
-        $('.piu-bm-footer-right').html(
+        if (mediaFailedItems.length > 0) {
+          var failHtml =
+            '<div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px; margin-top: 10px;">' +
+              '<div style="font-weight:700; color:#ef4444; font-size:12px; margin-bottom:8px;">' + escapeHtml(i18n.failed_items_title || 'Failed Items Breakdown') + ' (' + mediaFailedItems.length + '):</div>' +
+              '<div style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">';
+          mediaFailedItems.forEach(function (f) {
+            failHtml +=
+              '<div style="display:flex; align-items:center; gap:8px; background:#ffffff; border:1px solid #fee2e2; border-radius:6px; padding:6px 10px; font-size:12px;">' +
+                (f.thumbSrc ? '<img src="' + escapeHtml(f.thumbSrc) + '" style="width:24px; height:24px; object-fit:cover; border-radius:4px; border:1px solid #e2e8f0; flex-shrink:0;">' : '') +
+                '<span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; color:#0f172a;">' + escapeHtml(f.title) + '</span>' +
+                '<span style="color:#dc2626; font-size:11px; font-weight:500;">' + escapeHtml(f.error) + '</span>' +
+              '</div>';
+          });
+          failHtml += '</div></div>';
+          $('#piu-media-failed-box').html(failHtml).slideDown(200);
+        }
+
+        var reloadBtn =
           '<button type="button" class="piu-btn-primary piu-bm-reload-btn" style="display: inline-flex; align-items: center; gap: 6px;">' +
             '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
             '<span>' + escapeHtml(i18n.close_and_reload || 'Close & Reload') + '</span>' +
-          '</button>'
-        );
+          '</button>';
+
+        var retryBtn = mediaFailedItems.length > 0
+          ? '<button type="button" class="piu-btn-secondary piu-media-retry-failed-btn" style="display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; border-color: #ef4444; color: #ef4444; font-weight:600;">' +
+              '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
+              '<span>' + escapeHtml(i18n.retry_failed || 'Retry Failed') + ' (' + mediaFailedItems.length + ')</span>' +
+            '</button>'
+          : '';
+
+        $('.piu-bm-footer-right').html(retryBtn + reloadBtn);
         return;
       }
 
@@ -848,6 +882,7 @@ jQuery(document).ready(function ($) {
             successCount++;
             $chip.css({ 'border-color': '#10b981', 'background': '#ecfdf5' });
             $chip.find('.piu-media-chip-status').html('<span style="color:#059669; font-weight:700;">✓</span>');
+            $chip.attr('title', 'Upscaled successfully');
             currentIndex++;
             processNextMedia();
           } else if (res.success && res.data && res.data.status === 'processing' && res.data.id) {
@@ -856,18 +891,26 @@ jQuery(document).ready(function ($) {
                 successCount++;
                 $chip.css({ 'border-color': '#10b981', 'background': '#ecfdf5' });
                 $chip.find('.piu-media-chip-status').html('<span style="color:#059669; font-weight:700;">✓</span>');
+                $chip.attr('title', 'Upscaled successfully');
               } else {
+                var errDetail = pollData && pollData.message ? pollData.message : (i18n.req_failed || 'Failed');
                 failedCount++;
                 $chip.css({ 'border-color': '#ef4444', 'background': '#fef2f2' });
                 $chip.find('.piu-media-chip-status').html('<span style="color:#dc2626; font-weight:700;">✗</span>');
+                $chip.attr('title', 'Failed: ' + errDetail);
+                mediaFailedItems.push({ id: item.id, title: item.title, thumbSrc: item.thumbSrc, error: errDetail });
               }
               currentIndex++;
               processNextMedia();
             });
           } else {
+            var failReason = res.data && res.data.message ? res.data.message : (i18n.req_failed || 'Failed');
             failedCount++;
             $chip.css({ 'border-color': '#ef4444', 'background': '#fef2f2' });
             $chip.find('.piu-media-chip-status').html('<span style="color:#dc2626; font-weight:700;">✗</span>');
+            $chip.attr('title', 'Failed: ' + failReason);
+            mediaFailedItems.push({ id: item.id, title: item.title, thumbSrc: item.thumbSrc, error: failReason });
+
             if (res.data && res.data.code === 'no_credits') {
               showCreditLimitModal(res.data.message);
               isBulkProcessing = false;
@@ -879,13 +922,37 @@ jQuery(document).ready(function ($) {
         },
         error: function () {
           failedCount++;
+          var netErr = i18n.req_failed || 'Network error';
           $chip.css({ 'border-color': '#ef4444', 'background': '#fef2f2' });
           $chip.find('.piu-media-chip-status').html('<span style="color:#dc2626; font-weight:700;">✗</span>');
+          $chip.attr('title', 'Failed: ' + netErr);
+          mediaFailedItems.push({ id: item.id, title: item.title, thumbSrc: item.thumbSrc, error: netErr });
           currentIndex++;
           processNextMedia();
         }
       });
     }
+
+    $(document).on('click', '.piu-view-media-failed-toggle', function (e) {
+      e.preventDefault();
+      $('#piu-media-failed-box').slideToggle(200);
+    });
+
+    $(document).on('click', '.piu-media-retry-failed-btn', function (e) {
+      e.preventDefault();
+      if (isBulkProcessing || !mediaFailedItems.length) return;
+      items = mediaFailedItems.slice();
+      mediaFailedItems = [];
+      total = items.length;
+      currentIndex = 0;
+      failedCount = 0;
+      isBulkProcessing = true;
+      $('#piu-media-failed-box').slideUp(150);
+      $progressFill.css('width', '5%');
+      $progressPct.text('0%');
+      $progressText.text(escapeHtml(i18n.retrying_failed || 'Retrying failed items...'));
+      processNextMedia();
+    });
 
     processNextMedia();
   });
@@ -1200,6 +1267,7 @@ jQuery(document).ready(function ($) {
         '</div>' +
         '<div class="piu-bulk-progress-bar"><div class="piu-bulk-progress-fill" style="width:0%;"></div></div>' +
         '<div class="piu-bm-active-item"></div>' +
+        '<div id="piu-bm-failed-box" style="display:none; margin-top:12px;"></div>' +
       '</div>';
 
     $content.show().html(statsHtml + bannerHtml + controlsHtml + queueInfoHtml + previewToolbarHtml + previewHtml + runtimeErrorHtml + progressHtml);
@@ -1238,20 +1306,28 @@ jQuery(document).ready(function ($) {
     syncModalSelectionToAuditTable();
   }
 
-  // Helper to compute candidates strictly based on user's active selections
+  // Helper to compute candidates strictly based on user's active selections (deduplicated by attachment ID)
   function getCandidateQueue() {
     if (!scannedData || !scannedData.products) return [];
 
     var queue = [];
+    var seenKeys = {};
+    var isSafeMode = $('#piu-bm-safe-mode').is(':checked');
+
     scannedData.products.forEach(function (p) {
       if (!p.images || !p.images.length) return;
 
       p.images.forEach(function (img) {
-        if (modalSelectedImageIds[img.id]) {
+        // In safe mode (duplication), each product needs its own reference linked.
+        // In replace mode (default), the file is overwritten in-place, so deduplicating by attachment ID prevents duplicate API work.
+        var key = isSafeMode ? (p.id + '_' + img.id) : String(img.id);
+        if (modalSelectedImageIds[img.id] && !seenKeys[key]) {
+          seenKeys[key] = true;
           queue.push({
             id: img.id,
             productId: p.id,
             productTitle: p.title,
+            productEditUrl: p.edit_url || '',
             role: img.role,
             thumbSrc: img.thumb_src,
           });
@@ -1602,12 +1678,26 @@ jQuery(document).ready(function ($) {
     var safeMode   = $('#piu-bm-safe-mode').is(':checked');
     var setPrimary = $('#piu-bm-set-primary').is(':checked');
 
+    currentBulkOptions = {
+      scale: scale,
+      texture: texture,
+      safeMode: safeMode,
+      setPrimary: setPrimary,
+    };
+    currentBulkFailedItems = [];
+
+    startBulkProcessing(queue, currentBulkOptions);
+  });
+
+  function startBulkProcessing(queue, options) {
     isBulkProcessing = true;
+    currentBulkQueue = queue;
 
     // Lock controls
     $('#piu-bm-scale, #piu-bm-texture, #piu-bm-image-scope, .piu-bm-options-grid input').attr('disabled', 'disabled');
-    $('.piu-bm-start-btn, .piu-bm-queue-bg-btn').attr('disabled', 'disabled').addClass('disabled');
+    $('.piu-bm-start-btn, .piu-bm-queue-bg-btn, .piu-bm-retry-failed-btn').attr('disabled', 'disabled').addClass('disabled');
     $('#piu-bm-runtime-error').hide().empty();
+    $('#piu-bm-failed-box').hide().empty();
 
     var $progressWrap = $('.piu-bm-progress-wrap');
     var $progressFill = $('.piu-bulk-progress-fill');
@@ -1632,12 +1722,23 @@ jQuery(document).ready(function ($) {
         isBulkProcessing = false;
         $progressFill.css('width', '100%');
         $progressPct.text('100%');
-        $progressText.html('<strong>' + escapeHtml(i18n.batch_completed || 'Batch upscale completed!') + '</strong> (' + successCount + ' succeeded, ' + failedCount + ' failed)');
+
+        var summaryHtml = '<strong>' + escapeHtml(i18n.batch_completed || 'Batch upscale completed!') + '</strong> (' + successCount + ' succeeded, ' + failedCount + ' failed)';
+        if (currentBulkFailedItems.length > 0) {
+          summaryHtml += ' <button type="button" class="piu-view-failed-toggle" style="background:none; border:none; color:#ef4444; font-weight:700; text-decoration:underline; cursor:pointer; padding:0 4px; font-size:12px;">' + escapeHtml(i18n.view_failed || 'View Failed Details') + '</button>';
+        }
+        $progressText.html(summaryHtml);
         $activeItem.empty();
+
+        if (currentBulkFailedItems.length > 0) {
+          renderBulkFailedBox();
+        } else {
+          $('#piu-bm-failed-box').hide().empty();
+        }
 
         // Swap action button to Reload Page or Re-scan Catalog
         var isAuditPage = $('#piu-audit-results-card').length > 0;
-        var btnHtml = isAuditPage
+        var primaryActionBtn = isAuditPage
           ? '<button type="button" class="piu-btn-primary piu-bm-rescan-btn">' +
               '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
               '<span>' + escapeHtml(i18n.re_audit_catalog || 'Re-scan Catalog') + '</span>' +
@@ -1646,7 +1747,15 @@ jQuery(document).ready(function ($) {
               '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
               '<span>' + escapeHtml(i18n.close_and_reload || 'Close & Reload') + '</span>' +
             '</button>';
-        $('.piu-bm-footer-right').html(btnHtml);
+
+        var retryBtn = currentBulkFailedItems.length > 0
+          ? '<button type="button" class="piu-btn-secondary piu-bm-retry-failed-btn" style="display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; border-color: #ef4444; color: #ef4444; font-weight: 600;">' +
+              '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>' +
+              '<span>' + escapeHtml(i18n.retry_failed || 'Retry Failed') + ' (' + currentBulkFailedItems.length + ')</span>' +
+            '</button>'
+          : '';
+
+        $('.piu-bm-footer-right').html(retryBtn + primaryActionBtn);
         return;
       }
 
@@ -1670,24 +1779,35 @@ jQuery(document).ready(function ($) {
         '</div>'
       );
 
-      runBulkItemUpscale(item, { scale: scale, texture: texture, safeMode: safeMode, setPrimary: setPrimary }, function (success, resData) {
+      runBulkItemUpscale(item, options, function (success, resData) {
         if (!isBulkProcessing) return;
 
         if (success) {
           successCount++;
           bulkSuccessImageIds.push(item.id);
           delete modalSelectedImageIds[item.id];
-          $chip.removeClass('piu-chip-active').addClass('piu-chip-success');
+          $chip.removeClass('piu-chip-active piu-chip-error').addClass('piu-chip-success');
           $chip.find('.piu-chip-warn').remove();
+          $chip.attr('title', 'Upscaled successfully');
           if (!$chip.find('.piu-chip-done').length) {
             $chip.append('<span class="piu-chip-done">✓</span>');
           }
         } else {
           failedCount++;
+          var errMsg = resData && resData.message ? resData.message : (i18n.req_failed || 'Upscale failed');
           $chip.removeClass('piu-chip-active').addClass('piu-chip-error');
+          $chip.attr('title', 'Failed: ' + errMsg);
+          currentBulkFailedItems.push({
+            id: item.id,
+            productId: item.productId,
+            productTitle: item.productTitle,
+            productEditUrl: item.productEditUrl || '',
+            role: item.role,
+            thumbSrc: item.thumbSrc,
+            error: errMsg,
+          });
 
           // Credit exhaustion / account block interception
-          var errMsg = resData && resData.message ? resData.message : '';
           var isNoCredits = (resData && resData.code === 'no_credits') || (errMsg && errMsg.toLowerCase().indexOf('credit') !== -1);
           var isBlocked = (resData && resData.code === 'account_blocked') || (errMsg && errMsg.toLowerCase().indexOf('blocked') !== -1);
 
@@ -1716,6 +1836,60 @@ jQuery(document).ready(function ($) {
     }
 
     processNextItem();
+  }
+
+  function renderBulkFailedBox() {
+    if (!currentBulkFailedItems || !currentBulkFailedItems.length) {
+      $('#piu-bm-failed-box').hide().empty();
+      return;
+    }
+
+    var html =
+      '<div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px; margin-top: 10px;">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+          '<span style="font-weight:700; color:#ef4444; font-size:12px;">' + escapeHtml(i18n.failed_items_title || 'Failed Items Breakdown') + ' (' + currentBulkFailedItems.length + '):</span>' +
+          '<button type="button" class="piu-view-failed-toggle" style="background:none; border:none; color:#64748b; font-size:11px; cursor:pointer; text-decoration:underline;">' + escapeHtml(i18n.hide_failed || 'Hide Details') + '</button>' +
+        '</div>' +
+        '<div style="max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">';
+
+    currentBulkFailedItems.forEach(function (f) {
+      var prodLink = f.productEditUrl
+        ? '<a href="' + escapeHtml(f.productEditUrl) + '" target="_blank" style="color:#6366f1; text-decoration:underline; font-weight:600;">' + escapeHtml(f.productTitle) + ' ↗</a>'
+        : '<span style="font-weight:600; color:#0f172a;">' + escapeHtml(f.productTitle) + '</span>';
+
+      html +=
+        '<div style="display:flex; align-items:center; gap:8px; background:#ffffff; border:1px solid #fee2e2; border-radius:6px; padding:6px 10px; font-size:12px;">' +
+          (f.thumbSrc ? '<img src="' + escapeHtml(f.thumbSrc) + '" style="width:28px; height:28px; object-fit:cover; border-radius:4px; border:1px solid #e2e8f0; flex-shrink:0;">' : '') +
+          '<div style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' +
+            prodLink + ' <span style="color:#64748b; font-size:11px;">(' + escapeHtml(f.role === 'primary' ? (i18n.chip_main || 'Main') : (i18n.chip_gallery || 'Gallery')) + ')</span>' +
+          '</div>' +
+          '<div style="color:#dc2626; font-size:11px; font-weight:500; text-align:right; max-width:48%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(f.error) + '">' +
+            escapeHtml(f.error) +
+          '</div>' +
+        '</div>';
+    });
+
+    html +=
+        '</div>' +
+      '</div>';
+
+    $('#piu-bm-failed-box').html(html).slideDown(200);
+  }
+
+  $(document).on('click', '.piu-view-failed-toggle', function (e) {
+    e.preventDefault();
+    $('#piu-bm-failed-box').slideToggle(200);
+  });
+
+  $(document).on('click', '.piu-bm-retry-failed-btn', function (e) {
+    e.preventDefault();
+    if (isBulkProcessing || !currentBulkFailedItems.length) return;
+
+    var retryQueue = currentBulkFailedItems.slice();
+    currentBulkFailedItems = [];
+    $('#piu-bm-failed-box').slideUp(150);
+
+    startBulkProcessing(retryQueue, currentBulkOptions);
   });
 
   // Single Bulk Item AJAX Runner
@@ -1740,14 +1914,31 @@ jQuery(document).ready(function ($) {
           } else if (res.data.status === 'processing' && res.data.id) {
             pollBulkItemStatus(res.data.id, item, options, 0, callback);
           } else {
-            callback(false, res.data);
+            callback(false, res.data || { message: i18n.req_failed || 'Unknown response' });
           }
         } else {
-          callback(false, res.data);
+          // Automatic single retry on transient rate-limiting or server load
+          var msg = res.data && res.data.message ? res.data.message : '';
+          var isTransient = (res.data && res.data.code === 'rate_limited') || /rate limit|busy|timeout|temporarily/i.test(msg);
+          if (isTransient && !item._retried) {
+            item._retried = true;
+            setTimeout(function () {
+              runBulkItemUpscale(item, options, callback);
+            }, 3000);
+            return;
+          }
+          callback(false, res.data || { message: msg || i18n.req_failed || 'Request failed' });
         }
       },
-      error: function () {
-        callback(false, { message: i18n.req_failed || 'Request failed' });
+      error: function (xhr, status) {
+        if (!item._retried && (status === 'timeout' || xhr.status === 429 || xhr.status === 502 || xhr.status === 503 || xhr.status === 504)) {
+          item._retried = true;
+          setTimeout(function () {
+            runBulkItemUpscale(item, options, callback);
+          }, 3000);
+          return;
+        }
+        callback(false, { message: i18n.req_failed || 'Network request failed' });
       },
     });
   }
@@ -1755,7 +1946,7 @@ jQuery(document).ready(function ($) {
   function pollBulkItemStatus(imageId, item, options, attempt, callback) {
     if (!isBulkProcessing) return;
     if (attempt >= MAX_POLL_ATTEMPTS) {
-      callback(false, { message: i18n.timeout || 'Timeout' });
+      callback(false, { message: i18n.timeout || 'Timeout waiting for image status' });
       return;
     }
 
@@ -1782,10 +1973,12 @@ jQuery(document).ready(function ($) {
             } else if (res.data.status === 'processing') {
               pollBulkItemStatus(imageId, item, options, attempt + 1, callback);
             } else {
-              callback(false, res.data);
+              var failMsg = res.data && res.data.message ? res.data.message : (i18n.failed || 'Upscale failed');
+              callback(false, { message: failMsg });
             }
           } else {
-            callback(false, res.data);
+            var errMsg = res.data && res.data.message ? res.data.message : (i18n.check_fail || 'Status check failed');
+            callback(false, { message: errMsg });
           }
         },
         error: function () {

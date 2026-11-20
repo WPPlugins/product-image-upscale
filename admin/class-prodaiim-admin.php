@@ -114,6 +114,11 @@ class PRODAIIM_Admin {
 				'select_at_least'         => __( 'Please select at least one image to upscale.', 'product-image-upscale' ),
 				'select_at_least_product' => __( 'Please select at least one product to upscale images.', 'product-image-upscale' ),
 				'batch_completed'         => __( 'Batch upscale completed!', 'product-image-upscale' ),
+				'view_failed'             => __( 'View Failed Details', 'product-image-upscale' ),
+				'hide_failed'             => __( 'Hide Failed Details', 'product-image-upscale' ),
+				'retry_failed'            => __( 'Retry Failed', 'product-image-upscale' ),
+				'retrying_failed'         => __( 'Retrying failed items...', 'product-image-upscale' ),
+				'failed_items_title'      => __( 'Failed Items Breakdown', 'product-image-upscale' ),
 				'primary_updated'         => __( 'Primary Image Updated', 'product-image-upscale' ),
 				'reload_page'             => __( 'Reload Page', 'product-image-upscale' ),
 				'close_and_reload'        => __( 'Close & Reload', 'product-image-upscale' ),
@@ -2159,7 +2164,8 @@ class PRODAIIM_Admin {
 		}
 
 		wp_send_json_success( array(
-			'status' => $result['status'],
+			'status'  => $result['status'],
+			'message' => ! empty( $result['message'] ) ? $result['message'] : __( 'Upscale failed on server.', 'product-image-upscale' ),
 		));
 	}
 

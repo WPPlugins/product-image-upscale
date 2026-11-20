@@ -170,7 +170,8 @@ class PRODAIIM_API {
             return array(
                 'success' => true,
                 'status'  => $data['status'],
-                'output'  => isset($data['outputUrl']) ? $data['outputUrl'] : null
+                'output'  => isset($data['outputUrl']) ? $data['outputUrl'] : null,
+                'message' => isset($data['message']) ? $data['message'] : ( isset($data['error']) ? $data['error'] : '' ),
             );
         }
 
