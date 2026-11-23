@@ -61,7 +61,7 @@ class PRODAIIM_API {
             // Fetch bytes server-side so API receives bytes directly and never has to crawl the store.
             $remote_img = wp_remote_get( $image_url, array(
                 'timeout'    => 15,
-                'sslverify'  => false,
+                'sslverify'  => apply_filters( 'prodaiim_sslverify', true ),
                 'user-agent' => 'ProductImageUpscale/' . PRODAIIM_VERSION,
             ) );
             if ( ! is_wp_error( $remote_img ) && 200 === wp_remote_retrieve_response_code( $remote_img ) ) {

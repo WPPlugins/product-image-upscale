@@ -1631,6 +1631,9 @@ jQuery(document).ready(function ($) {
   // Action Scheduler Background Submission
   $(document).on('click', '.piu-bm-queue-bg-btn', function (e) {
     e.preventDefault();
+    var $btn = $(this);
+    if ($btn.prop('disabled')) return;
+
     var scale     = $('#piu-bm-scale').val() || 2;
     var texture   = $('#piu-bm-texture').val() || '';
     var safeMode  = $('#piu-bm-safe-mode').is(':checked') ? 'true' : 'false';
@@ -1640,27 +1643,60 @@ jQuery(document).ready(function ($) {
     var skipUpscaled = $('#piu-bm-skip-upscaled').is(':checked') ? 'true' : 'false';
     var onlyLowRes   = $('#piu-bm-only-low-res').is(':checked') ? 'true' : 'false';
 
-    var $form = $('#posts-filter');
-    if (!$form.length) {
-      $form = $('form').has('select[name="action"]');
+    // Collect product IDs and selected image IDs
+    var productIds = [];
+    var selectedImgIds = [];
+    if (scannedData && scannedData.products) {
+      scannedData.products.forEach(function (p) {
+        if (p.id && productIds.indexOf(parseInt(p.id, 10)) === -1) {
+          productIds.push(parseInt(p.id, 10));
+        }
+      });
+    } else {
+      $('.piu-audit-product-cb:checked').each(function () {
+        var pid = parseInt($(this).val(), 10);
+        if (pid && productIds.indexOf(pid) === -1) productIds.push(pid);
+      });
     }
 
-    // Append config inputs
-    $form.find('.piu-bg-temp-input').remove();
-    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_scale" value="' + escapeHtml(scale) + '">');
-    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_texture" value="' + escapeHtml(texture) + '">');
-    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_safe_mode" value="' + escapeHtml(safeMode) + '">');
-    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_scope" value="' + escapeHtml(scope) + '">');
-    
-    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_set_primary" value="' + escapeHtml(setPrimary) + '">');
-    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_skip_upscaled" value="' + escapeHtml(skipUpscaled) + '">');
-    $form.append('<input type="hidden" class="piu-bg-temp-input" name="prodaiim_bulk_only_low_res" value="' + escapeHtml(onlyLowRes) + '">');
+    if (modalSelectedImageIds) {
+      Object.keys(modalSelectedImageIds).forEach(function (id) {
+        if (modalSelectedImageIds[id]) {
+          selectedImgIds.push(parseInt(id, 10));
+        }
+      });
+    }
 
-    // Ensure bulk action value is set
-    $('select[name="action"], select[name="action2"]').val('prodaiim_bulk_upscale_products');
+    var originalBtnText = $btn.text();
+    $btn.prop('disabled', true).text(i18n.queueing || 'Queueing in background...');
 
-    $('#piu-bulk-modal-backdrop').fadeOut(150);
-    $form.submit();
+    $.post(prodaiim_ajax.ajax_url, {
+      action: 'prodaiim_queue_background_upscale',
+      nonce: prodaiim_ajax.nonce,
+      scale: scale,
+      texture: texture,
+      safe_mode: safeMode,
+      scope: scope,
+      set_primary: setPrimary,
+      skip_upscaled: skipUpscaled,
+      only_low_res: onlyLowRes,
+      product_ids: productIds,
+      selected_image_ids: selectedImgIds
+    }).done(function (res) {
+      $btn.prop('disabled', false).text(originalBtnText);
+      if (res && res.success) {
+        alert(res.data && res.data.message ? res.data.message : 'Successfully queued for background upscaling.');
+        $('#piu-bulk-modal-backdrop').fadeOut(200);
+        if (typeof window.location.reload === 'function') {
+          window.location.reload();
+        }
+      } else {
+        alert(res && res.data && res.data.message ? res.data.message : 'Failed to queue background jobs.');
+      }
+    }).fail(function () {
+      $btn.prop('disabled', false).text(originalBtnText);
+      alert('Network error while scheduling background jobs.');
+    });
   });
 
   // Start Live In-Modal Bulk Upscale
@@ -2046,7 +2082,7 @@ jQuery(document).ready(function ($) {
               $.each(prod.low_res_images, function (j, img) {
                 totalImages++;
                 
-                var filename = img.url.split('/').pop() || 'image.jpg';
+                var filename = img.filename || img.url.split('/').pop() || 'image.jpg';
                 var delta = img.width + 'x' + img.height + ' → 4K';
 
                 var tr = '<tr style="border-bottom: 1px solid #f1f5f9;" class="piu-audit-row">' +

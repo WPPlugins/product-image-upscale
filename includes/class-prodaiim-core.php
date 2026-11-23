@@ -96,6 +96,9 @@ class PRODAIIM_Core {
 		// Catalog Audit & Credits Feedback Handlers
 		add_action( 'wp_ajax_prodaiim_catalog_audit', array( $plugin_admin, 'ajax_catalog_audit' ) );
 		add_action( 'wp_ajax_prodaiim_request_credits', array( $plugin_admin, 'ajax_request_credits' ) );
+		add_action( 'wp_ajax_prodaiim_queue_background_upscale', array( $plugin_admin, 'ajax_queue_background_upscale' ) );
+		add_action( 'wp_ajax_prodaiim_start_checkout', array( $plugin_admin, 'ajax_start_checkout' ) );
+		add_action( 'admin_post_prodaiim_checkout', array( $plugin_admin, 'admin_post_checkout' ) );
 
 		// REST API Routes
 		add_action( 'rest_api_init', array( $plugin_admin, 'register_rest_routes' ) );
@@ -103,15 +106,16 @@ class PRODAIIM_Core {
 		// Add Settings link to plugin list
 		add_filter( 'plugin_action_links_' . PRODAIIM_PLUGIN_BASENAME, array( $plugin_admin, 'add_action_links' ) );
 
-		// Action Scheduler background attachment upscaling
+		// Action Scheduler background attachment upscaling & async status polling
 		add_action( 'prodaiim_process_background_attachment_upscale', array( $plugin_admin, 'process_background_attachment_upscale' ), 10, 3 );
+		add_action( 'prodaiim_poll_processing_job', array( $plugin_admin, 'process_poll_processing_job' ), 10, 8 );
 
 		// WooCommerce-specific hooks (only when WooCommerce is active)
 		if ( self::is_woocommerce_active() ) {
 			add_action( 'add_meta_boxes_product', array( $plugin_admin, 'add_product_upscale_meta_box' ) );
 			add_filter( 'bulk_actions-edit-product', array( $plugin_admin, 'register_product_bulk_actions' ) );
 			add_filter( 'handle_bulk_actions-edit-product', array( $plugin_admin, 'handle_product_bulk_actions' ), 10, 3 );
-			add_action( 'prodaiim_process_background_product_upscale', array( $plugin_admin, 'process_background_product_upscale' ), 10, 8 );
+			add_action( 'prodaiim_process_background_product_upscale', array( $plugin_admin, 'process_background_product_upscale' ), 10, 9 );
 			add_action( 'save_post_product', array( $plugin_admin, 'maybe_autopilot_product_upscale' ), 20, 3 );
 		}
 	}

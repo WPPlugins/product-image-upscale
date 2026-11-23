@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.1.9
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,6 +146,19 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.2.0 =
+* Fix: Background jobs now automatically poll and process asynchronous predictions with status "processing" instead of dropping images.
+* Fix: Resolved issue where "Queue in Background" button failed to trigger jobs on the Media -> Image Audit screen.
+* Fix: Unified low-resolution threshold logic across Catalog Audit, Bulk Modal, Action Scheduler workers, and Auto-Pilot (e.g. 800x400 non-square images).
+* Fix: Background queue now strictly respects individual image selections and exclusions made within the bulk upscale modal.
+* Fix: Corrected meta key typo in queue count calculation from _prodaiim_upscaled to _prodaiim_is_upscaled.
+* Fix: Image Audit table now displays original full-size image filenames instead of intermediate thumbnail filenames.
+* Fix: Automatically pause queued background tasks and display dismissible admin notice when account runs out of image credits.
+* Fix: Added automatic backup preservation of original file and format conversion (e.g. PNG output for JPEG target) before in-place replacement.
+* Security: Replaced URL query parameter API key transmission with secure server-to-server checkout redirection.
+* Security: Re-enabled default TLS verification on remote fallback image downloads with developer filter override.
+* Extensibility: Added new action and filter hooks: prodaiim_is_low_res, prodaiim_image_upscaled, prodaiim_catalog_audit_query_args, and prodaiim_queue_paused_no_credits.
+
 = 1.1.9 =
 * Feature: Added Failed Items Breakdown & Details viewer in Bulk Upscaler with direct product links and exact error messages.
 * Feature: Added 1-Click "Retry Failed" button in Bulk Upscaler to effortlessly re-run transient failures without re-scanning.
@@ -272,6 +285,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Recommended upgrade: includes background polling for async processing, modal selection fixes, low-res threshold consistency, secure checkout flows, and original file preservation.
 
 = 1.1.9 =
 Adds Failed Items breakdown with direct product links and failure reasons, 1-click retry button for batch upscaling, and automatic queue deduplication for shared product images.
