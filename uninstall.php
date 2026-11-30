@@ -12,6 +12,10 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 // Remove plugin options.
 delete_option( 'prodaiim_api_key' );
 delete_option( 'prodaiim_upscale_factor' );
+delete_option( 'prodaiim_low_res_threshold' );
+delete_option( 'prodaiim_safe_mode' );
+delete_option( 'prodaiim_webp_output' );
+delete_option( '_prodaiim_pending_cleanup' );
 
 // Remove post meta from all attachments.
 global $wpdb;

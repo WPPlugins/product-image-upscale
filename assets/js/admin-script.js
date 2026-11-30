@@ -331,6 +331,14 @@ jQuery(document).ready(function ($) {
           '</svg>' +
           '<span>' + escapeHtml(i18n.upscaled || 'Upscaled') + '</span>' +
         '</div>';
+      if (data && data.webp_protected && data.warning_message) {
+        var cleanupUrl = (window.prodaiim_ajax && window.prodaiim_ajax.cleanup_url) ? window.prodaiim_ajax.cleanup_url : '';
+        upscaledPillHtml +=
+          '<div class="piu-webp-protected-note">' +
+            '<span>' + escapeHtml(data.warning_message) + '</span>' +
+            (cleanupUrl ? ' <a href="' + escapeHtml(cleanupUrl) + '">' + escapeHtml(i18n.review_cleanup || 'Review in Old Image Cleanup') + ' &rarr;</a>' : '') +
+          '</div>';
+      }
       $wrapper.replaceWith(upscaledPillHtml);
       return;
     }
@@ -338,12 +346,26 @@ jQuery(document).ready(function ($) {
     // Product meta box card: show upscaled badge permanently on the card
     $wrapper.find('.piu-upscale-btn span').text(i18n.upscaled || 'Upscaled!');
     $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-primary').addClass('piu-btn-secondary');
-    $wrapper.find('.piu-feedback').html('<span style="color:#10b981; font-size:12px;">' + escapeHtml(i18n.upscaled || 'Upscaled') + '</span>');
-    setTimeout(function() {
-      $wrapper.find('.piu-upscale-btn span').text(i18n.upscale || 'Upscale');
-      $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-secondary').addClass('piu-btn-primary');
-      $wrapper.find('.piu-feedback').empty();
-    }, 3000);
+    if (data && data.webp_protected && data.warning_message) {
+      var cardCleanupUrl = (window.prodaiim_ajax && window.prodaiim_ajax.cleanup_url) ? window.prodaiim_ajax.cleanup_url : '';
+      $wrapper.find('.piu-feedback').html(
+        '<div class="piu-webp-protected-note">' +
+          '<span>' + escapeHtml(data.warning_message) + '</span>' +
+          (cardCleanupUrl ? ' <a href="' + escapeHtml(cardCleanupUrl) + '" target="_blank" rel="noopener">' + escapeHtml(i18n.review_cleanup || 'Review in Old Image Cleanup') + ' &rarr;</a>' : '') +
+        '</div>'
+      );
+      setTimeout(function() {
+        $wrapper.find('.piu-upscale-btn span').text(i18n.upscale || 'Upscale');
+        $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-secondary').addClass('piu-btn-primary');
+      }, 3000);
+    } else {
+      $wrapper.find('.piu-feedback').html('<span style="color:#10b981; font-size:12px;">' + escapeHtml(i18n.upscaled || 'Upscaled') + '</span>');
+      setTimeout(function() {
+        $wrapper.find('.piu-upscale-btn span').text(i18n.upscale || 'Upscale');
+        $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-secondary').addClass('piu-btn-primary');
+        $wrapper.find('.piu-feedback').empty();
+      }, 3000);
+    }
 
     if (!data) return;
 
@@ -796,6 +818,7 @@ jQuery(document).ready(function ($) {
     var currentIndex = 0;
     var successCount = 0;
     var failedCount = 0;
+    var webpProtectedCount = 0;
     var mediaFailedItems = [];
 
     function processNextMedia() {
@@ -810,7 +833,17 @@ jQuery(document).ready(function ($) {
           summaryHtml += ' <button type="button" class="piu-view-media-failed-toggle" style="background:none; border:none; color:#ef4444; font-weight:700; text-decoration:underline; cursor:pointer; padding:0 4px; font-size:12px;">' + escapeHtml(i18n.view_failed || 'View Failed Details') + '</button>';
         }
         $progressText.html(summaryHtml);
-        $activeItem.empty();
+        if (webpProtectedCount > 0) {
+          var mediaCleanupUrl = (window.prodaiim_ajax && window.prodaiim_ajax.cleanup_url) ? window.prodaiim_ajax.cleanup_url : '';
+          $activeItem.html(
+            '<div class="piu-webp-protected-note">' +
+              escapeHtml(webpProtectedCount + ' image(s) kept their original URL because hardcoded references were found and created WebP copies instead.') +
+              (mediaCleanupUrl ? ' <a href="' + escapeHtml(mediaCleanupUrl) + '" target="_blank" rel="noopener">' + escapeHtml(i18n.review_cleanup || 'Review in Old Image Cleanup') + ' &rarr;</a>' : '') +
+            '</div>'
+          );
+        } else {
+          $activeItem.empty();
+        }
 
         if (mediaFailedItems.length > 0) {
           var failHtml =
@@ -880,18 +913,24 @@ jQuery(document).ready(function ($) {
 
           if (res.success && res.data && res.data.status === 'succeeded') {
             successCount++;
+            if (res.data.webp_protected) {
+              webpProtectedCount++;
+            }
             $chip.css({ 'border-color': '#10b981', 'background': '#ecfdf5' });
             $chip.find('.piu-media-chip-status').html('<span style="color:#059669; font-weight:700;">✓</span>');
-            $chip.attr('title', 'Upscaled successfully');
+            $chip.attr('title', res.data.warning_message || 'Upscaled successfully');
             currentIndex++;
             processNextMedia();
           } else if (res.success && res.data && res.data.status === 'processing' && res.data.id) {
             pollBulkItemStatus(res.data.id, { id: item.id, productId: 0, role: '' }, { scale: scale, safeMode: safeMode, setPrimary: false }, 0, function (ok, pollData) {
               if (ok) {
                 successCount++;
+                if (pollData && pollData.webp_protected) {
+                  webpProtectedCount++;
+                }
                 $chip.css({ 'border-color': '#10b981', 'background': '#ecfdf5' });
                 $chip.find('.piu-media-chip-status').html('<span style="color:#059669; font-weight:700;">✓</span>');
-                $chip.attr('title', 'Upscaled successfully');
+                $chip.attr('title', (pollData && pollData.warning_message) ? pollData.warning_message : 'Upscaled successfully');
               } else {
                 var errDetail = pollData && pollData.message ? pollData.message : (i18n.req_failed || 'Failed');
                 failedCount++;
@@ -1747,6 +1786,7 @@ jQuery(document).ready(function ($) {
     var currentIndex = 0;
     var successCount = 0;
     var failedCount  = 0;
+    var webpProtectedCount = 0;
 
     function processNextItem() {
       if (!isBulkProcessing) {
@@ -1764,7 +1804,17 @@ jQuery(document).ready(function ($) {
           summaryHtml += ' <button type="button" class="piu-view-failed-toggle" style="background:none; border:none; color:#ef4444; font-weight:700; text-decoration:underline; cursor:pointer; padding:0 4px; font-size:12px;">' + escapeHtml(i18n.view_failed || 'View Failed Details') + '</button>';
         }
         $progressText.html(summaryHtml);
-        $activeItem.empty();
+        if (webpProtectedCount > 0) {
+          var bulkCleanupUrl = (window.prodaiim_ajax && window.prodaiim_ajax.cleanup_url) ? window.prodaiim_ajax.cleanup_url : '';
+          $activeItem.html(
+            '<div class="piu-webp-protected-note">' +
+              escapeHtml(webpProtectedCount + ' image(s) kept their original URL because hardcoded references were found and created WebP copies instead.') +
+              (bulkCleanupUrl ? ' <a href="' + escapeHtml(bulkCleanupUrl) + '" target="_blank" rel="noopener">' + escapeHtml(i18n.review_cleanup || 'Review in Old Image Cleanup') + ' &rarr;</a>' : '') +
+            '</div>'
+          );
+        } else {
+          $activeItem.empty();
+        }
 
         if (currentBulkFailedItems.length > 0) {
           renderBulkFailedBox();
@@ -1820,6 +1870,9 @@ jQuery(document).ready(function ($) {
 
         if (success) {
           successCount++;
+          if (resData && resData.webp_protected) {
+            webpProtectedCount++;
+          }
           bulkSuccessImageIds.push(item.id);
           delete modalSelectedImageIds[item.id];
           $chip.removeClass('piu-chip-active piu-chip-error').addClass('piu-chip-success');
@@ -2331,5 +2384,149 @@ jQuery(document).ready(function ($) {
       $('#piu-run-audit-btn').trigger('click');
     }, 100);
   }
+
+  /* =============================================
+     WebP Replace Mode Notice (Progressive Disclosure)
+     ============================================= */
+  function syncWebpReplaceNotice() {
+    var $notice = $('#piu-webp-replace-notice');
+    if (!$notice.length) return;
+    var webpOn = $('#prodaiim_webp_output').is(':checked');
+    var safeModeVal = $('input[name="prodaiim_safe_mode"]:checked').val();
+    var isReplaceMode = (safeModeVal === '0' || safeModeVal === undefined);
+    if (webpOn && isReplaceMode) {
+      $notice.slideDown(150);
+    } else {
+      $notice.slideUp(150);
+    }
+  }
+
+  $(document).on('change', '#prodaiim_webp_output, input[name="prodaiim_safe_mode"]', syncWebpReplaceNotice);
+
+  /* =============================================
+     Old Image Cleanup (Settings Page)
+     ============================================= */
+  function updateCleanupBadge(count) {
+    var $badge = $('#piu-cleanup-count-badge');
+    if (!$badge.length) return;
+    $badge.text(count + ' Pending');
+    if (count > 0) {
+      $badge.css({ background: '#fef3c7', color: '#92400e', 'border-color': '#fde68a' });
+    } else {
+      $badge.css({ background: '#f1f5f9', color: '#475569', 'border-color': '#cbd5e1' });
+    }
+  }
+
+  function showCleanupFeedback(message, isError) {
+    var $fb = $('#piu-cleanup-feedback');
+    if (!$fb.length) return;
+    $fb.html(
+      '<div class="piu-webp-notice ' + (isError ? 'piu-webp-notice-warn' : 'piu-webp-notice-success') + '">' +
+        escapeHtml(message) +
+      '</div>'
+    ).slideDown(150);
+  }
+
+  $(document).on('click', '#piu-rescan-cleanup-btn', function (e) {
+    e.preventDefault();
+    var $btn = $(this);
+    if ($btn.prop('disabled')) return;
+
+    $btn.prop('disabled', true);
+    $btn.find('span').text(i18n.rescanning_links || 'Re-scanning...');
+    $('#piu-cleanup-feedback').hide().empty();
+
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_rescan_cleanup',
+        nonce: window.prodaiim_ajax.nonce,
+      },
+      success: function (res) {
+        $btn.prop('disabled', false);
+        $btn.find('span').text(i18n.rescan_links || 'Re-Scan Links');
+        if (res && res.success && res.data) {
+          $('#piu-cleanup-list-container').html(res.data.html || '');
+          updateCleanupBadge(typeof res.data.count === 'number' ? res.data.count : 0);
+          showCleanupFeedback('Reference scan completed.', false);
+        } else {
+          showCleanupFeedback((res && res.data && res.data.message) ? res.data.message : (i18n.req_failed || 'Request failed'), true);
+        }
+      },
+      error: function () {
+        $btn.prop('disabled', false);
+        $btn.find('span').text(i18n.rescan_links || 'Re-Scan Links');
+        showCleanupFeedback(i18n.req_failed || 'Request failed', true);
+      },
+    });
+  });
+
+  $(document).on('click', '.piu-cleanup-remove-btn', function (e) {
+    e.preventDefault();
+    var $btn = $(this);
+    if ($btn.prop('disabled')) return;
+
+    var oldId = parseInt($btn.data('old-id'), 10);
+    if (!oldId) return;
+
+    if (!window.confirm(i18n.confirm_remove_old || 'Permanently delete this old image and its backup from the Media Library?')) {
+      return;
+    }
+
+    $btn.prop('disabled', true).text(i18n.removing_old_image || 'Removing...');
+    $('#piu-cleanup-feedback').hide().empty();
+
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_remove_old_image',
+        nonce: window.prodaiim_ajax.nonce,
+        old_attach_id: oldId,
+      },
+      success: function (res) {
+        if (res && res.success && res.data) {
+          $('#piu-cleanup-list-container').html(res.data.html || '');
+          updateCleanupBadge(typeof res.data.count === 'number' ? res.data.count : 0);
+          showCleanupFeedback(res.data.message || 'Old image deleted safely.', false);
+        } else {
+          $btn.prop('disabled', false).text(i18n.remove_old_image || 'Remove Old Image');
+          if (res && res.data && res.data.html) {
+            $('#piu-cleanup-list-container').html(res.data.html);
+          }
+          if (res && res.data && typeof res.data.count === 'number') {
+            updateCleanupBadge(res.data.count);
+          }
+          showCleanupFeedback((res && res.data && res.data.message) ? res.data.message : (i18n.req_failed || 'Request failed'), true);
+        }
+      },
+      error: function () {
+        $btn.prop('disabled', false).text(i18n.remove_old_image || 'Remove Old Image');
+        showCleanupFeedback(i18n.req_failed || 'Request failed', true);
+      },
+    });
+  });
+
+  $(document).on('click', '.piu-cleanup-copy-url', function (e) {
+    e.preventDefault();
+    var $btn = $(this);
+    var url = $btn.data('url');
+    if (!url) return;
+
+    var origText = $btn.text();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        $btn.text(i18n.copied || 'Copied!');
+        setTimeout(function () { $btn.text(origText); }, 1500);
+      });
+    } else {
+      var $temp = $('<input type="text">').val(url).appendTo('body').select();
+      document.execCommand('copy');
+      $temp.remove();
+      $btn.text(i18n.copied || 'Copied!');
+      setTimeout(function () { $btn.text(origText); }, 1500);
+    }
+  });
 
 });

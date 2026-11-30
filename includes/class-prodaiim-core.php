@@ -93,11 +93,13 @@ class PRODAIIM_Core {
         // Admin Notices (Bulk operation feedback)
         add_action( 'admin_notices', array( $plugin_admin, 'display_bulk_admin_notices' ) );
 
-		// Catalog Audit & Credits Feedback Handlers
+		// Catalog Audit, Cleanup & Credits Feedback Handlers
 		add_action( 'wp_ajax_prodaiim_catalog_audit', array( $plugin_admin, 'ajax_catalog_audit' ) );
 		add_action( 'wp_ajax_prodaiim_request_credits', array( $plugin_admin, 'ajax_request_credits' ) );
 		add_action( 'wp_ajax_prodaiim_queue_background_upscale', array( $plugin_admin, 'ajax_queue_background_upscale' ) );
 		add_action( 'wp_ajax_prodaiim_start_checkout', array( $plugin_admin, 'ajax_start_checkout' ) );
+		add_action( 'wp_ajax_prodaiim_rescan_cleanup', array( $plugin_admin, 'ajax_rescan_cleanup' ) );
+		add_action( 'wp_ajax_prodaiim_remove_old_image', array( $plugin_admin, 'ajax_remove_old_image' ) );
 		add_action( 'admin_post_prodaiim_checkout', array( $plugin_admin, 'admin_post_checkout' ) );
 
 		// REST API Routes

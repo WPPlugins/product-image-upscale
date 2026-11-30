@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -146,6 +146,14 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 
 == Changelog ==
 
+= 1.2.1 =
+* Feature: Added optional "Convert Upscaled Images to WebP" setting (with server GD/Imagick capability badge) to encode upscaled outputs as lightweight .webp files.
+* Feature: Added Replace Mode URL Protection — scans posts, pages, and page builder metadata (such as Elementor) before converting an attachment to .webp in-place, preserving the original file and creating a .webp duplicate + WooCommerce product/variation swap whenever hardcoded URLs are detected.
+* Feature: Added Settings -> Old Image Cleanup panel to review preserved files, copy canonical .webp URLs, re-scan post/WooCommerce references, and delete old attachments only after zero active references remain.
+* Fix: Resolved format conversion bug where saved temp paths could discard converted image files during in-place replacement or Safe Duplication.
+* Fix: Fixed Settings page Account & Subscription Status panel showing "Connect your API Key to view live balance" on normal page loads even when an API key was saved, and added clearer top-up credit balance formatting.
+* Security: Enforced administrator permissions and pending-cleanup queue membership validation before removing old cleanup images.
+
 = 1.2.0 =
 * Fix: Background jobs now automatically poll and process asynchronous predictions with status "processing" instead of dropping images.
 * Fix: Resolved issue where "Queue in Background" button failed to trigger jobs on the Media -> Image Audit screen.
@@ -285,6 +293,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Adds optional WebP output conversion with hardcoded URL protection for posts and Elementor, an Old Image Cleanup workflow in Settings, reliable format conversion during replacement/duplication, and fixes live credit balance display in Settings.
 
 = 1.2.0 =
 Recommended upgrade: includes background polling for async processing, modal selection fixes, low-res threshold consistency, secure checkout flows, and original file preservation.

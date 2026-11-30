@@ -127,6 +127,7 @@ class PRODAIIM_Admin {
 			'has_action_scheduler' => function_exists( 'as_schedule_single_action' ),
 			'default_safe_mode'    => (bool) get_option( 'prodaiim_safe_mode', 0 ),
 			'default_scale'        => (int) get_option( 'prodaiim_upscale_factor', 2 ),
+			'cleanup_url'          => admin_url( 'upload.php?page=product-image-upscale#piu-cleanup-card' ),
 			'i18n'     => array(
 				// Single upscale states
 				'requesting'              => __( 'Requesting...', 'product-image-upscale' ),
@@ -221,6 +222,14 @@ class PRODAIIM_Admin {
 				'set_main_image'          => __( 'Set as Main Product Image', 'product-image-upscale' ),
 				'not_needed_overwrite'    => __( 'Not needed when overwriting original', 'product-image-upscale' ),
 				'cancel_confirm'          => __( 'Upscaling is in progress. Are you sure you want to cancel remaining items?', 'product-image-upscale' ),
+				// WebP & Old Image Cleanup
+				'rescanning_links'        => __( 'Re-scanning...', 'product-image-upscale' ),
+				'rescan_links'            => __( 'Re-Scan Links', 'product-image-upscale' ),
+				'removing_old_image'      => __( 'Removing...', 'product-image-upscale' ),
+				'remove_old_image'        => __( 'Remove Old Image', 'product-image-upscale' ),
+				'confirm_remove_old'      => __( 'Permanently delete this old image and its backup from the Media Library? Make sure you have already updated all references.', 'product-image-upscale' ),
+				'copied'                  => __( 'Copied!', 'product-image-upscale' ),
+				'review_cleanup'          => __( 'Review in Old Image Cleanup', 'product-image-upscale' ),
 			),
 		));
 	}
@@ -313,6 +322,12 @@ class PRODAIIM_Admin {
 		));
 
 		register_setting( 'prodaiim_settings_group', 'prodaiim_safe_mode', array(
+			'type'              => 'integer',
+			'sanitize_callback' => array( $this, 'sanitize_checkbox' ),
+			'default'           => 0,
+		));
+
+		register_setting( 'prodaiim_settings_group', 'prodaiim_webp_output', array(
 			'type'              => 'integer',
 			'sanitize_callback' => array( $this, 'sanitize_checkbox' ),
 			'default'           => 0,
@@ -451,14 +466,13 @@ class PRODAIIM_Admin {
 			</div>
 
 			<?php
-			$is_upgraded = isset( $_GET['upgraded'] );
-			if ( $is_upgraded ) {
-				$api_key = get_option( 'prodaiim_api_key', '' );
-				if ( ! empty( $api_key ) ) {
-					delete_transient( 'prodaiim_account_' . md5( $api_key ) );
-				}
+			$is_upgraded   = isset( $_GET['upgraded'] );
+			$force_refresh = $is_upgraded || isset( $_GET['settings-updated'] );
+			$api_key       = get_option( 'prodaiim_api_key', '' );
+			if ( $force_refresh && ! empty( $api_key ) ) {
+				delete_transient( 'prodaiim_account_' . md5( $api_key ) );
 			}
-			$account = $this->get_account_balance( $is_upgraded );
+			$account = $this->get_account_balance( $force_refresh );
 			$base_saas_url = self::get_saas_base_url();
 			$settings_upgrade_url = add_query_arg(
 				array(
@@ -539,7 +553,18 @@ class PRODAIIM_Admin {
 								<div style="font-size: 24px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 6px;">
 									<span><?php echo esc_html( number_format_i18n( $account['credits'] ) ); ?></span>
 									<span style="font-size: 14px; font-weight: 500; color: #64748b;">
-										/ <?php echo esc_html( number_format_i18n( $account['maxCredits'] ) ); ?> <?php esc_html_e( 'credits', 'product-image-upscale' ); ?>
+										<?php if ( ! empty( $account['purchasedCredits'] ) && (int) $account['purchasedCredits'] > 0 ) : ?>
+											<?php
+											printf(
+												/* translators: 1: monthly limit, 2: non-expiring top-up credits */
+												esc_html__( 'credits (%1$s monthly limit + %2$s top-up)', 'product-image-upscale' ),
+												esc_html( number_format_i18n( $account['maxCredits'] ) ),
+												esc_html( number_format_i18n( $account['purchasedCredits'] ) )
+											);
+											?>
+										<?php else : ?>
+											/ <?php echo esc_html( number_format_i18n( $account['maxCredits'] ) ); ?> <?php esc_html_e( 'credits', 'product-image-upscale' ); ?>
+										<?php endif; ?>
 									</span>
 								</div>
 							</div>
@@ -602,6 +627,14 @@ class PRODAIIM_Admin {
 				<?php endif; ?>
 			</div>
 
+			<?php
+			$pending_cleanup = $this->get_pending_cleanup_items();
+			$pending_count   = count( $pending_cleanup );
+			if ( $pending_count > 0 ) {
+				$this->render_cleanup_card( $pending_cleanup );
+			}
+			?>
+
 			<!-- Settings Card -->
 			<div class="piu-card">
 				<div class="piu-card-hd">
@@ -662,9 +695,45 @@ class PRODAIIM_Admin {
 								<input type="radio" name="prodaiim_safe_mode" value="1" <?php checked( $safe_mode_opt, 1 ); ?> style="margin-top: 2px;" />
 								<div>
 									<strong><?php esc_html_e( 'Safe Duplication', 'product-image-upscale' ); ?></strong>
-									<p class="piu-hint" style="margin: 2px 0 0;"><?php esc_html_e( 'Creates a new media attachment file with \'-upscaled-2x.png\' suffix and preserves the original file untouched.', 'product-image-upscale' ); ?></p>
+									<p class="piu-hint" style="margin: 2px 0 0;"><?php esc_html_e( 'Creates a new media attachment file with \'-upscaled-2x\' suffix and preserves the original file untouched.', 'product-image-upscale' ); ?></p>
 								</div>
 							</label>
+						</div>
+					</div>
+					<div class="piu-fld">
+						<?php
+						$webp_output_opt = (int) get_option( 'prodaiim_webp_output', 0 );
+						$webp_supported  = function_exists( 'wp_image_editor_supports' ) && wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) );
+						?>
+						<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;">
+							<div>
+								<label for="prodaiim_webp_output" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 8px;">
+									<span><?php esc_html_e( 'Convert Upscaled Images to WebP', 'product-image-upscale' ); ?></span>
+									<?php if ( $webp_supported ) : ?>
+										<span class="piu-badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 700;"><?php esc_html_e( 'Server Ready', 'product-image-upscale' ); ?></span>
+									<?php else : ?>
+										<span class="piu-badge" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 700;"><?php esc_html_e( 'Unsupported on Server', 'product-image-upscale' ); ?></span>
+									<?php endif; ?>
+								</label>
+								<p class="piu-hint" style="margin-top: 2px;">
+									<?php esc_html_e( 'Automatically encode upscaled outputs as lightweight .webp files for faster store loading.', 'product-image-upscale' ); ?>
+								</p>
+							</div>
+							<label class="piu-toggle-switch" title="<?php esc_attr_e( 'Toggle WebP Output', 'product-image-upscale' ); ?>">
+								<input type="checkbox" name="prodaiim_webp_output" id="prodaiim_webp_output" value="1" <?php checked( $webp_output_opt, 1 ); ?> />
+								<span class="piu-toggle-track"></span>
+							</label>
+						</div>
+						<?php if ( ! $webp_supported ) : ?>
+							<div class="piu-webp-notice piu-webp-notice-warn">
+								<strong><?php esc_html_e( 'WebP encoding unavailable:', 'product-image-upscale' ); ?></strong>
+								<?php esc_html_e( 'Your PHP GD/Imagick image editor does not support image/webp output. Upscaled images will safely fall back to their original format.', 'product-image-upscale' ); ?>
+							</div>
+						<?php endif; ?>
+						<?php $show_webp_replace_notice = ( 1 === $webp_output_opt && 0 === $safe_mode_opt ); ?>
+						<div id="piu-webp-replace-notice" class="piu-webp-notice piu-webp-notice-info" style="<?php echo $show_webp_replace_notice ? '' : 'display: none;'; ?>">
+							<strong><?php esc_html_e( 'Replace Mode URL Protection:', 'product-image-upscale' ); ?></strong>
+							<?php esc_html_e( 'Unused images convert to .webp in-place (with a backup kept). If an image URL is used in posts or Elementor, the original stays safe, a .webp duplicate is created instead, and it appears in Old Image Cleanup.', 'product-image-upscale' ); ?>
 						</div>
 					</div>
 					<!-- Auto-Pilot Card -->
@@ -746,6 +815,12 @@ class PRODAIIM_Admin {
 					</div>
 				</form>
 			</div>
+
+			<?php
+			if ( 0 === $pending_count ) {
+				$this->render_cleanup_card( $pending_cleanup );
+			}
+			?>
 
 			<?php
 			$credit_requests = get_option( 'prodaiim_credit_requests', array() );
@@ -1895,60 +1970,14 @@ class PRODAIIM_Admin {
 		}
 
 		if ( isset( $result['status'] ) && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
-			if ( $replace ) {
-				if ( is_multisite() && $owner_blog_id !== get_current_blog_id() ) {
-					switch_to_blog( $owner_blog_id );
-					$this->replace_attachment_file( $post_id, $result['output'] );
-					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
-					restore_current_blog();
-				} else {
-					$this->replace_attachment_file( $post_id, $result['output'] );
-					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
-				}
-				$target_id = $post_id;
-				$link_info = array(
-					'is_primary'         => ( (int) get_post_thumbnail_id( $product_id ) === (int) $post_id ),
-					'gallery_updated'    => false,
-					'updated_variations' => array(),
-					'new_gallery_ids'    => (string) get_post_meta( $product_id, '_product_image_gallery', true ),
-				);
-			} else {
-				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale, $owner_blog_id );
-				if ( is_wp_error( $new_attach_id ) ) {
-					wp_send_json_error( array( 'message' => $new_attach_id->get_error_message() ) );
-					return;
-				}
-				$target_id = $new_attach_id;
-				$link_info = $this->link_upscaled_attachment_to_product( $product_id, $post_id, $new_attach_id, $set_as_primary );
+			$applied = $this->apply_upscaled_result_detailed( $post_id, $result['output'], $product_id, $replace, $scale, $set_as_primary, $owner_blog_id );
+
+			if ( ! empty( $applied['error'] ) && is_wp_error( $applied['error'] ) ) {
+				wp_send_json_error( array( 'message' => $applied['error']->get_error_message() ) );
+				return;
 			}
 
-			$response_data = array(
-				'message'            => __( 'Image upscaled successfully.', 'product-image-upscale' ),
-				'url'                => $result['output'],
-				'status'             => 'succeeded',
-				'replace'            => $replace,
-				'target_id'          => $target_id,
-				'is_primary'         => ! empty( $link_info['is_primary'] ),
-				'gallery_updated'    => ! empty( $link_info['gallery_updated'] ),
-				'updated_variations' => ! empty( $link_info['updated_variations'] ) ? $link_info['updated_variations'] : array(),
-				'new_gallery_ids'    => isset( $link_info['new_gallery_ids'] ) ? $link_info['new_gallery_ids'] : (string) get_post_meta( $product_id, '_product_image_gallery', true ),
-				'original_post_id'   => $post_id,
-			);
-
-			// Include updated image details for live preview.
-			$updated_target_info = $this->get_attachment_info( $target_id, true );
-			if ( $updated_target_info ) {
-				$response_data['width']     = $updated_target_info['width'];
-				$response_data['height']    = $updated_target_info['height'];
-				$response_data['filesize']  = $updated_target_info['filesize'];
-				$response_data['src']       = $updated_target_info['url'];
-				$response_data['thumb_src'] = $updated_target_info['thumb_url'];
-			} else {
-				$response_data['src']       = $result['output'];
-				$response_data['thumb_src'] = $result['output'];
-			}
-
-			wp_send_json_success( $response_data );
+			wp_send_json_success( $this->build_upscale_success_response( $post_id, $product_id, $result['output'], $applied ) );
 			return;
 		}
 
@@ -1965,15 +1994,156 @@ class PRODAIIM_Admin {
 	}
 
 	/**
+	 * Check whether WebP output is enabled and supported by the server's image editor.
+	 *
+	 * @return bool
+	 */
+	public function is_webp_output_enabled() {
+		return (bool) get_option( 'prodaiim_webp_output', 0 )
+			&& function_exists( 'wp_image_editor_supports' )
+			&& wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) );
+	}
+
+	/**
+	 * Detect actual MIME type of an image file from its binary contents.
+	 *
+	 * @param string $file_path Path to file on disk.
+	 * @return string MIME type or empty string.
+	 */
+	private function detect_image_mime( $file_path ) {
+		if ( empty( $file_path ) || ! file_exists( $file_path ) ) {
+			return '';
+		}
+
+		$mime = '';
+		if ( function_exists( 'wp_getimagesize' ) ) {
+			$img_size = wp_getimagesize( $file_path );
+			if ( is_array( $img_size ) && ! empty( $img_size['mime'] ) ) {
+				$mime = $img_size['mime'];
+			}
+		} elseif ( function_exists( 'getimagesize' ) ) {
+			$img_size = @getimagesize( $file_path );
+			if ( is_array( $img_size ) && ! empty( $img_size['mime'] ) ) {
+				$mime = $img_size['mime'];
+			}
+		}
+
+		if ( empty( $mime ) ) {
+			$checked = wp_check_filetype( $file_path );
+			if ( ! empty( $checked['type'] ) ) {
+				$mime = $checked['type'];
+			}
+		}
+
+		if ( 'image/jpg' === $mime ) {
+			$mime = 'image/jpeg';
+		}
+
+		return $mime;
+	}
+
+	/**
+	 * Map an image MIME type to its canonical file extension.
+	 *
+	 * @param string $mime_type MIME type.
+	 * @return string File extension without leading dot.
+	 */
+	private function get_extension_for_mime( $mime_type ) {
+		switch ( strtolower( (string) $mime_type ) ) {
+			case 'image/webp':
+				return 'webp';
+			case 'image/png':
+				return 'png';
+			case 'image/gif':
+				return 'gif';
+			case 'image/jpeg':
+			case 'image/jpg':
+			default:
+				return 'jpg';
+		}
+	}
+
+	/**
+	 * Convert a temporary image file to the requested MIME type using WP_Image_Editor.
+	 *
+	 * Always checks $saved['path'] and cleans up the old $temp_file if a new path is produced.
+	 *
+	 * @param string $temp_file   Path to temporary image file.
+	 * @param string $target_mime Desired output MIME type (e.g. 'image/jpeg', 'image/webp', 'image/png').
+	 * @param int    $quality     Compression quality (0-100).
+	 * @return string|WP_Error Path to converted image file or WP_Error on failure.
+	 */
+	public function convert_temp_image_file( $temp_file, $target_mime, $quality = 90 ) {
+		if ( empty( $temp_file ) || ! file_exists( $temp_file ) ) {
+			return new WP_Error( 'missing_temp_file', __( 'Temporary image file not found.', 'product-image-upscale' ) );
+		}
+
+		$target_mime = ( 'image/jpg' === $target_mime ) ? 'image/jpeg' : strtolower( (string) $target_mime );
+		if ( empty( $target_mime ) ) {
+			return $temp_file;
+		}
+
+		$source_mime = $this->detect_image_mime( $temp_file );
+		if ( $source_mime && $source_mime === $target_mime ) {
+			return $temp_file;
+		}
+
+		if ( ! function_exists( 'wp_get_image_editor' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
+
+		if ( function_exists( 'wp_image_editor_supports' ) && ! wp_image_editor_supports( array( 'mime_type' => $target_mime ) ) ) {
+			return new WP_Error(
+				'unsupported_mime',
+				sprintf(
+					/* translators: %s: MIME type */
+					__( 'Image editor does not support %s output.', 'product-image-upscale' ),
+					$target_mime
+				)
+			);
+		}
+
+		$editor = wp_get_image_editor( $temp_file );
+		if ( is_wp_error( $editor ) ) {
+			return $editor;
+		}
+
+		if ( method_exists( $editor, 'set_quality' ) ) {
+			$editor->set_quality( (int) $quality );
+		}
+
+		$target_ext = $this->get_extension_for_mime( $target_mime );
+		$dest_base  = preg_replace( '/\.[^.\/\\\\]+$/', '', $temp_file );
+		$dest_file  = $dest_base . '-conv.' . $target_ext;
+
+		$saved = $editor->save( $dest_file, $target_mime );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+
+		if ( empty( $saved['path'] ) || ! file_exists( $saved['path'] ) ) {
+			return new WP_Error( 'save_failed', __( 'Failed to write converted image file.', 'product-image-upscale' ) );
+		}
+
+		if ( $saved['path'] !== $temp_file && file_exists( $temp_file ) ) {
+			wp_delete_file( $temp_file );
+		}
+
+		return $saved['path'];
+	}
+
+	/**
 	 * Create a duplicated media attachment from an upscaled image URL (Safe Duplication).
 	 *
 	 * @param int    $source_post_id Original attachment ID.
 	 * @param string $url            Remote upscaled image URL.
 	 * @param int    $product_id     Optional product ID to attach to.
 	 * @param int    $scale          Upscale factor.
+	 * @param int    $owner_blog_id  Multisite blog ID.
+	 * @param bool   $force_webp     Whether to force WebP output format.
 	 * @return int|WP_Error New attachment ID on success or WP_Error.
 	 */
-	private function duplicate_and_create_attachment( $source_post_id, $url, $product_id = 0, $scale = 2, $owner_blog_id = 0 ) {
+	private function duplicate_and_create_attachment( $source_post_id, $url, $product_id = 0, $scale = 2, $owner_blog_id = 0, $force_webp = false ) {
 		if ( ! preg_match( '#^https://#i', $url ) ) {
 			return new WP_Error( 'invalid_url', __( 'Invalid image URL.', 'product-image-upscale' ) );
 		}
@@ -2004,25 +2174,57 @@ class PRODAIIM_Admin {
 		}
 
 		$orig_filename = $orig_path ? pathinfo( $orig_path, PATHINFO_FILENAME ) : '';
-		$orig_ext      = $orig_path ? pathinfo( $orig_path, PATHINFO_EXTENSION ) : '';
+		$orig_ext      = $orig_path ? strtolower( (string) pathinfo( $orig_path, PATHINFO_EXTENSION ) ) : '';
 		if ( empty( $orig_filename ) ) {
 			$url_path = parse_url( $url, PHP_URL_PATH );
 			if ( $url_path ) {
 				$path_parts    = pathinfo( $url_path );
 				$orig_filename = ! empty( $path_parts['filename'] ) ? $path_parts['filename'] : 'product-image';
-				$orig_ext      = ! empty( $path_parts['extension'] ) ? $path_parts['extension'] : 'jpg';
+				$orig_ext      = ! empty( $path_parts['extension'] ) ? strtolower( (string) $path_parts['extension'] ) : 'jpg';
 			} else {
 				$orig_filename = 'product-image';
 				$orig_ext      = 'jpg';
 			}
 		}
 
-		// Clean up any double extensions
-		$new_filename = sanitize_file_name( $orig_filename . '-upscaled-' . $scale . 'x.' . $orig_ext );
+		$use_webp = ( $force_webp && function_exists( 'wp_image_editor_supports' ) && wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) )
+			|| $this->is_webp_output_enabled();
+
+		if ( $use_webp ) {
+			$target_mime = 'image/webp';
+			$target_ext  = 'webp';
+		} else {
+			$orig_type   = $orig_path ? wp_check_filetype( $orig_path ) : array();
+			$target_mime = ! empty( $orig_type['type'] ) ? $orig_type['type'] : $this->detect_image_mime( $temp_file );
+			if ( 'image/jpg' === $target_mime ) {
+				$target_mime = 'image/jpeg';
+			}
+			$target_ext = ! empty( $orig_ext ) ? $orig_ext : $this->get_extension_for_mime( $target_mime );
+		}
+
+		// Convert downloaded bytes (typically PNG from Replicate) to the target format BEFORE sideloading.
+		$converted_file = $this->convert_temp_image_file( $temp_file, $target_mime, 90 );
+		if ( is_wp_error( $converted_file ) ) {
+			// Fall back to the downloaded file's actual MIME & extension so bytes always match filename.
+			$actual_mime = $this->detect_image_mime( $temp_file );
+			if ( $actual_mime ) {
+				$target_ext = $this->get_extension_for_mime( $actual_mime );
+			}
+			$sideload_file = $temp_file;
+		} else {
+			$sideload_file = $converted_file;
+			$actual_mime   = $this->detect_image_mime( $sideload_file );
+			if ( $actual_mime && $actual_mime !== $target_mime ) {
+				$target_ext = $this->get_extension_for_mime( $actual_mime );
+			}
+		}
+
+		// Clean up any double extensions and ensure filename extension matches actual bytes.
+		$new_filename = sanitize_file_name( $orig_filename . '-upscaled-' . $scale . 'x.' . $target_ext );
 
 		$file_array = array(
 			'name'     => $new_filename,
-			'tmp_name' => $temp_file,
+			'tmp_name' => $sideload_file,
 		);
 
 		$parent_id  = $product_id ? $product_id : 0;
@@ -2031,36 +2233,58 @@ class PRODAIIM_Admin {
 		}
 		$post_title = $orig_title ? sprintf( __( '%s (Upscaled %dx)', 'product-image-upscale' ), $orig_title, $scale ) : '';
 
-		$new_attach_id = media_handle_sideload(
-			$file_array,
-			$parent_id,
-			$post_title,
-			array(
-				'post_title' => $post_title,
-			)
-		);
+		if ( is_multisite() && $owner_blog_id && $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( $owner_blog_id );
+			$new_attach_id = media_handle_sideload(
+				$file_array,
+				$parent_id,
+				$post_title,
+				array(
+					'post_title' => $post_title,
+				)
+			);
+			if ( ! is_wp_error( $new_attach_id ) ) {
+				update_post_meta( $new_attach_id, '_prodaiim_is_upscaled', true );
+				update_post_meta( $new_attach_id, '_prodaiim_source_id', $source_post_id );
+				update_post_meta( $new_attach_id, '_prodaiim_version', time() );
+			}
+			restore_current_blog();
+		} else {
+			$new_attach_id = media_handle_sideload(
+				$file_array,
+				$parent_id,
+				$post_title,
+				array(
+					'post_title' => $post_title,
+				)
+			);
+			if ( ! is_wp_error( $new_attach_id ) ) {
+				update_post_meta( $new_attach_id, '_prodaiim_is_upscaled', true );
+				update_post_meta( $new_attach_id, '_prodaiim_source_id', $source_post_id );
+				update_post_meta( $new_attach_id, '_prodaiim_version', time() );
+			}
+		}
 
 		if ( is_wp_error( $new_attach_id ) ) {
-			if ( file_exists( $temp_file ) ) {
-				wp_delete_file( $temp_file );
+			if ( file_exists( $sideload_file ) ) {
+				wp_delete_file( $sideload_file );
 			}
 			return $new_attach_id;
 		}
-
-		// Mark metadata on newly created attachment
-		update_post_meta( $new_attach_id, '_prodaiim_is_upscaled', true );
-		update_post_meta( $new_attach_id, '_prodaiim_source_id', $source_post_id );
-		update_post_meta( $new_attach_id, '_prodaiim_version', time() );
 
 		return $new_attach_id;
 	}
 
 	/**
-	 * Replace Attachment File Logic (Destructive Overwrite).
+	 * Replace Attachment File Logic (Destructive Overwrite keeping original format/filename).
+	 *
+	 * @param int    $post_id Attachment ID.
+	 * @param string $url     Remote upscaled image URL.
+	 * @return bool|WP_Error True on success, WP_Error on failure.
 	 */
 	private function replace_attachment_file( $post_id, $url ) {
 		if ( ! preg_match( '#^https://#i', $url ) ) {
-			return;
+			return new WP_Error( 'invalid_url', __( 'Invalid image URL.', 'product-image-upscale' ) );
 		}
 
 		if ( ! function_exists( 'download_url' ) ) {
@@ -2068,46 +2292,41 @@ class PRODAIIM_Admin {
 		}
 
 		$temp_file = download_url( $url );
-
 		if ( is_wp_error( $temp_file ) ) {
-			return;
+			return $temp_file;
 		}
 
 		$file_path = get_attached_file( $post_id );
 
 		if ( $file_path && file_exists( $file_path ) ) {
-			// 1. Keep original backup before first destructive overwrite
+			// 1. Keep original backup before first destructive overwrite.
 			if ( ! get_post_meta( $post_id, '_prodaiim_original_file', true ) ) {
 				$path_info   = pathinfo( $file_path );
 				$backup_file = $path_info['dirname'] . '/' . $path_info['filename'] . '-prodaiim-backup.' . $path_info['extension'];
-				if ( copy( $file_path, $backup_file ) ) {
+				if ( @copy( $file_path, $backup_file ) ) {
 					update_post_meta( $post_id, '_prodaiim_original_file', $backup_file );
 				}
 			}
 
-			// 2. Format conversion if mime types differ (e.g. downloaded PNG replacing JPEG original)
+			// 2. Format conversion if MIME types differ (e.g. downloaded PNG replacing JPEG original).
 			$target_type = wp_check_filetype( $file_path );
-			$temp_type   = wp_check_filetype( $temp_file );
-			$temp_mime   = ! empty( $temp_type['type'] ) ? $temp_type['type'] : '';
+			$target_mime = ! empty( $target_type['type'] ) ? $target_type['type'] : $this->detect_image_mime( $file_path );
 
-			if ( empty( $temp_mime ) && function_exists( 'getimagesize' ) ) {
-				$img_size = @getimagesize( $temp_file );
-				if ( ! empty( $img_size['mime'] ) ) {
-					$temp_mime = $img_size['mime'];
-				}
-			}
-
-			if ( ! empty( $target_type['type'] ) && ! empty( $temp_mime ) && $target_type['type'] !== $temp_mime ) {
-				if ( function_exists( 'wp_get_image_editor' ) ) {
-					$editor = wp_get_image_editor( $temp_file );
-					if ( ! is_wp_error( $editor ) ) {
-						$editor->save( $temp_file, $target_type['type'] );
+			if ( $target_mime ) {
+				$converted = $this->convert_temp_image_file( $temp_file, $target_mime, 90 );
+				if ( is_wp_error( $converted ) ) {
+					if ( file_exists( $temp_file ) ) {
+						wp_delete_file( $temp_file );
 					}
+					return $converted;
 				}
+				$temp_file = $converted;
 			}
 
-			$copied = copy( $temp_file, $file_path );
-			wp_delete_file( $temp_file );
+			$copied = @copy( $temp_file, $file_path );
+			if ( file_exists( $temp_file ) ) {
+				wp_delete_file( $temp_file );
+			}
 
 			if ( $copied ) {
 				require_once ABSPATH . 'wp-admin/includes/image.php';
@@ -2117,10 +2336,1118 @@ class PRODAIIM_Admin {
 				// Store version for cache busting.
 				update_post_meta( $post_id, '_prodaiim_version', time() );
 				clean_attachment_cache( $post_id );
+				return true;
 			}
-		} else {
+
+			return new WP_Error( 'copy_failed', __( 'Failed to write replaced attachment file.', 'product-image-upscale' ) );
+		}
+
+		if ( file_exists( $temp_file ) ) {
 			wp_delete_file( $temp_file );
 		}
+		return new WP_Error( 'missing_file', __( 'Original attachment file not found on disk.', 'product-image-upscale' ) );
+	}
+
+	/**
+	 * Convert an existing attachment in-place to WebP (Case A: 0 hardcoded URL references).
+	 *
+	 * Preserves -prodaiim-backup of the original file, writes <stem>.webp next to the old file,
+	 * updates attached file, post_mime_type, guid, deletes old non-WebP file & thumbnails, and
+	 * regenerates attachment metadata.
+	 *
+	 * @param int    $post_id Attachment ID.
+	 * @param string $url     Remote upscaled image URL.
+	 * @return bool|WP_Error True on success or WP_Error on failure.
+	 */
+	private function replace_attachment_file_to_webp( $post_id, $url ) {
+		if ( ! preg_match( '#^https://#i', $url ) ) {
+			return new WP_Error( 'invalid_url', __( 'Invalid image URL.', 'product-image-upscale' ) );
+		}
+
+		if ( ! function_exists( 'download_url' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+
+		$temp_file = download_url( $url );
+		if ( is_wp_error( $temp_file ) ) {
+			return $temp_file;
+		}
+
+		$file_path = get_attached_file( $post_id );
+		if ( ! $file_path || ! file_exists( $file_path ) ) {
+			if ( file_exists( $temp_file ) ) {
+				wp_delete_file( $temp_file );
+			}
+			return new WP_Error( 'missing_file', __( 'Original attachment file not found on disk.', 'product-image-upscale' ) );
+		}
+
+		// 1. Preserve backup of original file before modifying anything.
+		$existing_backup = get_post_meta( $post_id, '_prodaiim_original_file', true );
+		if ( ! $existing_backup ) {
+			$path_info   = pathinfo( $file_path );
+			$backup_file = $path_info['dirname'] . '/' . $path_info['filename'] . '-prodaiim-backup.' . $path_info['extension'];
+			if ( @copy( $file_path, $backup_file ) ) {
+				update_post_meta( $post_id, '_prodaiim_original_file', $backup_file );
+				$existing_backup = $backup_file;
+			}
+		}
+
+		// 2. Convert downloaded output to image/webp.
+		$converted = $this->convert_temp_image_file( $temp_file, 'image/webp', 90 );
+		if ( is_wp_error( $converted ) ) {
+			if ( file_exists( $temp_file ) ) {
+				wp_delete_file( $temp_file );
+			}
+			return $converted;
+		}
+		$temp_file = $converted;
+
+		// 3. Determine destination .webp path next to the old file.
+		$path_info = pathinfo( $file_path );
+		if ( isset( $path_info['extension'] ) && 'webp' === strtolower( $path_info['extension'] ) ) {
+			$new_webp_path = $file_path;
+		} else {
+			$unique_name   = wp_unique_filename( $path_info['dirname'], $path_info['filename'] . '.webp' );
+			$new_webp_path = trailingslashit( $path_info['dirname'] ) . $unique_name;
+		}
+
+		// 4. Collect old files and generated thumbnails before updating metadata.
+		$old_meta            = wp_get_attachment_metadata( $post_id );
+		$old_files_to_delete = array();
+		if ( $file_path !== $new_webp_path ) {
+			$old_files_to_delete[] = $file_path;
+		}
+		if ( ! empty( $old_meta['sizes'] ) && is_array( $old_meta['sizes'] ) ) {
+			foreach ( $old_meta['sizes'] as $size_data ) {
+				if ( ! empty( $size_data['file'] ) ) {
+					$old_files_to_delete[] = trailingslashit( $path_info['dirname'] ) . $size_data['file'];
+				}
+			}
+		}
+		if ( ! empty( $old_meta['original_image'] ) ) {
+			$old_files_to_delete[] = trailingslashit( $path_info['dirname'] ) . $old_meta['original_image'];
+		}
+
+		// 5. Write new .webp file.
+		$copied = @copy( $temp_file, $new_webp_path );
+		if ( file_exists( $temp_file ) ) {
+			wp_delete_file( $temp_file );
+		}
+		if ( ! $copied ) {
+			return new WP_Error( 'copy_failed', __( 'Failed to write WebP image file.', 'product-image-upscale' ) );
+		}
+
+		// 6. Update attached file, post_mime_type, and guid.
+		update_attached_file( $post_id, $new_webp_path );
+
+		$upload_dir = wp_upload_dir();
+		$norm_base  = wp_normalize_path( trailingslashit( $upload_dir['basedir'] ) );
+		$norm_new   = wp_normalize_path( $new_webp_path );
+		$rel_path   = ( 0 === strpos( $norm_new, $norm_base ) ) ? substr( $norm_new, strlen( $norm_base ) ) : wp_basename( $new_webp_path );
+		$new_guid   = trailingslashit( $upload_dir['baseurl'] ) . ltrim( $rel_path, '/' );
+
+		wp_update_post( array(
+			'ID'             => $post_id,
+			'post_mime_type' => 'image/webp',
+		) );
+
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpdb->update(
+			$wpdb->posts,
+			array( 'guid' => $new_guid ),
+			array( 'ID' => $post_id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+		clean_post_cache( $post_id );
+
+		// 7. Delete old non-WebP file & old thumbnails (never deleting backup or new WebP file).
+		foreach ( array_unique( $old_files_to_delete ) as $old_f ) {
+			if ( $old_f && $old_f !== $new_webp_path && $old_f !== $existing_backup && file_exists( $old_f ) ) {
+				wp_delete_file( $old_f );
+			}
+		}
+
+		// 8. Regenerate metadata & WebP thumbnails.
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$attach_data = wp_generate_attachment_metadata( $post_id, $new_webp_path );
+		wp_update_attachment_metadata( $post_id, $attach_data );
+
+		update_post_meta( $post_id, '_prodaiim_version', time() );
+		update_post_meta( $post_id, self::META_IS_UPSCALED, true );
+		clean_attachment_cache( $post_id );
+
+		return true;
+	}
+
+	/**
+	 * Find hardcoded URL references to an attachment across wp_posts and wp_postmeta (read-only).
+	 *
+	 * @param int $attach_id     Attachment ID.
+	 * @param int $owner_blog_id Multisite blog ID (0 for current).
+	 * @return array List of referencing post records.
+	 */
+	public function find_image_url_references( $attach_id, $owner_blog_id = 0 ) {
+		$attach_id = (int) $attach_id;
+		if ( $attach_id <= 0 ) {
+			return array();
+		}
+
+		$switched = false;
+		if ( is_multisite() && $owner_blog_id && (int) $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( (int) $owner_blog_id );
+			$switched = true;
+		}
+
+		global $wpdb;
+
+		$file_path = get_attached_file( $attach_id );
+		$meta      = wp_get_attachment_metadata( $attach_id );
+		$rel_file  = get_post_meta( $attach_id, '_wp_attached_file', true );
+
+		$filenames = array();
+		if ( $file_path ) {
+			$filenames[] = wp_basename( $file_path );
+		} elseif ( $rel_file ) {
+			$filenames[] = wp_basename( $rel_file );
+		}
+
+		if ( is_array( $meta ) ) {
+			if ( ! empty( $meta['file'] ) ) {
+				$filenames[] = wp_basename( $meta['file'] );
+			}
+			if ( ! empty( $meta['original_image'] ) ) {
+				$filenames[] = wp_basename( $meta['original_image'] );
+			}
+			if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
+				foreach ( $meta['sizes'] as $size_data ) {
+					if ( ! empty( $size_data['file'] ) ) {
+						$filenames[] = wp_basename( $size_data['file'] );
+					}
+				}
+			}
+		}
+
+		$filenames = array_values( array_unique( array_filter( $filenames ) ) );
+		if ( empty( $filenames ) ) {
+			if ( $switched ) {
+				restore_current_blog();
+			}
+			return array();
+		}
+
+		// Determine upload YYYY/MM subdir if present (e.g. '2026/11') to prevent cross-folder filename collisions.
+		$attached_subdir = '';
+		$rel_source      = ! empty( $rel_file ) ? $rel_file : ( is_array( $meta ) && ! empty( $meta['file'] ) ? $meta['file'] : '' );
+		if ( $rel_source ) {
+			$dir = trim( dirname( wp_normalize_path( $rel_source ) ), './' );
+			if ( '' !== $dir && '.' !== $dir ) {
+				$attached_subdir = $dir;
+			}
+		}
+
+		// Build candidate search tokens (include rawurlencode for spaces).
+		$search_tokens = array();
+		foreach ( $filenames as $fname ) {
+			$search_tokens[] = $fname;
+			$encoded         = rawurlencode( $fname );
+			if ( $encoded !== $fname ) {
+				$search_tokens[] = $encoded;
+			}
+		}
+		$search_tokens = array_values( array_unique( $search_tokens ) );
+
+		$refs_by_post = array();
+
+		// 1. Search wp_posts (post_content, post_excerpt).
+		$post_like_clauses = array();
+		$post_like_params  = array();
+		foreach ( $search_tokens as $tok ) {
+			$like                = '%' . $wpdb->esc_like( $tok ) . '%';
+			$post_like_clauses[] = '(post_content LIKE %s OR post_excerpt LIKE %s)';
+			$post_like_params[]  = $like;
+			$post_like_params[]  = $like;
+		}
+
+		$post_sql = "SELECT ID, post_title, post_type, post_status, post_content, post_excerpt
+			FROM {$wpdb->posts}
+			WHERE ID != %d
+			AND post_type != 'revision'
+			AND post_status IN ('publish', 'draft', 'pending', 'future', 'private')
+			AND (" . implode( ' OR ', $post_like_clauses ) . ')';
+
+		$post_params = array_merge( array( $attach_id ), $post_like_params );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		$post_rows = $wpdb->get_results( $wpdb->prepare( $post_sql, $post_params ) );
+
+		if ( ! empty( $post_rows ) ) {
+			foreach ( $post_rows as $row ) {
+				$matched_in = array();
+				if ( $this->text_references_attachment_filenames( $row->post_content, $search_tokens, $attached_subdir ) ) {
+					$matched_in[] = 'post_content';
+				}
+				if ( $this->text_references_attachment_filenames( $row->post_excerpt, $search_tokens, $attached_subdir ) ) {
+					$matched_in[] = 'post_excerpt';
+				}
+				if ( ! empty( $matched_in ) ) {
+					$pid = (int) $row->ID;
+					$refs_by_post[ $pid ] = array(
+						'post_id'     => $pid,
+						'post_title'  => $row->post_title ? html_entity_decode( wp_strip_all_tags( $row->post_title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : sprintf( __( '(Untitled #%d)', 'product-image-upscale' ), $pid ),
+						'post_type'   => $row->post_type,
+						'post_status' => $row->post_status,
+						'sources'     => $matched_in,
+						'edit_url'    => (string) get_edit_post_link( $pid, 'raw' ),
+					);
+				}
+			}
+		}
+
+		// 2. Search wp_postmeta (_elementor_data, page builders, custom fields), excluding _prodaiim_* and attachment meta.
+		$meta_like_clauses = array();
+		$meta_like_params  = array();
+		foreach ( $search_tokens as $tok ) {
+			$like                = '%' . $wpdb->esc_like( $tok ) . '%';
+			$meta_like_clauses[] = 'pm.meta_value LIKE %s';
+			$meta_like_params[]  = $like;
+		}
+
+		$meta_sql = "SELECT pm.post_id, pm.meta_key, pm.meta_value, p.post_title, p.post_type, p.post_status
+			FROM {$wpdb->postmeta} pm
+			INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+			WHERE pm.post_id != %d
+			AND p.post_type != 'revision'
+			AND p.post_status IN ('publish', 'draft', 'pending', 'future', 'private')
+			AND pm.meta_key NOT LIKE %s
+			AND pm.meta_key NOT IN ('_wp_attachment_metadata', '_wp_attached_file', '_wp_attachment_backup_sizes', '_edit_lock', '_edit_last')
+			AND (" . implode( ' OR ', $meta_like_clauses ) . ')';
+
+		$meta_params = array_merge( array( $attach_id, $wpdb->esc_like( '_prodaiim_' ) . '%' ), $meta_like_params );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		$meta_rows = $wpdb->get_results( $wpdb->prepare( $meta_sql, $meta_params ) );
+
+		if ( ! empty( $meta_rows ) ) {
+			foreach ( $meta_rows as $mrow ) {
+				if ( ! $this->text_references_attachment_filenames( $mrow->meta_value, $search_tokens, $attached_subdir ) ) {
+					continue;
+				}
+				$pid        = (int) $mrow->post_id;
+				$source_key = 'postmeta:' . $mrow->meta_key;
+				if ( ! isset( $refs_by_post[ $pid ] ) ) {
+					$refs_by_post[ $pid ] = array(
+						'post_id'     => $pid,
+						'post_title'  => $mrow->post_title ? html_entity_decode( wp_strip_all_tags( $mrow->post_title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : sprintf( __( '(Untitled #%d)', 'product-image-upscale' ), $pid ),
+						'post_type'   => $mrow->post_type,
+						'post_status' => $mrow->post_status,
+						'sources'     => array( $source_key ),
+						'edit_url'    => (string) get_edit_post_link( $pid, 'raw' ),
+					);
+				} elseif ( ! in_array( $source_key, $refs_by_post[ $pid ]['sources'], true ) ) {
+					$refs_by_post[ $pid ]['sources'][] = $source_key;
+				}
+			}
+		}
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+
+		return array_values( $refs_by_post );
+	}
+
+	/**
+	 * Verify whether a text blob contains a genuine filename/URL match for the attachment.
+	 *
+	 * Handles JSON-escaped slashes (e.g. Elementor's \/) and avoids substring false positives.
+	 *
+	 * @param string $text            Content or meta value.
+	 * @param array  $search_tokens   List of exact filenames (and URL-encoded variants).
+	 * @param string $attached_subdir Upload subdir like '2026/11' or empty string.
+	 * @return bool
+	 */
+	private function text_references_attachment_filenames( $text, $search_tokens, $attached_subdir = '' ) {
+		if ( ! is_string( $text ) || '' === $text ) {
+			return false;
+		}
+
+		$normalized = str_replace( '\\/', '/', $text );
+
+		foreach ( $search_tokens as $tok ) {
+			$quoted  = preg_quote( $tok, '/' );
+			$pattern = '/(?:^|[\/="\'\(\s,;])' . $quoted . '(?:$|[?"\'\)&\s<,\\\\])/i';
+			if ( preg_match_all( $pattern, $normalized, $matches, PREG_OFFSET_CAPTURE ) ) {
+				foreach ( $matches[0] as $match_info ) {
+					$offset = $match_info[1];
+					if ( '' !== $attached_subdir && '/' === substr( $match_info[0], 0, 1 ) ) {
+						$prefix = substr( $normalized, max( 0, $offset - 120 ), min( 120, $offset ) );
+						if ( preg_match( '#/uploads/(\d{4}/\d{2})/$#i', $prefix . '/', $ym_match ) ) {
+							if ( $ym_match[1] !== $attached_subdir ) {
+								continue;
+							}
+						}
+					}
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Find WooCommerce products or variations referencing an attachment ID via _thumbnail_id or _product_image_gallery.
+	 *
+	 * @param int $attach_id     Attachment ID.
+	 * @param int $owner_blog_id Multisite blog ID (0 for current).
+	 * @return array List of usage arrays.
+	 */
+	public function find_woocommerce_attachment_usages( $attach_id, $owner_blog_id = 0 ) {
+		$attach_id = (int) $attach_id;
+		if ( $attach_id <= 0 ) {
+			return array();
+		}
+
+		$switched = false;
+		if ( is_multisite() && $owner_blog_id && (int) $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( (int) $owner_blog_id );
+			$switched = true;
+		}
+
+		global $wpdb;
+		$usages = array();
+
+		// 1. Featured / variation thumbnail (_thumbnail_id = $attach_id).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$thumb_rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID, p.post_parent, p.post_type, p.post_title
+				FROM {$wpdb->postmeta} pm
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+				WHERE pm.meta_key = '_thumbnail_id'
+				AND pm.meta_value = %s
+				AND p.post_type IN ('product', 'product_variation')
+				AND p.post_status IN ('publish', 'draft', 'pending', 'future', 'private')",
+				(string) $attach_id
+			)
+		);
+
+		if ( ! empty( $thumb_rows ) ) {
+			foreach ( $thumb_rows as $row ) {
+				$pid       = (int) $row->ID;
+				$parent_id = ( 'product_variation' === $row->post_type && $row->post_parent ) ? (int) $row->post_parent : $pid;
+				$usages[ $pid ] = array(
+					'post_id'    => $pid,
+					'parent_id'  => $parent_id,
+					'post_type'  => $row->post_type,
+					'post_title' => $row->post_title ? html_entity_decode( wp_strip_all_tags( $row->post_title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : sprintf( __( 'Product #%d', 'product-image-upscale' ), $parent_id ),
+					'usage'      => ( 'product_variation' === $row->post_type ) ? 'variation' : 'thumbnail',
+					'edit_url'   => (string) get_edit_post_link( $parent_id, 'raw' ),
+				);
+			}
+		}
+
+		// 2. Product galleries (_product_image_gallery).
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$gal_rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT p.ID, p.post_type, p.post_title, pm.meta_value
+				FROM {$wpdb->postmeta} pm
+				INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+				WHERE pm.meta_key = '_product_image_gallery'
+				AND pm.meta_value LIKE %s
+				AND p.post_type = 'product'
+				AND p.post_status IN ('publish', 'draft', 'pending', 'future', 'private')",
+				'%' . $wpdb->esc_like( (string) $attach_id ) . '%'
+			)
+		);
+
+		if ( ! empty( $gal_rows ) ) {
+			foreach ( $gal_rows as $grow ) {
+				$ids = array_filter( array_map( 'intval', explode( ',', (string) $grow->meta_value ) ) );
+				if ( in_array( $attach_id, $ids, true ) ) {
+					$pid = (int) $grow->ID;
+					if ( ! isset( $usages[ $pid ] ) ) {
+						$usages[ $pid ] = array(
+							'post_id'    => $pid,
+							'parent_id'  => $pid,
+							'post_type'  => $grow->post_type,
+							'post_title' => $grow->post_title ? html_entity_decode( wp_strip_all_tags( $grow->post_title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : sprintf( __( 'Product #%d', 'product-image-upscale' ), $pid ),
+							'usage'      => 'gallery',
+							'edit_url'   => (string) get_edit_post_link( $pid, 'raw' ),
+						);
+					}
+				}
+			}
+		}
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+
+		return array_values( $usages );
+	}
+
+	/**
+	 * Swap WooCommerce _thumbnail_id / _product_image_gallery / variation _thumbnail_id from old attachment to new attachment.
+	 *
+	 * @param int $old_attach_id Old attachment ID.
+	 * @param int $new_attach_id New attachment ID.
+	 * @param int $owner_blog_id Multisite blog ID.
+	 */
+	private function swap_woocommerce_attachment_usages( $old_attach_id, $new_attach_id, $owner_blog_id = 0 ) {
+		$usages = $this->find_woocommerce_attachment_usages( $old_attach_id, $owner_blog_id );
+		if ( empty( $usages ) ) {
+			return;
+		}
+
+		$switched = false;
+		if ( is_multisite() && $owner_blog_id && (int) $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( (int) $owner_blog_id );
+			$switched = true;
+		}
+
+		$handled_parents = array();
+		foreach ( $usages as $u ) {
+			$target_product_id = ( 'product_variation' === $u['post_type'] && ! empty( $u['parent_id'] ) ) ? (int) $u['parent_id'] : (int) $u['post_id'];
+			if ( $target_product_id > 0 && ! isset( $handled_parents[ $target_product_id ] ) ) {
+				$this->link_upscaled_attachment_to_product( $target_product_id, $old_attach_id, $new_attach_id, false );
+				$handled_parents[ $target_product_id ] = true;
+			}
+			if ( 'product_variation' === $u['post_type'] && (int) get_post_thumbnail_id( $u['post_id'] ) === (int) $old_attach_id ) {
+				set_post_thumbnail( $u['post_id'], $new_attach_id );
+			}
+		}
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+	}
+
+	/**
+	 * Record an entry in _prodaiim_pending_cleanup for Case B WebP protection.
+	 *
+	 * @param int   $old_attach_id Original attachment ID.
+	 * @param int   $new_attach_id New .webp attachment ID.
+	 * @param array $references    Hardcoded URL references detected.
+	 * @param int   $product_id    Associated product ID (or 0).
+	 * @param int   $owner_blog_id Multisite blog ID (0 for current).
+	 */
+	private function record_pending_cleanup_item( $old_attach_id, $new_attach_id, $references, $product_id = 0, $owner_blog_id = 0 ) {
+		$items = get_option( '_prodaiim_pending_cleanup', array() );
+		if ( ! is_array( $items ) ) {
+			$items = array();
+		}
+
+		$old_info = $this->get_attachment_info( $old_attach_id, true );
+		$new_info = $this->get_attachment_info( $new_attach_id, true );
+
+		$wc_usages = $this->find_woocommerce_attachment_usages( $old_attach_id, $owner_blog_id );
+
+		$items[ (int) $old_attach_id ] = array(
+			'old_attach_id' => (int) $old_attach_id,
+			'new_attach_id' => (int) $new_attach_id,
+			'old_url'       => $old_info ? $old_info['url'] : (string) wp_get_attachment_url( $old_attach_id ),
+			'new_url'       => $new_info ? $new_info['url'] : (string) wp_get_attachment_url( $new_attach_id ),
+			'blog_id'       => (int) $owner_blog_id,
+			'product_id'    => (int) $product_id,
+			'references'    => array_values( $references ),
+			'wc_usages'     => array_values( $wc_usages ),
+			'created_at'    => time(),
+			'last_scanned'  => time(),
+		);
+
+		update_option( '_prodaiim_pending_cleanup', $items, false );
+	}
+
+	/**
+	 * Get stored pending cleanup items, filtering out entries whose old attachment no longer exists.
+	 *
+	 * @return array
+	 */
+	public function get_pending_cleanup_items() {
+		$items = get_option( '_prodaiim_pending_cleanup', array() );
+		if ( ! is_array( $items ) || empty( $items ) ) {
+			return array();
+		}
+
+		$cleaned = array();
+		$dirty   = false;
+
+		foreach ( $items as $key => $item ) {
+			$old_id  = isset( $item['old_attach_id'] ) ? (int) $item['old_attach_id'] : (int) $key;
+			$blog_id = isset( $item['blog_id'] ) ? (int) $item['blog_id'] : 0;
+
+			$switched = false;
+			if ( is_multisite() && $blog_id && $blog_id !== get_current_blog_id() ) {
+				switch_to_blog( $blog_id );
+				$switched = true;
+			}
+			$exists = ( $old_id > 0 && 'attachment' === get_post_type( $old_id ) );
+			if ( $switched ) {
+				restore_current_blog();
+			}
+
+			if ( $exists ) {
+				$cleaned[ $old_id ] = $item;
+			} else {
+				$dirty = true;
+			}
+		}
+
+		if ( $dirty ) {
+			update_option( '_prodaiim_pending_cleanup', $cleaned, false );
+		}
+
+		return $cleaned;
+	}
+
+	/**
+	 * Re-scan all pending cleanup items live and persist updated references.
+	 *
+	 * @return array Updated cleanup items.
+	 */
+	public function rescan_pending_cleanup_items() {
+		$items   = $this->get_pending_cleanup_items();
+		$updated = array();
+
+		foreach ( $items as $old_id => $item ) {
+			$old_id  = (int) $old_id;
+			$blog_id = isset( $item['blog_id'] ) ? (int) $item['blog_id'] : 0;
+
+			$refs      = $this->find_image_url_references( $old_id, $blog_id );
+			$wc_usages = $this->find_woocommerce_attachment_usages( $old_id, $blog_id );
+
+			$item['references']   = $refs;
+			$item['wc_usages']    = $wc_usages;
+			$item['last_scanned'] = time();
+
+			$updated[ $old_id ] = $item;
+		}
+
+		update_option( '_prodaiim_pending_cleanup', $updated, false );
+		return $updated;
+	}
+
+	/**
+	 * Safely delete an old attachment from pending cleanup after live reference verification.
+	 *
+	 * Strictly refuses deletion if any hardcoded URL references or WooCommerce usages remain.
+	 *
+	 * @param int $old_attach_id Old attachment ID to delete.
+	 * @return array|WP_Error Result array on success or WP_Error if blocked/failed.
+	 */
+	public function remove_old_cleanup_image( $old_attach_id ) {
+		$old_attach_id = (int) $old_attach_id;
+		if ( $old_attach_id <= 0 ) {
+			return new WP_Error( 'invalid_attachment', __( 'Invalid attachment ID.', 'product-image-upscale' ) );
+		}
+
+		$items = get_option( '_prodaiim_pending_cleanup', array() );
+		$items = is_array( $items ) ? $items : array();
+		if ( ! isset( $items[ $old_attach_id ] ) ) {
+			return new WP_Error( 'not_in_cleanup_queue', __( 'This attachment is not in the Old Image Cleanup queue.', 'product-image-upscale' ) );
+		}
+		$blog_id = isset( $items[ $old_attach_id ]['blog_id'] ) ? (int) $items[ $old_attach_id ]['blog_id'] : 0;
+
+		$switched = false;
+		if ( is_multisite() && $blog_id && $blog_id !== get_current_blog_id() ) {
+			switch_to_blog( $blog_id );
+			$switched = true;
+		}
+
+		if ( 'attachment' !== get_post_type( $old_attach_id ) ) {
+			if ( $switched ) {
+				restore_current_blog();
+			}
+			unset( $items[ $old_attach_id ] );
+			update_option( '_prodaiim_pending_cleanup', $items, false );
+			return array(
+				'deleted'       => true,
+				'old_attach_id' => $old_attach_id,
+				'already_gone'  => true,
+			);
+		}
+
+		// Live server-side re-verification before deleting!
+		$refs      = $this->find_image_url_references( $old_attach_id, 0 );
+		$wc_usages = $this->find_woocommerce_attachment_usages( $old_attach_id, 0 );
+
+		$total_refs = count( $refs ) + count( $wc_usages );
+		if ( $total_refs > 0 ) {
+			if ( $switched ) {
+				restore_current_blog();
+			}
+			if ( isset( $items[ $old_attach_id ] ) ) {
+				$items[ $old_attach_id ]['references']   = $refs;
+				$items[ $old_attach_id ]['wc_usages']    = $wc_usages;
+				$items[ $old_attach_id ]['last_scanned'] = time();
+				update_option( '_prodaiim_pending_cleanup', $items, false );
+			}
+			return new WP_Error(
+				'references_exist',
+				sprintf(
+					/* translators: 1: attachment ID, 2: total reference count */
+					__( 'Cannot remove image #%1$d: %2$d active reference(s) still remain. Update those references and click Re-Scan Links first.', 'product-image-upscale' ),
+					$old_attach_id,
+					$total_refs
+				),
+				array(
+					'references' => $refs,
+					'wc_usages'  => $wc_usages,
+				)
+			);
+		}
+
+		// Clean up backup file if one exists.
+		$backup_file = get_post_meta( $old_attach_id, '_prodaiim_original_file', true );
+		if ( $backup_file && file_exists( $backup_file ) ) {
+			wp_delete_file( $backup_file );
+		}
+
+		$deleted = wp_delete_attachment( $old_attach_id, true );
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+
+		if ( ! $deleted ) {
+			return new WP_Error( 'delete_failed', __( 'WordPress failed to delete the old attachment.', 'product-image-upscale' ) );
+		}
+
+		unset( $items[ $old_attach_id ] );
+		update_option( '_prodaiim_pending_cleanup', $items, false );
+
+		return array(
+			'deleted'       => true,
+			'old_attach_id' => $old_attach_id,
+		);
+	}
+
+	/**
+	 * Render the Old Image Cleanup card wrapper.
+	 *
+	 * @param array $pending_cleanup Pending cleanup items.
+	 */
+	private function render_cleanup_card( $pending_cleanup ) {
+		$pending_count = count( $pending_cleanup );
+		?>
+		<div class="piu-card" id="piu-cleanup-card">
+			<div class="piu-card-hd" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+				<div style="display: flex; align-items: center; gap: 8px;">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+					<span><?php esc_html_e( 'Old Image Cleanup', 'product-image-upscale' ); ?></span>
+					<span id="piu-cleanup-count-badge" class="piu-badge" style="background: <?php echo $pending_count > 0 ? '#fef3c7' : '#f1f5f9'; ?>; color: <?php echo $pending_count > 0 ? '#92400e' : '#475569'; ?>; border: 1px solid <?php echo $pending_count > 0 ? '#fde68a' : '#cbd5e1'; ?>; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
+						<?php
+						printf(
+							/* translators: %d: pending cleanup count */
+							esc_html__( '%d Pending', 'product-image-upscale' ),
+							$pending_count
+						);
+						?>
+					</span>
+				</div>
+				<button type="button" id="piu-rescan-cleanup-btn" class="button" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600;">
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+					<span><?php esc_html_e( 'Re-Scan Links', 'product-image-upscale' ); ?></span>
+				</button>
+			</div>
+			<div style="padding: 18px 24px;">
+				<p class="piu-hint" style="margin-top: 0; margin-bottom: 14px;">
+					<?php esc_html_e( 'Old images kept to protect Elementor or post links appear here. Update those pages to the new .webp URL, click Re-Scan Links, and remove the old file once 0 references remain.', 'product-image-upscale' ); ?>
+				</p>
+				<div id="piu-cleanup-feedback" style="display: none; margin-bottom: 12px;"></div>
+				<div id="piu-cleanup-list-container">
+					<?php echo $this->render_cleanup_items_html( $pending_cleanup ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside render_cleanup_items_html(). ?>
+				</div>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Render HTML for the Old Image Cleanup list.
+	 *
+	 * @param array $items Pending cleanup items.
+	 * @return string Escaped HTML.
+	 */
+	public function render_cleanup_items_html( $items ) {
+		if ( empty( $items ) ) {
+			return '<div class="piu-cleanup-empty" style="text-align: center; padding: 24px 16px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; color: #64748b; font-size: 13px;">'
+				. esc_html__( 'No pending old images to clean up. All clear!', 'product-image-upscale' )
+				. '</div>';
+		}
+
+		ob_start();
+		?>
+		<div class="piu-cleanup-list" style="display: flex; flex-direction: column; gap: 12px;">
+			<?php foreach ( $items as $item ) :
+				$old_id  = isset( $item['old_attach_id'] ) ? (int) $item['old_attach_id'] : 0;
+				$new_id  = isset( $item['new_attach_id'] ) ? (int) $item['new_attach_id'] : 0;
+				$blog_id = isset( $item['blog_id'] ) ? (int) $item['blog_id'] : 0;
+
+				$switched = false;
+				if ( is_multisite() && $blog_id && $blog_id !== get_current_blog_id() ) {
+					switch_to_blog( $blog_id );
+					$switched = true;
+				}
+
+				$old_thumb = $old_id ? wp_get_attachment_image_url( $old_id, 'thumbnail' ) : '';
+				$old_file  = $old_id ? get_attached_file( $old_id ) : '';
+				$old_name  = $old_file ? wp_basename( $old_file ) : ( ! empty( $item['old_url'] ) ? wp_basename( $item['old_url'] ) : '#' . $old_id );
+				$old_url   = ! empty( $item['old_url'] ) ? $item['old_url'] : ( $old_id ? wp_get_attachment_url( $old_id ) : '' );
+
+				$new_thumb = $new_id ? wp_get_attachment_image_url( $new_id, 'thumbnail' ) : '';
+				$new_file  = $new_id ? get_attached_file( $new_id ) : '';
+				$new_name  = $new_file ? wp_basename( $new_file ) : ( ! empty( $item['new_url'] ) ? wp_basename( $item['new_url'] ) : '#' . $new_id );
+				$new_url   = $new_id ? wp_get_attachment_url( $new_id ) : ( ! empty( $item['new_url'] ) ? $item['new_url'] : '' );
+				// Strip cache-bust query param when copying canonical WebP URL.
+				$clean_new_url = $new_url ? remove_query_arg( 'v', $new_url ) : '';
+
+				if ( $switched ) {
+					restore_current_blog();
+				}
+
+				$refs       = isset( $item['references'] ) && is_array( $item['references'] ) ? $item['references'] : array();
+				$wc_usages  = isset( $item['wc_usages'] ) && is_array( $item['wc_usages'] ) ? $item['wc_usages'] : array();
+				$total_refs = count( $refs ) + count( $wc_usages );
+				$is_ready   = ( 0 === $total_refs );
+				?>
+				<div class="piu-cleanup-row" data-old-id="<?php echo esc_attr( $old_id ); ?>" style="border: 1px solid <?php echo $is_ready ? '#a7f3d0' : '#e2e8f0'; ?>; background: <?php echo $is_ready ? '#f0fdf4' : '#ffffff'; ?>; border-radius: 10px; padding: 14px 16px;">
+					<div class="piu-cleanup-row-main">
+						<div class="piu-cleanup-pair">
+							<!-- Old Image -->
+							<div class="piu-cleanup-media">
+								<?php if ( $old_thumb ) : ?>
+									<img src="<?php echo esc_url( $old_thumb ); ?>" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; flex-shrink: 0;" />
+								<?php else : ?>
+									<div style="width: 44px; height: 44px; border-radius: 6px; background: #f1f5f9; border: 1px solid #cbd5e1; flex-shrink: 0;"></div>
+								<?php endif; ?>
+								<div style="min-width: 0;">
+									<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b;"><?php esc_html_e( 'Old Image', 'product-image-upscale' ); ?> (#<?php echo esc_html( $old_id ); ?>)</div>
+									<div style="font-size: 12px; font-weight: 600; color: #0f172a; word-break: break-word;"><?php echo esc_html( $old_name ); ?></div>
+								</div>
+							</div>
+
+							<span class="piu-cleanup-arrow" aria-hidden="true">&rarr;</span>
+
+							<!-- New WebP Image -->
+							<div class="piu-cleanup-media">
+								<?php if ( $new_thumb ) : ?>
+									<img src="<?php echo esc_url( $new_thumb ); ?>" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #a5b4fc; flex-shrink: 0;" />
+								<?php else : ?>
+									<div style="width: 44px; height: 44px; border-radius: 6px; background: #eef2ff; border: 1px solid #c7d2fe; flex-shrink: 0;"></div>
+								<?php endif; ?>
+								<div style="min-width: 0;">
+									<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #4f46e5;"><?php esc_html_e( 'New WebP', 'product-image-upscale' ); ?> (#<?php echo esc_html( $new_id ); ?>)</div>
+									<div style="font-size: 12px; font-weight: 600; color: #0f172a; word-break: break-word;"><?php echo esc_html( $new_name ); ?></div>
+									<?php if ( $clean_new_url ) : ?>
+										<button type="button" class="button-link piu-cleanup-copy-url" data-url="<?php echo esc_attr( $clean_new_url ); ?>">
+											<?php esc_html_e( 'Copy WebP URL', 'product-image-upscale' ); ?>
+										</button>
+									<?php endif; ?>
+								</div>
+							</div>
+						</div>
+
+						<!-- Status & Remove Action -->
+						<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+							<?php if ( $is_ready ) : ?>
+								<span class="piu-badge" style="background: #dcfce7; color: #166534; border: 1px solid #86efac; font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 700;">
+									<?php esc_html_e( 'Ready to Clean', 'product-image-upscale' ); ?>
+								</span>
+							<?php else : ?>
+								<span class="piu-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 700;">
+									<?php
+									printf(
+										/* translators: %d: reference count */
+										esc_html( _n( '%d Reference Active', '%d References Active', $total_refs, 'product-image-upscale' ) ),
+										$total_refs
+									);
+									?>
+								</span>
+							<?php endif; ?>
+
+							<button type="button" class="button piu-cleanup-remove-btn" data-old-id="<?php echo esc_attr( $old_id ); ?>" <?php disabled( ! $is_ready ); ?>>
+								<?php esc_html_e( 'Remove Old Image', 'product-image-upscale' ); ?>
+							</button>
+						</div>
+					</div>
+
+					<?php if ( ! $is_ready ) : ?>
+						<div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
+							<div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px;">
+								<?php esc_html_e( 'Still referenced in:', 'product-image-upscale' ); ?>
+							</div>
+							<ul style="margin: 0; padding-left: 16px; font-size: 12px; color: #334155; display: flex; flex-direction: column; gap: 4px;">
+								<?php foreach ( $refs as $ref ) :
+									$sources_str = ! empty( $ref['sources'] ) ? implode( ', ', $ref['sources'] ) : '';
+									?>
+									<li>
+										<strong><?php echo esc_html( $ref['post_title'] ); ?></strong>
+										<span style="color: #64748b;">(<?php echo esc_html( $ref['post_type'] ); ?><?php echo $sources_str ? ' — ' . esc_html( $sources_str ) : ''; ?>)</span>
+										<?php if ( ! empty( $ref['edit_url'] ) ) : ?>
+											<a href="<?php echo esc_url( $ref['edit_url'] ); ?>" target="_blank" rel="noopener" style="margin-left: 6px; font-weight: 600; color: #4f46e5;">
+												<?php esc_html_e( 'Edit', 'product-image-upscale' ); ?> &rarr;
+											</a>
+										<?php endif; ?>
+									</li>
+								<?php endforeach; ?>
+								<?php foreach ( $wc_usages as $usage ) : ?>
+									<li>
+										<strong><?php echo esc_html( $usage['post_title'] ); ?></strong>
+										<span style="color: #64748b;">(<?php echo esc_html( 'WooCommerce ' . $usage['usage'] ); ?>)</span>
+										<?php if ( ! empty( $usage['edit_url'] ) ) : ?>
+											<a href="<?php echo esc_url( $usage['edit_url'] ); ?>" target="_blank" rel="noopener" style="margin-left: 6px; font-weight: 600; color: #4f46e5;">
+												<?php esc_html_e( 'Edit', 'product-image-upscale' ); ?> &rarr;
+											</a>
+										<?php endif; ?>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						</div>
+					<?php endif; ?>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<?php
+		return ob_get_clean();
+	}
+
+	/**
+	 * AJAX handler: Re-scan all pending old image cleanup references.
+	 */
+	public function ajax_rescan_cleanup() {
+		check_ajax_referer( 'prodaiim_upscale_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'product-image-upscale' ) ) );
+			return;
+		}
+
+		$items = $this->rescan_pending_cleanup_items();
+
+		wp_send_json_success( array(
+			'count' => count( $items ),
+			'items' => array_values( $items ),
+			'html'  => $this->render_cleanup_items_html( $items ),
+		) );
+	}
+
+	/**
+	 * AJAX handler: Safely remove an old image after live server-side reference verification.
+	 */
+	public function ajax_remove_old_image() {
+		check_ajax_referer( 'prodaiim_upscale_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'product-image-upscale' ) ) );
+			return;
+		}
+
+		$old_attach_id = isset( $_POST['old_attach_id'] ) ? intval( $_POST['old_attach_id'] ) : 0;
+
+		$res = $this->remove_old_cleanup_image( $old_attach_id );
+		if ( is_wp_error( $res ) ) {
+			$items = $this->get_pending_cleanup_items();
+			wp_send_json_error( array(
+				'message' => $res->get_error_message(),
+				'code'    => $res->get_error_code(),
+				'count'   => count( $items ),
+				'html'    => $this->render_cleanup_items_html( $items ),
+			) );
+			return;
+		}
+
+		$items = $this->get_pending_cleanup_items();
+		wp_send_json_success( array(
+			'message'       => __( 'Old image deleted safely.', 'product-image-upscale' ),
+			'old_attach_id' => $old_attach_id,
+			'count'         => count( $items ),
+			'html'          => $this->render_cleanup_items_html( $items ),
+		) );
+	}
+
+	/**
+	 * Apply upscaled output to WordPress attachment with full WebP & reference-protection details.
+	 *
+	 * @param int    $attach_id      Original attachment ID.
+	 * @param string $output_url     URL of upscaled image on CDN.
+	 * @param int    $product_id     Optional WooCommerce Product ID.
+	 * @param bool   $replace        Whether to overwrite in place or duplicate.
+	 * @param int    $scale          Upscale scale factor (2, 4, 8).
+	 * @param bool   $set_as_primary Whether to set duplicated image as primary product thumbnail.
+	 * @param int    $owner_blog_id  Blog ID for multisite support.
+	 * @return array Result details including target_id, mode, link_info, webp_protected, warning_message, error.
+	 */
+	public function apply_upscaled_result_detailed( $attach_id, $output_url, $product_id = 0, $replace = true, $scale = 2, $set_as_primary = false, $owner_blog_id = 0 ) {
+		$attach_id       = (int) $attach_id;
+		$product_id      = (int) $product_id;
+		$target_id       = $attach_id;
+		$effective_mode  = $replace ? 'replace' : 'duplicate';
+		$webp_enabled    = $this->is_webp_output_enabled();
+		$webp_protected  = false;
+		$references      = array();
+		$warning_message = '';
+		$error           = null;
+		$link_info       = array(
+			'is_primary'         => ( $product_id > 0 && (int) get_post_thumbnail_id( $product_id ) === $attach_id ),
+			'gallery_updated'    => false,
+			'updated_variations' => array(),
+			'new_gallery_ids'    => $product_id > 0 ? (string) get_post_meta( $product_id, '_product_image_gallery', true ) : '',
+		);
+
+		$switched = false;
+		if ( is_multisite() && $owner_blog_id && (int) $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( (int) $owner_blog_id );
+			$switched = true;
+		}
+
+		if ( $replace ) {
+			if ( $webp_enabled ) {
+				// Scan for hardcoded URL references before converting in-place to .webp.
+				$references = $this->find_image_url_references( $attach_id, 0 );
+
+				if ( empty( $references ) ) {
+					// Case A: 0 hardcoded URL references — safe to convert in-place to .webp.
+					$res = $this->replace_attachment_file_to_webp( $attach_id, $output_url );
+					if ( is_wp_error( $res ) ) {
+						$error = $res;
+					} else {
+						update_post_meta( $attach_id, self::META_IS_UPSCALED, true );
+					}
+					if ( $switched ) {
+						restore_current_blog();
+						$switched = false;
+					}
+				} else {
+					// Case B: >= 1 hardcoded URL references — keep original intact and create .webp duplicate.
+					if ( $switched ) {
+						restore_current_blog();
+						$switched = false;
+					}
+					$new_attach_id = $this->duplicate_and_create_attachment( $attach_id, $output_url, $product_id, $scale, $owner_blog_id, true );
+					if ( is_wp_error( $new_attach_id ) ) {
+						$error = $new_attach_id;
+					} else {
+						$target_id      = (int) $new_attach_id;
+						$effective_mode = 'duplicate';
+						$webp_protected = true;
+
+						if ( $product_id > 0 ) {
+							$link_info = $this->link_upscaled_attachment_to_product( $product_id, $attach_id, $new_attach_id, $set_as_primary );
+						}
+						$this->swap_woocommerce_attachment_usages( $attach_id, $new_attach_id, $owner_blog_id );
+
+						$this->record_pending_cleanup_item( $attach_id, $new_attach_id, $references, $product_id, $owner_blog_id );
+
+						$warning_message = sprintf(
+							/* translators: 1: new WebP attachment ID, 2: old attachment ID, 3: reference count */
+							__( 'Created WebP copy (#%1$d). Original image (#%2$d) was preserved because %3$d hardcoded URL reference(s) were detected. Review in Settings → Old Image Cleanup.', 'product-image-upscale' ),
+							$new_attach_id,
+							$attach_id,
+							count( $references )
+						);
+					}
+				}
+			} else {
+				$res = $this->replace_attachment_file( $attach_id, $output_url );
+				if ( is_wp_error( $res ) ) {
+					$error = $res;
+				} else {
+					update_post_meta( $attach_id, self::META_IS_UPSCALED, true );
+				}
+				if ( $switched ) {
+					restore_current_blog();
+					$switched = false;
+				}
+			}
+		} else {
+			if ( $switched ) {
+				restore_current_blog();
+				$switched = false;
+			}
+			$new_attach_id = $this->duplicate_and_create_attachment( $attach_id, $output_url, $product_id, $scale, $owner_blog_id, $webp_enabled );
+			if ( is_wp_error( $new_attach_id ) ) {
+				$error = $new_attach_id;
+			} else {
+				$target_id = (int) $new_attach_id;
+				if ( $product_id > 0 ) {
+					$link_info = $this->link_upscaled_attachment_to_product( $product_id, $attach_id, $new_attach_id, $set_as_primary );
+				}
+			}
+		}
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+
+		if ( null === $error ) {
+			/**
+			 * Action hook fired after an image is upscaled and applied.
+			 *
+			 * @param int    $attach_id  Original attachment ID.
+			 * @param int    $product_id Associated WooCommerce product ID (or 0).
+			 * @param string $mode       'replace' or 'duplicate'.
+			 * @param int    $target_id  Active attachment ID after upscaling.
+			 */
+			do_action( 'prodaiim_image_upscaled', $attach_id, $product_id, $effective_mode, $target_id );
+		}
+
+		return array(
+			'target_id'         => $target_id,
+			'mode'              => $effective_mode,
+			'effective_replace' => ( 'replace' === $effective_mode ),
+			'link_info'         => $link_info,
+			'webp_protected'    => $webp_protected,
+			'references'        => $references,
+			'warning_message'   => $warning_message,
+			'error'             => $error,
+		);
+	}
+
+	/**
+	 * Build JSON response payload after an upscale completes.
+	 *
+	 * @param int    $post_id    Original attachment ID.
+	 * @param int    $product_id Product ID (or 0).
+	 * @param string $output_url Remote upscaled image URL.
+	 * @param array  $applied    Result from apply_upscaled_result_detailed().
+	 * @return array
+	 */
+	private function build_upscale_success_response( $post_id, $product_id, $output_url, $applied ) {
+		$target_id = (int) $applied['target_id'];
+		$link_info = $applied['link_info'];
+
+		$response_data = array(
+			'message'            => __( 'Image upscaled successfully.', 'product-image-upscale' ),
+			'url'                => $output_url,
+			'status'             => 'succeeded',
+			'replace'            => ! empty( $applied['effective_replace'] ),
+			'target_id'          => $target_id,
+			'is_primary'         => ! empty( $link_info['is_primary'] ),
+			'gallery_updated'    => ! empty( $link_info['gallery_updated'] ),
+			'updated_variations' => ! empty( $link_info['updated_variations'] ) ? $link_info['updated_variations'] : array(),
+			'new_gallery_ids'    => isset( $link_info['new_gallery_ids'] ) ? $link_info['new_gallery_ids'] : ( $product_id > 0 ? (string) get_post_meta( $product_id, '_product_image_gallery', true ) : '' ),
+			'original_post_id'   => (int) $post_id,
+			'webp_protected'     => ! empty( $applied['webp_protected'] ),
+			'references_count'   => ! empty( $applied['references'] ) ? count( $applied['references'] ) : 0,
+			'warning_message'    => ! empty( $applied['warning_message'] ) ? $applied['warning_message'] : '',
+		);
+
+		$updated_target_info = $this->get_attachment_info( $target_id, true );
+		if ( $updated_target_info ) {
+			$response_data['width']     = $updated_target_info['width'];
+			$response_data['height']    = $updated_target_info['height'];
+			$response_data['filesize']  = $updated_target_info['filesize'];
+			$response_data['src']       = $updated_target_info['url'];
+			$response_data['thumb_src'] = $updated_target_info['thumb_url'];
+		} else {
+			$response_data['src']       = $output_url;
+			$response_data['thumb_src'] = $output_url;
+		}
+
+		return $response_data;
 	}
 
 	/**
@@ -2136,39 +3463,8 @@ class PRODAIIM_Admin {
 	 * @return int Target attachment ID ($attach_id if replaced, or newly created attachment ID).
 	 */
 	public function apply_upscaled_result( $attach_id, $output_url, $product_id = 0, $replace = true, $scale = 2, $set_as_primary = false, $owner_blog_id = 0 ) {
-		$target_id = $attach_id;
-
-		if ( $replace ) {
-			if ( is_multisite() && $owner_blog_id && $owner_blog_id !== get_current_blog_id() ) {
-				switch_to_blog( $owner_blog_id );
-				$this->replace_attachment_file( $attach_id, $output_url );
-				update_post_meta( $attach_id, self::META_IS_UPSCALED, true );
-				restore_current_blog();
-			} else {
-				$this->replace_attachment_file( $attach_id, $output_url );
-				update_post_meta( $attach_id, self::META_IS_UPSCALED, true );
-			}
-		} else {
-			$new_attach_id = $this->duplicate_and_create_attachment( $attach_id, $output_url, $product_id, $scale, $owner_blog_id );
-			if ( ! is_wp_error( $new_attach_id ) ) {
-				$target_id = $new_attach_id;
-				if ( $product_id > 0 ) {
-					$this->link_upscaled_attachment_to_product( $product_id, $attach_id, $new_attach_id, $set_as_primary );
-				}
-			}
-		}
-
-		/**
-		 * Action hook fired after an image is upscaled and applied.
-		 *
-		 * @param int    $attach_id  Original attachment ID.
-		 * @param int    $product_id Associated WooCommerce product ID (or 0).
-		 * @param string $mode       'replace' or 'duplicate'.
-		 * @param int    $target_id  Active attachment ID after upscaling.
-		 */
-		do_action( 'prodaiim_image_upscaled', $attach_id, $product_id, $replace ? 'replace' : 'duplicate', $target_id );
-
-		return $target_id;
+		$applied = $this->apply_upscaled_result_detailed( $attach_id, $output_url, $product_id, $replace, $scale, $set_as_primary, $owner_blog_id );
+		return (int) $applied['target_id'];
 	}
 
 	/**
@@ -2211,58 +3507,14 @@ class PRODAIIM_Admin {
 			$img_info      = $this->get_attachment_info( $post_id );
 			$owner_blog_id = ! empty( $img_info['blog_id'] ) ? (int) $img_info['blog_id'] : ( is_multisite() ? get_current_blog_id() : 1 );
 
-			if ( $replace ) {
-				if ( is_multisite() && $owner_blog_id !== get_current_blog_id() ) {
-					switch_to_blog( $owner_blog_id );
-					$this->replace_attachment_file( $post_id, $result['output'] );
-					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
-					restore_current_blog();
-				} else {
-					$this->replace_attachment_file( $post_id, $result['output'] );
-					update_post_meta( $post_id, '_prodaiim_is_upscaled', true );
-				}
-				$target_id = $post_id;
-				$link_info = array(
-					'is_primary'         => ( (int) get_post_thumbnail_id( $product_id ) === (int) $post_id ),
-					'gallery_updated'    => false,
-					'updated_variations' => array(),
-					'new_gallery_ids'    => (string) get_post_meta( $product_id, '_product_image_gallery', true ),
-				);
-			} else {
-				$new_attach_id = $this->duplicate_and_create_attachment( $post_id, $result['output'], $product_id, $scale, $owner_blog_id );
-				if ( is_wp_error( $new_attach_id ) ) {
-					wp_send_json_error( array( 'message' => $new_attach_id->get_error_message() ) );
-					return;
-				}
-				$target_id = $new_attach_id;
-				$link_info = $this->link_upscaled_attachment_to_product( $product_id, $post_id, $new_attach_id, $set_as_primary );
+			$applied = $this->apply_upscaled_result_detailed( $post_id, $result['output'], $product_id, $replace, $scale, $set_as_primary, $owner_blog_id );
+
+			if ( ! empty( $applied['error'] ) && is_wp_error( $applied['error'] ) ) {
+				wp_send_json_error( array( 'message' => $applied['error']->get_error_message() ) );
+				return;
 			}
 
-			$response_data = array(
-				'status'             => 'succeeded',
-				'url'                => $result['output'],
-				'replace'            => $replace,
-				'target_id'          => $target_id,
-				'is_primary'         => ! empty( $link_info['is_primary'] ),
-				'gallery_updated'    => ! empty( $link_info['gallery_updated'] ),
-				'updated_variations' => ! empty( $link_info['updated_variations'] ) ? $link_info['updated_variations'] : array(),
-				'new_gallery_ids'    => isset( $link_info['new_gallery_ids'] ) ? $link_info['new_gallery_ids'] : (string) get_post_meta( $product_id, '_product_image_gallery', true ),
-				'original_post_id'   => $post_id,
-			);
-
-			$updated_target_info = $this->get_attachment_info( $target_id, true );
-			if ( $updated_target_info ) {
-				$response_data['width']     = $updated_target_info['width'];
-				$response_data['height']    = $updated_target_info['height'];
-				$response_data['filesize']  = $updated_target_info['filesize'];
-				$response_data['src']       = $updated_target_info['url'];
-				$response_data['thumb_src'] = $updated_target_info['thumb_url'];
-			} else {
-				$response_data['src']       = $result['output'];
-				$response_data['thumb_src'] = $result['output'];
-			}
-
-			wp_send_json_success( $response_data );
+			wp_send_json_success( $this->build_upscale_success_response( $post_id, $product_id, $result['output'], $applied ) );
 			return;
 		}
 
