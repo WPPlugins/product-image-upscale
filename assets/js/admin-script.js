@@ -27,7 +27,7 @@ jQuery(document).ready(function ($) {
       $btn.addClass('disabled').find('span').text(i18n.queued || 'Queued...');
       var $feedback = $wrapper.find('.piu-feedback');
       $feedback.html(
-        '<div class="piu-status-pill piu-status-queued" style="background:#f8fafc;color:#64748b;border:1px solid #cbd5e1;padding:3px 8px;border-radius:12px;font-size:11px;display:inline-flex;align-items:center;gap:4px;">' +
+        '<div class="piu-status-pill piu-status-queued" style="background:#f7f6f3;color:#5c5b57;border:1px solid #e6e4df;padding:3px 8px;border-radius:999px;font-size:11px;display:inline-flex;align-items:center;gap:4px;">' +
         '<span>' + escapeHtml(i18n.waiting_queue || 'Queued (waiting)...') + '</span></div>'
       );
     }
@@ -416,7 +416,7 @@ jQuery(document).ready(function ($) {
         $('.piu-image-card .piu-set-primary-checkbox').prop('checked', false);
 
         $card.addClass('piu-card-primary');
-        $card.find('.piu-card-preview-area').append('<div class="piu-card-overlay-bottom-left"><span class="piu-badge piu-badge-primary">★ ' + escapeHtml(i18n.primary_updated || i18n.primary || 'Main Image') + '</span></div>');
+        $card.find('.piu-card-preview-area').append('<div class="piu-card-overlay-bottom-left"><span class="piu-badge piu-badge-primary">' + escapeHtml(i18n.primary_updated || i18n.primary || 'Main Image') + '</span></div>');
         $card.find('.piu-set-primary-compact').hide();
         $card.find('.piu-set-primary-checkbox').prop('checked', true);
 
@@ -747,12 +747,12 @@ jQuery(document).ready(function ($) {
       '<div class="piu-bm-preview-toolbar" style="margin-top: 14px;">' +
         '<span class="piu-bm-toolbar-title">' + count + ' ' + (count === 1 ? 'Image to Upscale' : 'Images to Upscale') + '</span>' +
       '</div>' +
-      '<div class="piu-media-preview-list" style="display: flex; flex-wrap: wrap; gap: 8px; max-height: 200px; overflow-y: auto; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">';
+      '<div class="piu-media-preview-list">';
 
     items.forEach(function (it) {
       html +=
-        '<div class="piu-media-chip" data-id="' + it.id + '" style="display: inline-flex; align-items: center; gap: 6px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 500; color: #334155;">' +
-          (it.thumbSrc ? '<img src="' + escapeHtml(it.thumbSrc) + '" style="width: 24px; height: 24px; object-fit: cover; border-radius: 4px;" alt="">' : '') +
+        '<div class="piu-media-chip" data-id="' + it.id + '">' +
+          (it.thumbSrc ? '<img src="' + escapeHtml(it.thumbSrc) + '" style="width: 24px; height: 24px; object-fit: cover; border-radius: 4px; border: 1px solid #27272b;" alt="">' : '') +
           '<span>' + escapeHtml(it.title) + '</span>' +
           '<span class="piu-media-chip-status" style="margin-left: 4px;"></span>' +
         '</div>';
@@ -765,10 +765,10 @@ jQuery(document).ready(function ($) {
           '<span class="piu-media-progress-text">Preparing batch...</span>' +
           '<span class="piu-media-progress-pct">0%</span>' +
         '</div>' +
-        '<div class="piu-bm-progress-bar" style="background: #e2e8f0; height: 8px; border-radius: 999px; overflow: hidden;">' +
-          '<div class="piu-bulk-progress-fill piu-media-progress-fill" style="width:0%; height: 100%; background: #6366f1; transition: width 0.2s ease;"></div>' +
+        '<div class="piu-bm-progress-bar" style="background: #27272b; height: 8px; border-radius: 999px; overflow: hidden;">' +
+          '<div class="piu-bulk-progress-fill piu-media-progress-fill" style="width:0%; height: 100%; background: #2563eb; transition: width 0.2s ease;"></div>' +
         '</div>' +
-        '<div class="piu-media-active-item" style="margin-top: 10px; font-size: 12px; color: #64748b;"></div>' +
+        '<div class="piu-media-active-item" style="margin-top: 10px; font-size: 12px; color: #a1a1aa;"></div>' +
         '<div id="piu-media-failed-box" style="display:none; margin-top:12px;"></div>' +
       '</div>';
 
@@ -778,7 +778,7 @@ jQuery(document).ready(function ($) {
       '</div>' +
       '<div class="piu-bm-footer-right">' +
         '<button type="button" class="piu-btn-primary piu-media-start-btn" style="display: inline-flex; align-items: center; gap: 6px;">' +
-          '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>' +
+          '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>' +
           '<span>' + escapeHtml(i18n.start_batch_upscale || 'Start Batch Upscale') + '</span>' +
         '</button>' +
       '</div>';
@@ -847,15 +847,15 @@ jQuery(document).ready(function ($) {
 
         if (mediaFailedItems.length > 0) {
           var failHtml =
-            '<div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px; margin-top: 10px;">' +
-              '<div style="font-weight:700; color:#ef4444; font-size:12px; margin-bottom:8px;">' + escapeHtml(i18n.failed_items_title || 'Failed Items Breakdown') + ' (' + mediaFailedItems.length + '):</div>' +
+            '<div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 12px; margin-top: 10px;">' +
+              '<div style="font-weight:700; color:#fca5a5; font-size:12px; margin-bottom:8px;">' + escapeHtml(i18n.failed_items_title || 'Failed Items Breakdown') + ' (' + mediaFailedItems.length + '):</div>' +
               '<div style="max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">';
           mediaFailedItems.forEach(function (f) {
             failHtml +=
-              '<div style="display:flex; align-items:center; gap:8px; background:#ffffff; border:1px solid #fee2e2; border-radius:6px; padding:6px 10px; font-size:12px;">' +
-                (f.thumbSrc ? '<img src="' + escapeHtml(f.thumbSrc) + '" style="width:24px; height:24px; object-fit:cover; border-radius:4px; border:1px solid #e2e8f0; flex-shrink:0;">' : '') +
-                '<span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; color:#0f172a;">' + escapeHtml(f.title) + '</span>' +
-                '<span style="color:#dc2626; font-size:11px; font-weight:500;">' + escapeHtml(f.error) + '</span>' +
+              '<div style="display:flex; align-items:center; gap:8px; background:#0b0b0c; border:1px solid #27272b; border-radius:6px; padding:6px 10px; font-size:12px;">' +
+                (f.thumbSrc ? '<img src="' + escapeHtml(f.thumbSrc) + '" style="width:24px; height:24px; object-fit:cover; border-radius:4px; border:1px solid #27272b; flex-shrink:0;">' : '') +
+                '<span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; color:#f5f5f4;">' + escapeHtml(f.title) + '</span>' +
+                '<span style="color:#fca5a5; font-size:11px; font-weight:500;">' + escapeHtml(f.error) + '</span>' +
               '</div>';
           });
           failHtml += '</div></div>';
@@ -888,8 +888,8 @@ jQuery(document).ready(function ($) {
       );
 
       var $chip = $('.piu-media-chip[data-id="' + item.id + '"]');
-      $chip.css({ 'border-color': '#6366f1', 'background': '#eef2ff' });
-      $chip.find('.piu-media-chip-status').html('<span style="color:#6366f1;">⏳</span>');
+      $chip.css({ 'border-color': '#2563eb', 'background': 'rgba(37, 99, 235, 0.16)' });
+      $chip.find('.piu-media-chip-status').html('<span style="color:#60a5fa;">…</span>');
 
       $activeItem.html(
         '<span>Processing: <strong>' + escapeHtml(item.title) + '</strong> (ETA: ~5s)</span>'
@@ -916,8 +916,8 @@ jQuery(document).ready(function ($) {
             if (res.data.webp_protected) {
               webpProtectedCount++;
             }
-            $chip.css({ 'border-color': '#10b981', 'background': '#ecfdf5' });
-            $chip.find('.piu-media-chip-status').html('<span style="color:#059669; font-weight:700;">✓</span>');
+            $chip.css({ 'border-color': '#10b981', 'background': 'rgba(16, 185, 129, 0.14)' });
+            $chip.find('.piu-media-chip-status').html('<span style="color:#34d399; font-weight:700;">✓</span>');
             $chip.attr('title', res.data.warning_message || 'Upscaled successfully');
             currentIndex++;
             processNextMedia();
@@ -928,14 +928,14 @@ jQuery(document).ready(function ($) {
                 if (pollData && pollData.webp_protected) {
                   webpProtectedCount++;
                 }
-                $chip.css({ 'border-color': '#10b981', 'background': '#ecfdf5' });
-                $chip.find('.piu-media-chip-status').html('<span style="color:#059669; font-weight:700;">✓</span>');
+                $chip.css({ 'border-color': '#10b981', 'background': 'rgba(16, 185, 129, 0.14)' });
+                $chip.find('.piu-media-chip-status').html('<span style="color:#34d399; font-weight:700;">✓</span>');
                 $chip.attr('title', (pollData && pollData.warning_message) ? pollData.warning_message : 'Upscaled successfully');
               } else {
                 var errDetail = pollData && pollData.message ? pollData.message : (i18n.req_failed || 'Failed');
                 failedCount++;
-                $chip.css({ 'border-color': '#ef4444', 'background': '#fef2f2' });
-                $chip.find('.piu-media-chip-status').html('<span style="color:#dc2626; font-weight:700;">✗</span>');
+                $chip.css({ 'border-color': '#ef4444', 'background': 'rgba(239, 68, 68, 0.14)' });
+                $chip.find('.piu-media-chip-status').html('<span style="color:#f87171; font-weight:700;">✗</span>');
                 $chip.attr('title', 'Failed: ' + errDetail);
                 mediaFailedItems.push({ id: item.id, title: item.title, thumbSrc: item.thumbSrc, error: errDetail });
               }
@@ -945,8 +945,8 @@ jQuery(document).ready(function ($) {
           } else {
             var failReason = res.data && res.data.message ? res.data.message : (i18n.req_failed || 'Failed');
             failedCount++;
-            $chip.css({ 'border-color': '#ef4444', 'background': '#fef2f2' });
-            $chip.find('.piu-media-chip-status').html('<span style="color:#dc2626; font-weight:700;">✗</span>');
+            $chip.css({ 'border-color': '#ef4444', 'background': 'rgba(239, 68, 68, 0.14)' });
+            $chip.find('.piu-media-chip-status').html('<span style="color:#f87171; font-weight:700;">✗</span>');
             $chip.attr('title', 'Failed: ' + failReason);
             mediaFailedItems.push({ id: item.id, title: item.title, thumbSrc: item.thumbSrc, error: failReason });
 
@@ -962,8 +962,8 @@ jQuery(document).ready(function ($) {
         error: function () {
           failedCount++;
           var netErr = i18n.req_failed || 'Network error';
-          $chip.css({ 'border-color': '#ef4444', 'background': '#fef2f2' });
-          $chip.find('.piu-media-chip-status').html('<span style="color:#dc2626; font-weight:700;">✗</span>');
+          $chip.css({ 'border-color': '#ef4444', 'background': 'rgba(239, 68, 68, 0.14)' });
+          $chip.find('.piu-media-chip-status').html('<span style="color:#f87171; font-weight:700;">✗</span>');
           $chip.attr('title', 'Failed: ' + netErr);
           mediaFailedItems.push({ id: item.id, title: item.title, thumbSrc: item.thumbSrc, error: netErr });
           currentIndex++;
@@ -1008,7 +1008,7 @@ jQuery(document).ready(function ($) {
           '<div class="piu-bm-header">' +
             '<div class="piu-bm-title-group">' +
               '<div class="piu-bm-icon">' +
-                '<svg class="piu-icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>' +
+                '<svg viewBox="0 0 350 350" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="piu-bm-icon-clip"><rect width="350" height="350" rx="60"/></clipPath></defs><g clip-path="url(#piu-bm-icon-clip)"><rect width="350" height="350" rx="60" fill="#ffffff"/><path fill-rule="evenodd" clip-rule="evenodd" d="M349.5 349.5H0V0H349.5V349.5ZM60 260V290H90V260H60ZM120 260V290H150V260H120ZM180 260V290H210V260H180ZM90 230V260H120V230H90ZM150 230V260H180V230H150ZM229 180V240H289V180H229ZM60 200V230H90V200H60ZM120 200V230H150V200H120ZM90 170V200H120V170H90ZM109 65V125H169V180H229V120H169V65H109ZM60 140V170H90V140H60ZM229 60V120H289V60H229Z" fill="#2563EB"/></g></svg>' +
               '</div>' +
               '<div>' +
                 '<h2 class="piu-bm-title">' + escapeHtml(i18n.bulk_title || 'Bulk AI Image Upscaler') + '</h2>' +
@@ -1141,14 +1141,14 @@ jQuery(document).ready(function ($) {
     if (initialTargets && initialTargets.length > 0) {
       statsHtml =
         '<div class="piu-bm-stats-bar">' +
-          '<span class="piu-stat-badge" id="piu-bm-stat-selected-count" style="background: #6366f1; color: #ffffff; font-weight: 700;">' + initialTargets.length + ' ' + (initialTargets.length === 1 ? escapeHtml(i18n.image_selected || 'Image Selected') : escapeHtml(i18n.images_selected || 'Images Selected')) + '</span>' +
-          '<span class="piu-stat-badge piu-stat-total" id="piu-bm-stat-products-count" style="background: rgba(255,255,255,0.08); color: #cbd5e1; font-weight: 600;">' + data.products.length + ' ' + (data.products.length === 1 ? escapeHtml(i18n.product_selected || 'Product Selected') : escapeHtml(i18n.products_selected || 'Products Selected')) + '</span>' +
+          '<span class="piu-stat-badge" id="piu-bm-stat-selected-count" style="background: #2563eb; color: #ffffff; font-weight: 700;">' + initialTargets.length + ' ' + (initialTargets.length === 1 ? escapeHtml(i18n.image_selected || 'Image Selected') : escapeHtml(i18n.images_selected || 'Images Selected')) + '</span>' +
+          '<span class="piu-stat-badge piu-stat-total" id="piu-bm-stat-products-count" style="background: #141416; color: #d4d4d8; border: 1px solid #27272b; font-weight: 600;">' + data.products.length + ' ' + (data.products.length === 1 ? escapeHtml(i18n.product_selected || 'Product Selected') : escapeHtml(i18n.products_selected || 'Products Selected')) + '</span>' +
         '</div>';
     } else {
       statsHtml =
         '<div class="piu-bm-stats-bar">' +
-          '<span class="piu-stat-badge" id="piu-bm-stat-selected-count" style="background: #6366f1; color: #ffffff; font-weight: 700;">0 Images Selected</span>' +
-          '<span class="piu-stat-badge piu-stat-total" id="piu-bm-stat-products-count" style="background: rgba(255,255,255,0.08); color: #cbd5e1; font-weight: 600;">0 Products Selected</span>' +
+          '<span class="piu-stat-badge" id="piu-bm-stat-selected-count" style="background: #2563eb; color: #ffffff; font-weight: 700;">0 Images Selected</span>' +
+          '<span class="piu-stat-badge piu-stat-total" id="piu-bm-stat-products-count" style="background: #141416; color: #d4d4d8; border: 1px solid #27272b; font-weight: 600;">0 Products Selected</span>' +
           '<span class="piu-stat-badge piu-stat-total">' + data.total_images + ' ' + escapeHtml(i18n.total_images || 'Total Images') + '</span>' +
           (data.low_res_count > 0 ? '<span class="piu-stat-badge piu-stat-warn">' + data.low_res_count + ' ' + escapeHtml(i18n.low_res_label || 'Low Res (< 1000px)') + '</span>' : '<span class="piu-stat-badge piu-stat-ok">' + escapeHtml(i18n.all_high_res || 'All High Res') + '</span>') +
           (data.already_upscaled_count > 0 ? '<span class="piu-stat-badge piu-stat-done">' + data.already_upscaled_count + ' ' + escapeHtml(i18n.already_upscaled || 'Already Upscaled') + '</span>' : '') +
@@ -1170,7 +1170,7 @@ jQuery(document).ready(function ($) {
     var scopeControlHtml = (initialTargets && initialTargets.length > 0)
       ? '<div class="piu-bm-field">' +
           '<label class="piu-control-label">' + escapeHtml(i18n.target_scope || 'Target Scope:') + '</label>' +
-          '<div style="padding: 7px 12px; background: rgba(99,102,241,0.12); border: 1px solid rgba(99,102,241,0.3); border-radius: 8px; color: #a5b4fc; font-size: 13px; font-weight: 600;">' +
+          '<div style="padding: 7px 12px; background: rgba(37, 99, 235, 0.14); border: 1px solid rgba(37, 99, 235, 0.35); border-radius: 8px; color: #93c5fd; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;">' +
             escapeHtml(i18n.selected_images_only || 'Selected images only') + ' (' + initialTargets.length + ')' +
           '</div>' +
           '<input type="hidden" id="piu-bm-image-scope" value="all">' +
@@ -1328,7 +1328,7 @@ jQuery(document).ready(function ($) {
 
     footerHtml +=
       '<button type="button" class="piu-btn-primary piu-bm-start-btn">' +
-        '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>' +
+        '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>' +
         '<span class="piu-bm-start-label">' + escapeHtml(i18n.upscale_images || 'Upscale Images') + '</span>' +
       '</button>' +
     '</div>';
@@ -1436,9 +1436,9 @@ jQuery(document).ready(function ($) {
     if ($statSelected.length) {
       $statSelected.text(count + ' ' + (count === 1 ? 'Image Selected' : 'Images Selected'));
       if (count > 0) {
-        $statSelected.css({'background': '#6366f1', 'color': '#ffffff'});
+        $statSelected.css({'background': '#2563eb', 'color': '#ffffff'});
       } else {
-        $statSelected.css({'background': '#e2e8f0', 'color': '#64748b'});
+        $statSelected.css({'background': '#1c1c1f', 'color': '#a1a1aa'});
       }
     }
 
@@ -1934,25 +1934,25 @@ jQuery(document).ready(function ($) {
     }
 
     var html =
-      '<div style="background: rgba(239, 68, 68, 0.05); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px; margin-top: 10px;">' +
+      '<div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 12px; margin-top: 10px;">' +
         '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
-          '<span style="font-weight:700; color:#ef4444; font-size:12px;">' + escapeHtml(i18n.failed_items_title || 'Failed Items Breakdown') + ' (' + currentBulkFailedItems.length + '):</span>' +
-          '<button type="button" class="piu-view-failed-toggle" style="background:none; border:none; color:#64748b; font-size:11px; cursor:pointer; text-decoration:underline;">' + escapeHtml(i18n.hide_failed || 'Hide Details') + '</button>' +
+          '<span style="font-weight:700; color:#fca5a5; font-size:12px;">' + escapeHtml(i18n.failed_items_title || 'Failed Items Breakdown') + ' (' + currentBulkFailedItems.length + '):</span>' +
+          '<button type="button" class="piu-view-failed-toggle" style="background:none; border:none; color:#a1a1aa; font-size:11px; cursor:pointer; text-decoration:underline;">' + escapeHtml(i18n.hide_failed || 'Hide Details') + '</button>' +
         '</div>' +
         '<div style="max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">';
 
     currentBulkFailedItems.forEach(function (f) {
       var prodLink = f.productEditUrl
-        ? '<a href="' + escapeHtml(f.productEditUrl) + '" target="_blank" style="color:#6366f1; text-decoration:underline; font-weight:600;">' + escapeHtml(f.productTitle) + ' ↗</a>'
-        : '<span style="font-weight:600; color:#0f172a;">' + escapeHtml(f.productTitle) + '</span>';
+        ? '<a href="' + escapeHtml(f.productEditUrl) + '" target="_blank" style="color:#60a5fa; text-decoration:underline; font-weight:600;">' + escapeHtml(f.productTitle) + ' ↗</a>'
+        : '<span style="font-weight:600; color:#f5f5f4;">' + escapeHtml(f.productTitle) + '</span>';
 
       html +=
-        '<div style="display:flex; align-items:center; gap:8px; background:#ffffff; border:1px solid #fee2e2; border-radius:6px; padding:6px 10px; font-size:12px;">' +
-          (f.thumbSrc ? '<img src="' + escapeHtml(f.thumbSrc) + '" style="width:28px; height:28px; object-fit:cover; border-radius:4px; border:1px solid #e2e8f0; flex-shrink:0;">' : '') +
+        '<div style="display:flex; align-items:center; gap:8px; background:#0b0b0c; border:1px solid #27272b; border-radius:6px; padding:6px 10px; font-size:12px;">' +
+          (f.thumbSrc ? '<img src="' + escapeHtml(f.thumbSrc) + '" style="width:28px; height:28px; object-fit:cover; border-radius:4px; border:1px solid #27272b; flex-shrink:0;">' : '') +
           '<div style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' +
-            prodLink + ' <span style="color:#64748b; font-size:11px;">(' + escapeHtml(f.role === 'primary' ? (i18n.chip_main || 'Main') : (i18n.chip_gallery || 'Gallery')) + ')</span>' +
+            prodLink + ' <span style="color:#a1a1aa; font-size:11px;">(' + escapeHtml(f.role === 'primary' ? (i18n.chip_main || 'Main') : (i18n.chip_gallery || 'Gallery')) + ')</span>' +
           '</div>' +
-          '<div style="color:#dc2626; font-size:11px; font-weight:500; text-align:right; max-width:48%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(f.error) + '">' +
+          '<div style="color:#fca5a5; font-size:11px; font-weight:500; text-align:right; max-width:48%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="' + escapeHtml(f.error) + '">' +
             escapeHtml(f.error) +
           '</div>' +
         '</div>';
@@ -2138,23 +2138,23 @@ jQuery(document).ready(function ($) {
                 var filename = img.filename || img.url.split('/').pop() || 'image.jpg';
                 var delta = img.width + 'x' + img.height + ' → 4K';
 
-                var tr = '<tr style="border-bottom: 1px solid #f1f5f9;" class="piu-audit-row">' +
+                var tr = '<tr style="border-bottom: 1px solid #e6e4df;" class="piu-audit-row">' +
                   '<td style="padding: 12px 10px; width: 36px; text-align: center; vertical-align: middle;">' +
                     '<input type="checkbox" class="piu-audit-product-cb" value="' + prod.id + '" data-image-id="' + img.id + '" checked style="margin: 0; cursor: pointer;" />' +
                   '</td>' +
                   '<td style="padding: 12px 10px; vertical-align: middle;">' +
-                    '<img src="' + escapeHtml(img.url) + '" class="piu-audit-img-thumb" style="width: 48px; height: 48px; border-radius: 6px; object-fit: cover; box-shadow: 0 1px 3px rgba(0,0,0,0.1);" alt="" />' +
+                    '<img src="' + escapeHtml(img.url) + '" class="piu-audit-img-thumb" style="width: 48px; height: 48px; border-radius: 6px; object-fit: cover; border: 1px solid #e6e4df; background: #0b0b0c;" alt="" />' +
                   '</td>' +
                   '<td style="padding: 12px 10px; vertical-align: middle;">' +
-                    '<strong style="font-size: 14px; color: #0f172a; display: block; margin-bottom: 2px;">' + escapeHtml(filename) + '</strong>' +
-                    '<div style="font-size: 11px; color: #64748b;">' + escapeHtml(prod.title) + ' (ID: ' + prod.id + ')</div>' +
+                    '<strong style="font-size: 14px; color: #0f0f10; display: block; margin-bottom: 2px;">' + escapeHtml(filename) + '</strong>' +
+                    '<div style="font-size: 11px; color: #5c5b57; font-variant-numeric: tabular-nums;">' + escapeHtml(prod.title) + ' (ID: ' + prod.id + ')</div>' +
                   '</td>' +
                   '<td style="padding: 12px 10px; vertical-align: middle;">' +
-                    '<span style="background: #f1f5f9; color: #475569; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-size: 11px;">' + escapeHtml(delta) + '</span>' +
+                    '<span style="background: #f7f6f3; color: #0f0f10; border: 1px solid #e6e4df; padding: 4px 8px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; font-size: 11px;">' + escapeHtml(delta) + '</span>' +
                   '</td>' +
                   '<td style="padding: 12px 10px; text-align: right; vertical-align: middle; white-space: nowrap;">' +
-                    '<button type="button" class="button button-small piu-audit-quick-upscale-btn" data-product-id="' + prod.id + '" data-image-id="' + img.id + '" style="margin-right: 6px; font-weight: 600; color: #4f46e5; border-color: #c7d2fe; background: #eef2ff;">⚡ Upscale</button>' +
-                    '<a href="' + escapeHtml(prod.edit_url) + '" class="button button-small" style="font-weight: 500;" target="_blank">Edit &rarr;</a>' +
+                    '<button type="button" class="button button-small piu-audit-quick-upscale-btn" data-product-id="' + prod.id + '" data-image-id="' + img.id + '" style="margin-right: 6px;">Upscale</button>' +
+                    '<a href="' + escapeHtml(prod.edit_url) + '" class="button button-small" style="font-weight: 500; background: #ffffff; border-color: #d6d3cd; color: #0f0f10;" target="_blank">Edit &rarr;</a>' +
                   '</td>' +
                 '</tr>';
                 $tbody.append(tr);
@@ -2205,10 +2205,10 @@ jQuery(document).ready(function ($) {
         '<div class="piu-credit-modal-hd">' +
           '<button type="button" class="piu-credit-modal-close" id="piu-close-credit-modal">&times;</button>' +
           '<div style="display: flex; align-items: center; gap: 8px;">' +
-            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' +
-            '<h3 style="margin: 0; font-size: 17px; font-weight: 700; color: #fff;">Credit Limit Reached</h3>' +
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' +
+            '<h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #0f0f10;">Credit Limit Reached</h3>' +
           '</div>' +
-          '<p style="margin: 6px 0 0; font-size: 13px; color: rgba(255,255,255,0.9);">' +
+          '<p style="margin: 6px 0 0; font-size: 13px; color: #5c5b57;">' +
             escapeHtml(msg || 'You have reached your free image credit limit. Choose how to continue:') +
           '</p>' +
         '</div>' +
@@ -2219,70 +2219,70 @@ jQuery(document).ready(function ($) {
           '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">' +
 
             '<!-- Starter Plan -->' +
-            '<div style="background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;">' +
+            '<div style="background: #ffffff; border: 1px solid #e6e4df; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;">' +
               '<div>' +
                 '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">' +
-                  '<strong style="font-size: 14px; color: #0f172a;">Starter Plan</strong>' +
+                  '<strong style="font-size: 14px; color: #0f0f10;">Starter Plan</strong>' +
                 '</div>' +
-                '<div style="margin-bottom: 10px;">' +
-                  '<span style="font-size: 20px; font-weight: 800; color: #0f172a;">$9</span>' +
-                  '<span style="font-size: 12px; font-weight: 500; color: #64748b;"> / month</span>' +
+                '<div style="margin-bottom: 10px; font-variant-numeric: tabular-nums;">' +
+                  '<span style="font-size: 20px; font-weight: 800; color: #0f0f10;">$9</span>' +
+                  '<span style="font-size: 12px; font-weight: 500; color: #5c5b57;"> / month</span>' +
                 '</div>' +
-                '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 5px;">' +
+                '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 11px; color: #0f0f10; display: flex; flex-direction: column; gap: 5px; font-variant-numeric: tabular-nums;">' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     '200 credits / mo' +
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     '2x, 4x, 8x HD Upscale' +
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     '500 MB Permanent Storage' +
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     'Auto-Pilot Sync' +
                   '</li>' +
                 '</ul>' +
               '</div>' +
-              '<a href="' + escapeHtml(starterUpgradeUrl) + '" target="_blank" rel="noopener" class="button" style="display: block; width: 100%; box-sizing: border-box; text-align: center; border-color: #6366f1; color: #4338ca; font-weight: 700; padding: 6px 12px; font-size: 12px; text-decoration: none; border-radius: 8px;">' +
+              '<a href="' + escapeHtml(starterUpgradeUrl) + '" target="_blank" rel="noopener" class="button" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600; padding: 6px 12px; font-size: 12px; text-decoration: none; border-radius: 8px; font-variant-numeric: tabular-nums;">' +
                 'Get Starter ($9/mo) &rarr;' +
               '</a>' +
             '</div>' +
 
             '<!-- Pro Plan -->' +
-            '<div style="background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%); border: 2px solid #6366f1; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">' +
+            '<div style="background: #f7f6f3; border: 1.5px solid #111112; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; position: relative;">' +
               '<div>' +
                 '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">' +
-                  '<strong style="font-size: 14px; color: #1e1b4b;">Pro Plan</strong>' +
-                  '<span style="background: #4f46e5; color: #fff; font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px; text-transform: uppercase;">Best Value</span>' +
+                  '<strong style="font-size: 14px; color: #0f0f10;">Pro Plan</strong>' +
+                  '<span style="background: #111112; color: #ffffff; font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 999px; text-transform: uppercase;">Best Value</span>' +
                 '</div>' +
-                '<div style="margin-bottom: 10px;">' +
-                  '<span style="font-size: 20px; font-weight: 800; color: #4338ca;">$19</span>' +
-                  '<span style="font-size: 12px; font-weight: 500; color: #6366f1;"> / month</span>' +
+                '<div style="margin-bottom: 10px; font-variant-numeric: tabular-nums;">' +
+                  '<span style="font-size: 20px; font-weight: 800; color: #0f0f10;">$19</span>' +
+                  '<span style="font-size: 12px; font-weight: 500; color: #5c5b57;"> / month</span>' +
                 '</div>' +
-                '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 11px; color: #334155; display: flex; flex-direction: column; gap: 5px;">' +
+                '<ul style="margin: 0 0 14px; padding: 0; list-style: none; font-size: 11px; color: #0f0f10; display: flex; flex-direction: column; gap: 5px; font-variant-numeric: tabular-nums;">' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     '2,000 credits / mo' +
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     'Ultra-HD 4K Upscale' +
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     '2 GB Permanent Storage' +
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
-                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
                     'Batch Catalog Queue' +
                   '</li>' +
                 '</ul>' +
               '</div>' +
-              '<a href="' + escapeHtml(proUpgradeUrl) + '" target="_blank" rel="noopener" class="button button-primary" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 6px 12px; font-size: 12px; text-decoration: none; color: #fff; border-radius: 8px;">' +
+              '<a href="' + escapeHtml(proUpgradeUrl) + '" target="_blank" rel="noopener" class="button button-primary" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #111112; border-color: #111112; font-weight: 600; padding: 6px 12px; font-size: 12px; text-decoration: none; color: #ffffff; border-radius: 8px; font-variant-numeric: tabular-nums;">' +
                 'Upgrade to Pro ($19/mo) &rarr;' +
               '</a>' +
             '</div>' +
@@ -2290,20 +2290,20 @@ jQuery(document).ready(function ($) {
           '</div>' +
 
           '<!-- Divider -->' +
-          '<div style="display: flex; align-items: center; margin: 14px 0; color: #94a3b8; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">' +
-            '<span style="flex: 1; height: 1px; background: #e2e8f0;"></span>' +
+          '<div style="display: flex; align-items: center; margin: 14px 0; color: #5c5b57; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">' +
+            '<span style="flex: 1; height: 1px; background: #e6e4df;"></span>' +
             '<span style="padding: 0 10px;">or request evaluation credits</span>' +
-            '<span style="flex: 1; height: 1px; background: #e2e8f0;"></span>' +
+            '<span style="flex: 1; height: 1px; background: #e6e4df;"></span>' +
           '</div>' +
 
           '<!-- Path 2: Evaluation Trial Request Form -->' +
-          '<form id="piu-credit-form" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px;">' +
+          '<form id="piu-credit-form" style="background: #f7f6f3; border: 1px solid #e6e4df; border-radius: 10px; padding: 14px 16px;">' +
             '<div style="margin-bottom: 10px;">' +
-              '<strong style="display: block; font-size: 13px; color: #1e293b; margin-bottom: 3px;">Testing a Large Catalog?</strong>' +
-              '<p style="margin: 0; font-size: 12px; color: #64748b;">Request free evaluation credits to test with your catalog before subscribing.</p>' +
+              '<strong style="display: block; font-size: 13px; color: #0f0f10; margin-bottom: 3px;">Testing a Large Catalog?</strong>' +
+              '<p style="margin: 0; font-size: 12px; color: #5c5b57;">Request free evaluation credits to test with your catalog before subscribing.</p>' +
             '</div>' +
             '<div style="margin-bottom: 10px;">' +
-              '<label for="piu-credit-vol" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Monthly Image Volume Needed</label>' +
+              '<label for="piu-credit-vol" style="font-size: 12px; font-weight: 600; color: #0f0f10; display: block; margin-bottom: 4px;">Monthly Image Volume Needed</label>' +
               '<select id="piu-credit-vol" name="image_volume" required style="width: 100%; font-size: 12px;">' +
                 '<option value="50-100">50 – 100 images / month</option>' +
                 '<option value="100-500" selected>100 – 500 images / month</option>' +
@@ -2312,16 +2312,16 @@ jQuery(document).ready(function ($) {
               '</select>' +
             '</div>' +
             '<div style="margin-bottom: 10px;">' +
-              '<label for="piu-credit-types" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Product Types (e.g., Apparel, Shoes, Jewelry)</label>' +
+              '<label for="piu-credit-types" style="font-size: 12px; font-weight: 600; color: #0f0f10; display: block; margin-bottom: 4px;">Product Types (e.g., Apparel, Shoes, Jewelry)</label>' +
               '<input type="text" id="piu-credit-types" name="product_types" placeholder="e.g. Handmade Leather Bags" style="width: 100%; font-size: 12px;" />' +
             '</div>' +
             '<div style="margin-bottom: 12px;">' +
-              '<label for="piu-credit-feedback" style="font-size: 12px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Store Notes or Catalog Size</label>' +
+              '<label for="piu-credit-feedback" style="font-size: 12px; font-weight: 600; color: #0f0f10; display: block; margin-bottom: 4px;">Store Notes or Catalog Size</label>' +
               '<textarea id="piu-credit-feedback" name="feedback" rows="2" placeholder="Tell us about your store and how many products you need to test..." required style="width: 100%; font-size: 12px;"></textarea>' +
             '</div>' +
             '<div style="display: flex; justify-content: flex-end; gap: 8px;">' +
-              '<button type="button" class="button" id="piu-cancel-credit-modal" style="font-size: 12px;">Cancel</button>' +
-              '<button type="submit" class="button" style="font-size: 12px; font-weight: 600;">Request Evaluation Credits</button>' +
+              '<button type="button" class="button" id="piu-cancel-credit-modal" style="font-size: 12px; background: #ffffff; border-color: #d6d3cd; color: #0f0f10;">Cancel</button>' +
+              '<button type="submit" class="button button-primary" style="font-size: 12px; font-weight: 600; background: #111112; border-color: #111112; color: #ffffff;">Request Evaluation Credits</button>' +
             '</div>' +
           '</form>' +
 
@@ -2411,9 +2411,9 @@ jQuery(document).ready(function ($) {
     if (!$badge.length) return;
     $badge.text(count + ' Pending');
     if (count > 0) {
-      $badge.css({ background: '#fef3c7', color: '#92400e', 'border-color': '#fde68a' });
+      $badge.css({ background: '#fffbeb', color: '#92400e', 'border-color': '#fde68a' });
     } else {
-      $badge.css({ background: '#f1f5f9', color: '#475569', 'border-color': '#cbd5e1' });
+      $badge.css({ background: '#f7f6f3', color: '#5c5b57', 'border-color': '#e6e4df' });
     }
   }
 

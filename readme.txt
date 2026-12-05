@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,7 +28,7 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 * **Smart Low-Res Filtering** — Automatically target images below a customizable threshold (default 1000px, up to 4K) while skipping already high-resolution product photography to save time and API quota.
 * **Multi-Language & RTL Ready** — Fully localized into German (de_DE) and Hebrew (he_IL) with complete right-to-left (RTL) interface support.
 * **Deep WooCommerce Integration** — Dedicated AI Image Upscaler meta box directly inside the WooCommerce Product Edit screen.
-* **Global WooCommerce Products Bulk Action** — Upscale images across multiple selected products from the main Products list with an interactive Dark Glassmorphic modal.
+* **Global WooCommerce Products Bulk Action** — Upscale images across multiple selected products from the main Products list with an interactive Obsidian Bulk Upscaler modal.
 * **WooCommerce Action Scheduler Support** — Queue large catalog batches to process asynchronously in the background with admin notice feedback.
 * **Safe Duplication Mode** — Generate upscaled images as new media attachments without overwriting original files.
 * **"Set as Main Product Image" Star Toggle** — Quickly assign an upscaled photo as the product's primary featured image.
@@ -145,6 +145,11 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 9. Bulk Upscale Modal demonstrating real-time UI success badges and automatic catalog scanning.
 
 == Changelog ==
+
+= 1.2.2 =
+* UI/UX: Overhauled Settings, Catalog Image Audit, WooCommerce Product Edit meta box, Media Library controls, Bulk Upscaler modal, and Credit Limit dialog to the Studio Editorial + Obsidian design system.
+* UI/UX: Replaced indigo gradients, glassmorphism blur, and blue-tinted slate surfaces with crisp white/alabaster surfaces, monochrome ink primary buttons, Surgical Cobalt (#2563EB) accents, and a neutral Obsidian (#0B0B0C) image inspection canvas.
+* UI/UX: Enforced tabular-nums typography across dimensions, file sizes, credit balances, percentages, and catalog audit KPI metrics.
 
 = 1.2.1 =
 * Feature: Added optional "Convert Upscaled Images to WebP" setting (with server GD/Imagick capability badge) to encode upscaled outputs as lightweight .webp files.
@@ -293,6 +298,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+Studio Editorial + Obsidian UI/UX overhaul across Settings, Catalog Image Audit, Product Edit meta box, and Bulk Upscaler modals for clearer product color judgment and typography.
 
 = 1.2.1 =
 Adds optional WebP output conversion with hardcoded URL protection for posts and Elementor, an Old Image Cleanup workflow in Settings, reliable format conversion during replacement/duplication, and fixes live credit balance display in Settings.

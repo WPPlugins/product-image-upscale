@@ -1,4 +1,4 @@
-/* Product Image Upscale — Admin Styles */
+/* Product Image Upscale — Admin Styles (Studio Editorial + Obsidian) */
 
 /* =============================================
    Settings Page
@@ -10,6 +10,7 @@ body #piu-wrap {
   max-width: 720px;
   margin: 20px 0 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+  color: #0f0f10;
 }
 
 body #piu-wrap * {
@@ -19,11 +20,11 @@ body #piu-wrap * {
 /* --- Brand Header --- */
 
 body #piu-wrap #piu-header {
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  background: #ffffff;
+  border: 1px solid #e6e4df;
   border-radius: 12px;
-  padding: 24px 28px;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.25);
+  padding: 20px 24px;
+  margin-bottom: 16px;
 }
 
 body #piu-wrap #piu-header-inner {
@@ -41,80 +42,93 @@ body #piu-wrap #piu-header-left {
 }
 
 body #piu-wrap #piu-logo {
-  width: 48px;
-  height: 48px;
-  background: rgba(255, 255, 255, 0.18);
+  width: 44px;
+  height: 44px;
+  background: #ffffff;
+  border: 1px solid #e6e4df;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 6px;
+  padding: 3px;
+  overflow: hidden;
+}
+
+body #piu-wrap #piu-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 body #piu-wrap #piu-header h1 {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
-  color: #fff;
+  color: #0f0f10;
   margin: 0;
   padding: 0;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 body #piu-wrap #piu-header .piu-sub {
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.75);
+  color: #5c5b57;
   margin: 3px 0 0;
   padding: 0;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 body #piu-wrap #piu-dash-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  background: #f7f6f3;
+  color: #0f0f10;
   text-decoration: none;
-  padding: 9px 18px;
+  padding: 8px 16px;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  transition: background 0.2s;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  border: 1px solid #e6e4df;
 }
 
 body #piu-wrap #piu-dash-link:hover,
-body #piu-wrap #piu-dash-link:focus {
-  background: rgba(255, 255, 255, 0.3);
-  color: #fff;
+body #piu-wrap #piu-dash-link:focus-visible {
+  background: #eeece6;
+  border-color: #d6d3cd;
+  color: #0f0f10;
   text-decoration: none;
+}
+
+body #piu-wrap #piu-dash-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 /* --- Cards --- */
 
 body #piu-wrap .piu-card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  border: 1px solid #e6e4df;
   border-radius: 12px;
   margin-bottom: 16px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   overflow: hidden;
   padding: 0;
 }
 
 body #piu-wrap .piu-card-muted {
-  background: #f8fafc;
-  padding: 20px 24px;
+  background: #f7f6f3;
+  padding: 18px 24px;
 }
 
 body #piu-wrap .piu-card-hd {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 18px 24px;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e6e4df;
   margin: 0;
 }
 
@@ -122,7 +136,7 @@ body #piu-wrap .piu-card-hd > span,
 body #piu-wrap .piu-card-hd .piu-card-hd-title {
   font-size: 15px;
   font-weight: 600;
-  color: #0f172a;
+  color: #0f0f10;
   line-height: 1.3;
 }
 
@@ -130,7 +144,7 @@ body #piu-wrap .piu-card-hd .piu-card-hd-title {
 
 body #piu-wrap .piu-fld {
   padding: 18px 24px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #e6e4df;
 }
 
 body #piu-wrap .piu-fld:last-of-type {
@@ -141,7 +155,7 @@ body #piu-wrap .piu-fld label {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: #0f0f10;
   margin-bottom: 8px;
 }
 
@@ -150,13 +164,13 @@ body #piu-wrap .piu-fld input[type="text"],
 body #piu-wrap .piu-fld select {
   width: 100%;
   max-width: 440px;
-  padding: 10px 14px;
+  padding: 9px 14px;
   font-size: 13px;
-  border: 1px solid #d1d5db;
+  border: 1px solid #d6d3cd;
   border-radius: 8px;
-  background: #f8fafc;
-  color: #1e293b;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  background: #f7f6f3;
+  color: #0f0f10;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
   line-height: 1.4;
   height: auto;
   min-height: 40px;
@@ -167,33 +181,46 @@ body #piu-wrap .piu-fld input[type="password"]:focus,
 body #piu-wrap .piu-fld input[type="text"]:focus,
 body #piu-wrap .piu-fld select:focus {
   outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
-  background: #fff;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+  background: #ffffff;
+}
+
+body #piu-wrap input[type="checkbox"],
+body #piu-wrap input[type="radio"] {
+  accent-color: #2563eb;
 }
 
 body #piu-wrap .piu-hint {
   font-size: 12px;
-  color: #64748b;
+  color: #5c5b57;
   margin: 8px 0 0;
   padding: 0;
   line-height: 1.5;
 }
 
 body #piu-wrap .piu-hint a {
-  color: #6366f1;
+  color: #2563eb;
   text-decoration: none;
+  font-weight: 500;
 }
 
 body #piu-wrap .piu-hint a:hover {
   text-decoration: underline;
 }
 
+/* --- Tabular Numbers Helper --- */
+
+.piu-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Footer / Button --- */
 
 body #piu-wrap .piu-ft {
   padding: 16px 24px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #e6e4df;
+  background: #f7f6f3;
   display: flex;
   justify-content: flex-end;
   margin: 0;
@@ -201,25 +228,32 @@ body #piu-wrap .piu-ft {
 
 body #piu-wrap #piu-save,
 body #piu-wrap .piu-ft input[type="submit"] {
-  background: #6366f1;
-  color: #fff;
-  border: none;
-  padding: 10px 28px;
+  background: #111112;
+  color: #ffffff;
+  border: 1px solid #111112;
+  padding: 10px 26px;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s, box-shadow 0.2s;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: none;
+  text-shadow: none;
   line-height: 1.4;
   height: auto;
 }
 
 body #piu-wrap #piu-save:hover,
 body #piu-wrap .piu-ft input[type="submit"]:hover {
-  background: #4f46e5;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
-  color: #fff;
+  background: #27272b;
+  border-color: #27272b;
+  color: #ffffff;
+}
+
+body #piu-wrap #piu-save:focus-visible,
+body #piu-wrap .piu-ft input[type="submit"]:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 /* --- Help Card --- */
@@ -237,7 +271,7 @@ body #piu-wrap .piu-help svg {
 
 body #piu-wrap .piu-help strong {
   font-size: 13px;
-  color: #1e293b;
+  color: #0f0f10;
   display: block;
   margin-bottom: 4px;
 }
@@ -249,26 +283,32 @@ body #piu-wrap .piu-help strong {
    ============================================= */
 
 .piu-btn-primary {
-  background: #6366f1 !important;
-  color: white !important;
-  border: none !important;
+  background: #111112 !important;
+  color: #ffffff !important;
+  border: 1px solid #111112 !important;
   padding: 6px 12px !important;
-  border-radius: 4px !important;
+  border-radius: 6px !important;
   font-size: 12px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
   display: inline-flex;
   align-items: center !important;
   gap: 6px !important;
-  box-shadow: 0 2px 5px rgba(99, 102, 241, 0.3) !important;
-  transition: all 0.2s !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  transition: background 0.15s ease, border-color 0.15s ease !important;
   text-decoration: none !important;
 }
 
 .piu-btn-primary:hover {
-  background: #4f46e5 !important;
-  transform: translateY(-1px) !important;
-  color: white !important;
+  background: #27272b !important;
+  border-color: #27272b !important;
+  color: #ffffff !important;
+}
+
+.piu-btn-primary:focus-visible {
+  outline: 2px solid #2563eb !important;
+  outline-offset: 2px !important;
 }
 
 .piu-status-pill {
@@ -276,14 +316,15 @@ body #piu-wrap .piu-help strong {
   align-items: center !important;
   gap: 4px !important;
   padding: 2px 8px !important;
-  border-radius: 12px !important;
+  border-radius: 999px !important;
   font-size: 11px !important;
   font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
 }
 
 .piu-status-done {
   background: #ecfdf5 !important;
-  color: #059669 !important;
+  color: #047857 !important;
   border: 1px solid #a7f3d0 !important;
 }
 
@@ -294,20 +335,27 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-status-warn {
-  background: #fef3c7 !important;
+  background: #fffbeb !important;
   color: #92400e !important;
+  border: 1px solid #fde68a !important;
 }
 
 .piu-select {
   font-size: 11px !important;
-  border: 1px solid #6366f1 !important;
-  color: #4f46e5 !important;
-  background: #eef2ff !important;
-  border-radius: 3px !important;
-  padding: 0 4px !important;
-  height: 22px !important;
+  border: 1px solid #d6d3cd !important;
+  color: #0f0f10 !important;
+  background: #ffffff !important;
+  border-radius: 5px !important;
+  padding: 0 6px !important;
+  height: 26px !important;
   line-height: 1 !important;
-  min-height: 22px !important;
+  min-height: 26px !important;
+}
+
+.piu-select:focus {
+  outline: none !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14) !important;
 }
 
 
@@ -321,7 +369,7 @@ body #piu-wrap .piu-help strong {
 .piu-gap-2 { gap: 0.5rem; }
 .piu-items-center { align-items: center; }
 .piu-text-xs { font-size: 10px; }
-.piu-text-muted { color: #6b7280; }
+.piu-text-muted { color: #5c5b57; }
 .piu-icon-sm { width: 0.75rem; height: 0.75rem; }
 
 .piu-animate-spin { animation: piu-spin 1s linear infinite; }
@@ -332,13 +380,13 @@ body #piu-wrap .piu-help strong {
 
 .piu-action-wrapper { max-width: 140px; }
 .piu-feedback { font-size: 10px; margin-top: 5px; }
-.piu-feedback-eta { font-size: 10px; color: #9ca3af; margin-top: 3px; }
-.piu-text-warn { color: #d97706; }
-.piu-text-danger { color: #ef4444; }
+.piu-feedback-eta { font-size: 10px; color: #5c5b57; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.piu-text-warn { color: #b45309; }
+.piu-text-danger { color: #dc2626; }
 
 .piu-btn-primary.disabled,
 .piu-btn-primary[disabled] {
-  opacity: 0.55 !important;
+  opacity: 0.5 !important;
   cursor: not-allowed !important;
   transform: none !important;
   box-shadow: none !important;
@@ -350,15 +398,19 @@ body #piu-wrap .piu-help strong {
 
 .piu-product-metabox-wrap {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  color: #1e293b;
+  color: #0f0f10;
   margin: -6px -12px -12px;
-  background: #f8fafc;
+  background: #f7f6f3;
   border-radius: 0 0 8px 8px;
   padding: 16px;
 }
 
 .piu-product-metabox-wrap * {
   box-sizing: border-box;
+}
+
+.piu-product-metabox-wrap input[type="checkbox"] {
+  accent-color: #2563eb;
 }
 
 /* --- Empty State --- */
@@ -368,7 +420,7 @@ body #piu-wrap .piu-help strong {
   gap: 16px;
   padding: 24px;
   background: #ffffff;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed #d6d3cd;
   border-radius: 10px;
 }
 
@@ -376,8 +428,9 @@ body #piu-wrap .piu-help strong {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: #eef2ff;
-  color: #6366f1;
+  background: #f7f6f3;
+  border: 1px solid #e6e4df;
+  color: #2563eb;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -392,13 +445,13 @@ body #piu-wrap .piu-help strong {
 .piu-empty-title {
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: #0f0f10;
   margin-bottom: 2px;
 }
 
 .piu-empty-desc {
   font-size: 12px;
-  color: #64748b;
+  color: #5c5b57;
   line-height: 1.4;
 }
 
@@ -410,11 +463,10 @@ body #piu-wrap .piu-help strong {
   flex-wrap: wrap;
   gap: 12px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6e4df;
   border-radius: 10px;
   padding: 12px 16px;
   margin-bottom: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .piu-pmb-stats {
@@ -432,16 +484,17 @@ body #piu-wrap .piu-help strong {
   padding: 3px 10px;
   border-radius: 9999px;
   line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
 
 .piu-stat-total {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #e2e8f0;
+  background: #f7f6f3;
+  color: #0f0f10;
+  border: 1px solid #e6e4df;
 }
 
 .piu-stat-warn {
-  background: #fef3c7;
+  background: #fffbeb;
   color: #92400e;
   border: 1px solid #fde68a;
 }
@@ -468,7 +521,7 @@ body #piu-wrap .piu-help strong {
 .piu-control-label {
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: #5c5b57;
 }
 
 /* --- Safety & Options Bar --- */
@@ -486,14 +539,14 @@ body #piu-wrap .piu-help strong {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #334155;
+  color: #0f0f10;
   cursor: pointer;
   user-select: none;
 }
 
 .piu-checkbox-label input[type="checkbox"] {
   margin: 0;
-  accent-color: #6366f1;
+  accent-color: #2563eb;
 }
 
 .piu-select-all-label {
@@ -502,14 +555,14 @@ body #piu-wrap .piu-help strong {
   gap: 6px;
   font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: #5c5b57;
   cursor: pointer;
   user-select: none;
 }
 
 .piu-select-all-label input[type="checkbox"] {
   margin: 0;
-  accent-color: #6366f1;
+  accent-color: #2563eb;
 }
 
 /* --- Progress Bar --- */
@@ -520,8 +573,8 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-set-primary-compact:hover {
-  border-color: #6366f1 !important;
-  color: #6366f1 !important;
+  border-color: #2563eb !important;
+  color: #2563eb !important;
 }
 
 .piu-set-primary-compact input:checked + svg {
@@ -531,7 +584,7 @@ body #piu-wrap .piu-help strong {
 
 .piu-bulk-progress-wrap {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6e4df;
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 14px;
@@ -539,7 +592,7 @@ body #piu-wrap .piu-help strong {
 
 .piu-bulk-progress-bar {
   height: 6px;
-  background: #e2e8f0;
+  background: #e6e4df;
   border-radius: 9999px;
   overflow: hidden;
   margin-bottom: 6px;
@@ -547,14 +600,15 @@ body #piu-wrap .piu-help strong {
 
 .piu-bulk-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #6366f1 0%, #4f46e5 100%);
+  background: #2563eb;
   border-radius: 9999px;
   transition: width 0.3s ease;
 }
 
 .piu-bulk-progress-text {
   font-size: 12px;
-  color: #475569;
+  color: #5c5b57;
+  font-variant-numeric: tabular-nums;
 }
 
 /* --- Image Grid & Cards --- */
@@ -566,10 +620,9 @@ body #piu-wrap .piu-help strong {
 
 .piu-image-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6e4df;
   border-radius: 10px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -577,26 +630,26 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-image-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
-  transform: translateY(-2px);
+  border-color: #c7c4bc;
+  box-shadow: 0 4px 12px rgba(15, 15, 16, 0.06);
 }
 
 .piu-image-card.piu-card-selected {
-  border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
 }
 
 .piu-image-card.piu-card-primary {
-  border-top: 3px solid #6366f1;
+  border-top: 3px solid #2563eb;
 }
 
-/* Card Preview Area */
+/* Card Preview Area — Neutral Obsidian #0b0b0c for accurate product color judgment */
 .piu-card-preview-area {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  background: #f8fafc;
+  background: #0b0b0c;
+  border-bottom: 1px solid #27272b;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -612,9 +665,9 @@ body #piu-wrap .piu-help strong {
 
 .piu-card-overlay-top-left input[type="checkbox"] {
   margin: 0;
-  accent-color: #6366f1;
+  accent-color: #2563eb;
   transform: scale(1.1);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.8);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   border-radius: 4px;
 }
 
@@ -627,7 +680,6 @@ body #piu-wrap .piu-help strong {
   gap: 4px;
   flex-wrap: wrap;
   justify-content: flex-end;
-  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.1));
 }
 
 .piu-card-overlay-bottom-left {
@@ -649,21 +701,22 @@ body #piu-wrap .piu-help strong {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 4px;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .piu-badge-primary {
-  background: #6366f1;
+  background: #2563eb;
   color: #ffffff;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }
 
 .piu-badge-gallery {
-  background: #f1f5f9;
-  color: #475569;
+  background: #f7f6f3;
+  color: #5c5b57;
+  border: 1px solid #e6e4df;
 }
 
 .piu-preview-link {
@@ -687,19 +740,18 @@ body #piu-wrap .piu-help strong {
   position: absolute;
   bottom: 6px;
   right: 6px;
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(11, 11, 12, 0.88);
+  border: 1px solid #27272b;
   color: #ffffff;
   font-size: 10px;
   font-weight: 600;
-  padding: 3px 6px;
+  padding: 3px 7px;
   border-radius: 4px;
   display: inline-flex;
   align-items: center;
   gap: 3px;
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.15s ease;
   pointer-events: none;
 }
 
@@ -709,18 +761,24 @@ body #piu-wrap .piu-help strong {
 
 .piu-preview-placeholder {
   font-size: 11px;
-  color: #94a3b8;
+  color: #a1a1aa;
 }
 
 /* Card Metadata */
 .piu-card-meta-compact {
   font-size: 11px;
-  color: #64748b;
+  color: #5c5b57;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 6px;
   margin-bottom: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.piu-dim-val,
+.piu-size-val {
+  font-variant-numeric: tabular-nums;
 }
 
 .piu-meta-separator {
@@ -779,8 +837,9 @@ body #piu-wrap .piu-help strong {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: rgba(99, 102, 241, 0.12);
-  color: #6366f1;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -793,22 +852,10 @@ body #piu-wrap .piu-help strong {
   stroke-width: 2px;
 }
 
-.piu-admin-notice .piu-icon-pulse {
-  animation: piu-pulse-glow 2s infinite ease-in-out;
-}
-
-@keyframes piu-pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 5px rgba(99, 102, 241, 0);
-  }
-}
-
 .piu-admin-notice .piu-icon-success {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #059669;
 }
 
 .piu-admin-notice .piu-notice-body p {
@@ -818,7 +865,7 @@ body #piu-wrap .piu-help strong {
 }
 
 /* =========================================================================
-   Global Bulk Action Modal (Stitch Dark Glassmorphism)
+   Global Bulk Action Modal (Neutral Obsidian Studio Workspace)
    ========================================================================= */
 .piu-modal-backdrop {
   position: fixed;
@@ -826,9 +873,7 @@ body #piu-wrap .piu-help strong {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(15, 23, 42, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(11, 11, 12, 0.82);
   z-index: 100050;
   display: flex;
   align-items: center;
@@ -838,16 +883,16 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-modal {
-  background: #0f172a;
-  color: #f8fafc;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
+  background: #0b0b0c;
+  color: #f5f5f4;
+  border: 1px solid #27272b;
+  border-radius: 14px;
   width: 100%;
   max-width: 680px;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
   overflow: hidden;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
 }
@@ -856,14 +901,18 @@ body #piu-wrap .piu-help strong {
   box-sizing: border-box;
 }
 
+.piu-modal input[type="checkbox"] {
+  accent-color: #2563eb;
+}
+
 /* Modal Header */
 .piu-bm-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(30, 41, 59, 0.5);
+  padding: 18px 24px;
+  border-bottom: 1px solid #27272b;
+  background: #141416;
 }
 
 .piu-bm-title-group {
@@ -875,36 +924,45 @@ body #piu-wrap .piu-help strong {
 .piu-bm-icon {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
-  color: #ffffff;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #27272b;
+  color: #2563eb;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
   flex-shrink: 0;
+  padding: 3px;
+  overflow: hidden;
+}
+
+.piu-bm-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .piu-bm-title {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   color: #ffffff;
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.01em;
 }
 
 .piu-bm-subtitle {
   font-size: 12px;
-  color: #94a3b8;
-  margin-top: 3px;
+  color: #a1a1aa;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 
 .piu-bm-close {
   background: none;
   border: none;
-  font-size: 26px;
-  color: #94a3b8;
+  font-size: 24px;
+  color: #a1a1aa;
   cursor: pointer;
   padding: 4px 8px;
   line-height: 1;
@@ -914,7 +972,7 @@ body #piu-wrap .piu-help strong {
 
 .piu-bm-close:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  background: #27272b;
 }
 
 /* Modal Body */
@@ -940,15 +998,15 @@ body #piu-wrap .piu-help strong {
   justify-content: center;
   padding: 48px 24px;
   gap: 14px;
-  color: #94a3b8;
+  color: #a1a1aa;
   font-size: 13px;
 }
 
 .piu-bm-loading svg {
-  color: #6366f1;
+  color: #2563eb;
 }
 
-/* Stats Badges */
+/* Stats Badges inside Obsidian Modal */
 .piu-bm-stats-bar {
   display: flex;
   flex-wrap: wrap;
@@ -956,27 +1014,27 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-bm-stats-bar .piu-stat-total {
-  background: rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #141416;
+  color: #e4e4e7;
+  border: 1px solid #27272b;
 }
 
 .piu-bm-stats-bar .piu-stat-warn {
-  background: rgba(245, 158, 11, 0.15);
+  background: rgba(245, 158, 11, 0.14);
   color: #fbbf24;
   border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .piu-bm-stats-bar .piu-stat-ok {
-  background: rgba(16, 185, 129, 0.15);
+  background: rgba(16, 185, 129, 0.14);
   color: #34d399;
   border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
 .piu-bm-stats-bar .piu-stat-done {
-  background: rgba(99, 102, 241, 0.15);
-  color: #a5b4fc;
-  border: 1px solid rgba(99, 102, 241, 0.3);
+  background: rgba(37, 99, 235, 0.16);
+  color: #93c5fd;
+  border: 1px solid rgba(37, 99, 235, 0.35);
 }
 
 /* Banners inside Bulk Modal */
@@ -1005,17 +1063,17 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-bm-banner-info {
-  background: rgba(99, 102, 241, 0.12);
-  color: #c7d2fe;
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  background: rgba(37, 99, 235, 0.12);
+  color: #bfdbfe;
+  border: 1px solid rgba(37, 99, 235, 0.3);
 }
 
 .piu-bm-banner-info svg {
-  color: #818cf8;
+  color: #60a5fa;
 }
 
 .piu-bm-banner-error {
-  background: rgba(239, 68, 68, 0.15);
+  background: rgba(239, 68, 68, 0.14);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.35);
 }
@@ -1025,9 +1083,9 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-bm-product-empty {
-  opacity: 0.65;
+  opacity: 0.7;
   padding: 4px 0;
-  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+  border-bottom: 1px dashed #27272b;
 }
 
 .piu-bm-product-empty .piu-stat-warn {
@@ -1037,9 +1095,9 @@ body #piu-wrap .piu-help strong {
 
 /* Controls Panel */
 .piu-bm-controls-panel {
-  background: rgba(30, 41, 59, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  background: #141416;
+  border: 1px solid #27272b;
+  border-radius: 10px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -1053,7 +1111,7 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-bm-field label {
-  color: #cbd5e1;
+  color: #d4d4d8;
   font-size: 12px;
   font-weight: 600;
   display: block;
@@ -1061,9 +1119,9 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-bm-field select {
-  background: #0f172a !important;
-  color: #f8fafc !important;
-  border: 1px solid #334155 !important;
+  background: #0b0b0c !important;
+  color: #f5f5f4 !important;
+  border: 1px solid #27272b !important;
   border-radius: 8px !important;
   padding: 6px 10px !important;
   width: 100%;
@@ -1073,8 +1131,8 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-bm-field select:focus {
-  border-color: #6366f1 !important;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25) !important;
 }
 
 .piu-bm-options-grid {
@@ -1082,7 +1140,7 @@ body #piu-wrap .piu-help strong {
   grid-template-columns: 1fr 1fr;
   gap: 10px 14px;
   font-size: 12px;
-  color: #cbd5e1;
+  color: #d4d4d8;
 }
 
 .piu-bm-options-grid label {
@@ -1091,26 +1149,26 @@ body #piu-wrap .piu-help strong {
   gap: 8px;
   cursor: pointer;
   user-select: none;
-  color: #cbd5e1;
+  color: #d4d4d8;
 }
 
 .piu-bm-options-grid label strong {
-  color: #f1f5f9;
+  color: #f5f5f4;
 }
 
 .piu-bm-options-grid input[type="checkbox"] {
   border-radius: 4px;
-  border: 1px solid #475569;
-  background: #0f172a;
-  color: #6366f1;
+  border: 1px solid #3f3f46;
+  background: #0b0b0c;
+  accent-color: #2563eb;
 }
 
 /* Products Breakdown Preview */
 .piu-bm-products-preview {
-  max-height: 180px;
+  max-height: 190px;
   overflow-y: auto;
-  background: rgba(15, 23, 42, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #141416;
+  border: 1px solid #27272b;
   border-radius: 10px;
   padding: 12px;
   display: flex;
@@ -1132,7 +1190,11 @@ body #piu-wrap .piu-help strong {
 
 .piu-bm-product-name {
   font-size: 12px;
-  color: #f1f5f9;
+  color: #f5f5f4;
+}
+
+.piu-bm-products-preview .piu-text-muted {
+  color: #a1a1aa;
 }
 
 .piu-bm-product-thumbs {
@@ -1147,8 +1209,8 @@ body #piu-wrap .piu-help strong {
   border-radius: 6px;
   overflow: hidden;
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #020617;
+  border: 1px solid #27272b;
+  background: #0b0b0c;
   transition: transform 0.15s, border-color 0.15s;
 }
 
@@ -1164,7 +1226,7 @@ body #piu-wrap .piu-help strong {
   top: 2px;
   left: 2px;
   font-size: 8px;
-  background: rgba(99, 102, 241, 0.88);
+  background: #2563eb;
   color: #ffffff;
   padding: 1px 3px;
   border-radius: 3px;
@@ -1177,12 +1239,13 @@ body #piu-wrap .piu-help strong {
   bottom: 2px;
   right: 2px;
   font-size: 8px;
-  background: rgba(245, 158, 11, 0.95);
-  color: #000000;
+  background: #f59e0b;
+  color: #0b0b0c;
   padding: 1px 3px;
   border-radius: 3px;
   font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .piu-chip-done {
@@ -1202,9 +1265,8 @@ body #piu-wrap .piu-help strong {
 }
 
 .piu-bm-thumb-chip.piu-chip-active {
-  border: 2px solid #6366f1;
+  border: 2px solid #2563eb;
   transform: scale(1.06);
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.6);
 }
 
 .piu-bm-thumb-chip.piu-chip-success {
@@ -1215,11 +1277,37 @@ body #piu-wrap .piu-help strong {
   border: 2px solid #ef4444;
 }
 
-/* Live Progress Section */
+/* Media Library Batch Preview List inside Dark Obsidian Modal */
+.piu-media-preview-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 12px;
+  background: #141416;
+  border: 1px solid #27272b;
+  border-radius: 10px;
+}
+
+.piu-media-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #1c1c1f;
+  border: 1px solid #27272b;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #f5f5f4;
+}
+
+/* Live Progress Section inside Obsidian Modal */
 .piu-bm-progress-wrap {
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px solid rgba(99, 102, 241, 0.3);
-  border-radius: 12px;
+  background: #141416;
+  border: 1px solid #27272b;
+  border-radius: 10px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -1231,12 +1319,22 @@ body #piu-wrap .piu-help strong {
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
-  color: #f1f5f9;
+  color: #f5f5f4;
 }
 
-.piu-bm-progress-pct {
+.piu-bm-progress-pct,
+.piu-media-progress-pct {
   font-weight: 700;
-  color: #818cf8;
+  color: #60a5fa;
+  font-variant-numeric: tabular-nums;
+}
+
+.piu-modal .piu-bulk-progress-bar {
+  background: #27272b;
+}
+
+.piu-modal .piu-bulk-progress-fill {
+  background: #2563eb;
 }
 
 .piu-bm-active-item .piu-bm-active-preview {
@@ -1251,7 +1349,7 @@ body #piu-wrap .piu-help strong {
   height: 36px;
   border-radius: 6px;
   object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid #27272b;
 }
 
 /* Modal Footer */
@@ -1259,9 +1357,9 @@ body #piu-wrap .piu-help strong {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(30, 41, 59, 0.5);
+  padding: 14px 24px;
+  border-top: 1px solid #27272b;
+  background: #141416;
   gap: 12px;
 }
 
@@ -1271,24 +1369,57 @@ body #piu-wrap .piu-help strong {
   gap: 10px;
 }
 
+/* Primary button inside Obsidian dark modal uses inverted crisp monochrome ink */
+.piu-modal .piu-btn-primary {
+  background: #f5f5f4 !important;
+  color: #0f0f10 !important;
+  border: 1px solid #f5f5f4 !important;
+}
+
+.piu-modal .piu-btn-primary:hover {
+  background: #e6e4df !important;
+  border-color: #e6e4df !important;
+  color: #0f0f10 !important;
+}
+
+.piu-modal .piu-btn-primary svg {
+  color: #0f0f10 !important;
+  stroke: #0f0f10 !important;
+}
+
 .piu-btn-secondary {
-  background: rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 13px;
+  background: #1c1c1f;
+  color: #e4e4e7;
+  border: 1px solid #27272b;
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  text-decoration: none;
 }
 
 .piu-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.15);
+  background: #27272b;
+  border-color: #3f3f46;
   color: #ffffff;
+}
+
+/* Secondary button when used on light Metabox card */
+.piu-product-metabox-wrap .piu-btn-secondary {
+  background: #ffffff;
+  color: #0f0f10;
+  border: 1px solid #e6e4df;
+}
+
+.piu-product-metabox-wrap .piu-btn-secondary:hover {
+  background: #f7f6f3;
+  border-color: #d6d3cd;
+  color: #0f0f10;
 }
 
 @media (max-width: 640px) {
@@ -1312,16 +1443,21 @@ body #piu-wrap .piu-help strong {
   }
 }
 
-
-
-
 /* =============================================
    Auto-Pilot Toggle Switch & Settings
    ============================================= */
 
 body #piu-wrap .piu-autopilot-section {
   padding: 20px 24px 24px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #e6e4df;
+}
+
+body #piu-wrap #piu-autopilot-subfields {
+  background: #f7f6f3;
+  border: 1px solid #e6e4df;
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin-top: 14px;
 }
 
 body #piu-wrap #piu-autopilot-subfields select {
@@ -1329,24 +1465,24 @@ body #piu-wrap #piu-autopilot-subfields select {
   max-width: 100%;
   padding: 8px 12px;
   font-size: 13px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #d6d3cd;
   border-radius: 8px;
   background: #ffffff;
-  color: #1e293b;
+  color: #0f0f10;
   min-height: 38px;
   box-sizing: border-box;
 }
 
 body #piu-wrap #piu-autopilot-subfields select:focus {
   outline: none;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .piu-toggle-switch {
   position: relative;
   display: inline-block;
-  width: 48px;
+  width: 46px;
   height: 26px;
   flex-shrink: 0;
   cursor: pointer;
@@ -1365,10 +1501,9 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #cbd5e1;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  background-color: #d6d3cd;
+  transition: background-color 0.2s ease;
   border-radius: 999px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .piu-toggle-track:before {
@@ -1379,21 +1514,22 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
   left: 3px;
   bottom: 3px;
   background-color: #ffffff;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.2s ease;
   border-radius: 50%;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
 .piu-toggle-switch input:checked + .piu-toggle-track {
-  background-color: #6366f1;
+  background-color: #2563eb;
 }
 
-.piu-toggle-switch input:focus + .piu-toggle-track {
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+.piu-toggle-switch input:focus-visible + .piu-toggle-track {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .piu-toggle-switch input:checked + .piu-toggle-track:before {
-  transform: translateX(22px);
+  transform: translateX(20px);
 }
 
 /* =============================================
@@ -1404,12 +1540,12 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
 .piu-audit-table td {
   padding: 12px 14px;
   font-size: 13px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #e6e4df;
   vertical-align: middle;
 }
 
-.piu-audit-table tr:hover {
-  background: #f8fafc;
+.piu-audit-table tbody tr:hover {
+  background: #f7f6f3;
 }
 
 .piu-audit-img-badge {
@@ -1432,7 +1568,8 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
   height: 44px;
   border-radius: 6px;
   object-fit: cover;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e6e4df;
+  background: #0b0b0c;
   display: inline-block;
   vertical-align: middle;
   margin-right: 8px;
@@ -1444,71 +1581,73 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
 }
 
 /* =============================================
-   Credit Limit / Request Increase Modal
+   Credit Limit / Request Increase Modal (Light Editorial)
    ============================================= */
 
 .piu-credit-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(11, 11, 12, 0.72);
   z-index: 999999;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
-  animation: piu-fade-in 0.2s ease-out;
 }
 
 .piu-credit-modal-dialog {
   background: #ffffff;
-  border-radius: 16px;
+  color: #0f0f10;
+  border-radius: 14px;
   width: 100%;
-  max-width: 520px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  animation: piu-scale-up 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, 0.25);
+  border: 1px solid #e6e4df;
 }
 
 .piu-credit-modal-hd {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-  padding: 22px 24px;
-  color: #ffffff;
+  background: #ffffff;
+  border-bottom: 1px solid #e6e4df;
+  padding: 20px 24px;
+  color: #0f0f10;
   position: relative;
 }
 
 .piu-credit-modal-close {
   position: absolute;
-  top: 18px;
-  right: 18px;
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  color: #ffffff;
+  top: 16px;
+  right: 16px;
+  background: #f7f6f3;
+  border: 1px solid #e6e4df;
+  color: #5c5b57;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background 0.2s;
+  font-size: 18px;
+  line-height: 1;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .piu-credit-modal-close:hover {
-  background: rgba(255, 255, 255, 0.35);
+  background: #e6e4df;
+  color: #0f0f10;
 }
 
 .piu-credit-modal-bd {
-  padding: 24px;
+  padding: 20px 24px 24px;
 }
 
 .piu-credit-modal-bd label {
   display: block;
   font-size: 13px;
   font-weight: 600;
-  color: #1e293b;
+  color: #0f0f10;
   margin-bottom: 6px;
 }
 
@@ -1516,13 +1655,13 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
 .piu-credit-modal-bd select,
 .piu-credit-modal-bd textarea {
   width: 100%;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #d6d3cd;
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 13px;
-  color: #0f172a;
-  background: #f8fafc;
-  transition: border-color 0.2s;
+  color: #0f0f10;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
   box-sizing: border-box;
 }
 
@@ -1530,9 +1669,9 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
 .piu-credit-modal-bd select:focus,
 .piu-credit-modal-bd textarea:focus {
   outline: none;
-  border-color: #6366f1;
+  border-color: #2563eb;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .piu-credit-modal-ft {
@@ -1541,7 +1680,7 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
   gap: 12px;
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #e6e4df;
 }
 
 /* =============================================
@@ -1558,21 +1697,21 @@ body #piu-wrap #piu-autopilot-subfields select:focus {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #6366f1 !important;
+  background: #111112 !important;
   color: #ffffff !important;
-  border: 1px solid #6366f1 !important;
-  border-radius: 6px !important;
+  border: 1px solid #111112 !important;
+  border-radius: 8px !important;
   padding: 7px 14px !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25) !important;
-  transition: all 0.15s ease !important;
+  box-shadow: none !important;
+  transition: background 0.15s ease, border-color 0.15s ease !important;
   line-height: 1.2 !important;
   text-decoration: none !important;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Active State: Electric Violet with crisp pure white text */
 #piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) span,
 #piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) #piu-audit-upscale-btn-text,
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn:not([disabled]):not(.disabled) span,
@@ -1590,20 +1729,18 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn:not([disabled]):not(
 }
 
 #piu-audit-upscale-selected-btn:not([disabled]):not(.disabled):hover {
-  background: #4f46e5 !important;
-  border-color: #4f46e5 !important;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35) !important;
-  transform: translateY(-1px) !important;
+  background: #27272b !important;
+  border-color: #27272b !important;
 }
 
-/* Disabled State: Clean Slate-100 pill with crisp Slate-600 text (WCAG AAA 5.8:1 contrast) & informative disabled affordance */
+/* Disabled State */
 #piu-audit-upscale-selected-btn.disabled,
 #piu-audit-upscale-selected-btn[disabled],
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled,
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] {
-  background: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #475569 !important;
+  background: #f7f6f3 !important;
+  border-color: #e6e4df !important;
+  color: #5c5b57 !important;
   cursor: not-allowed !important;
   box-shadow: none !important;
   transform: none !important;
@@ -1618,7 +1755,7 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled span,
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] span,
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled #piu-audit-upscale-btn-text,
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] #piu-audit-upscale-btn-text {
-  color: #475569 !important;
+  color: #5c5b57 !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   line-height: 1.2 !important;
@@ -1628,26 +1765,26 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] #piu-audit
 #piu-audit-upscale-selected-btn[disabled] svg,
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn.disabled svg,
 body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
-  color: #64748b !important;
-  stroke: #64748b !important;
+  color: #5c5b57 !important;
+  stroke: #5c5b57 !important;
 }
 
 /* Modal Chip Interactive Toggling */
 .piu-bm-thumb-chip {
   cursor: pointer !important;
   position: relative;
-  transition: all 0.15s ease !important;
+  transition: transform 0.15s ease, border-color 0.15s ease !important;
   user-select: none;
 }
 
 .piu-bm-thumb-chip:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15) !important;
+  transform: translateY(-1px);
+  border-color: #52525b;
 }
 
 .piu-bm-thumb-chip.piu-chip-selected {
-  border: 2px solid #6366f1 !important;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3) !important;
+  border: 2px solid #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.28) !important;
 }
 
 .piu-bm-thumb-chip.piu-chip-selected::after {
@@ -1671,9 +1808,9 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 }
 
 .piu-bm-thumb-chip.piu-chip-excluded {
-  opacity: 0.3 !important;
+  opacity: 0.35 !important;
   filter: grayscale(1) !important;
-  transform: scale(0.92) !important;
+  transform: scale(0.94) !important;
   box-shadow: none !important;
 }
 
@@ -1683,7 +1820,7 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(11, 11, 12, 0.88);
   color: #ffffff;
   border-radius: 50%;
   width: 20px;
@@ -1711,9 +1848,10 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 .piu-bm-toolbar-title {
   font-size: 11px;
   font-weight: 700;
-  color: #94a3b8;
+  color: #a1a1aa;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
 }
 
 .piu-bm-toolbar-actions {
@@ -1723,21 +1861,21 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 }
 
 .piu-bm-btn-link {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #cbd5e1;
+  background: #1c1c1f;
+  border: 1px solid #27272b;
+  color: #e4e4e7;
   font-size: 11px;
   font-weight: 500;
   padding: 3px 9px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   line-height: 1.4;
 }
 
 .piu-bm-btn-link:hover {
-  background: rgba(99, 102, 241, 0.25);
-  border-color: #6366f1;
+  background: #27272b;
+  border-color: #2563eb;
   color: #ffffff;
 }
 
@@ -1766,7 +1904,7 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
   border: none;
   padding: 0;
   font-size: 11px;
-  color: #818cf8;
+  color: #60a5fa;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -1774,39 +1912,38 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 }
 
 .piu-bm-prod-btn:hover {
-  color: #c7d2fe;
+  color: #93c5fd;
 }
 
 .piu-bm-prod-sep {
-  color: #475569;
+  color: #52525b;
   font-size: 10px;
 }
 
 /* Audit Quick Upscale Row Button */
 .piu-audit-quick-upscale-btn {
-  transition: all 0.15s ease !important;
+  background: #ffffff !important;
+  color: #0f0f10 !important;
+  border: 1px solid #d6d3cd !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
 }
 
 .piu-audit-quick-upscale-btn:hover {
-  background: #6366f1 !important;
+  background: #111112 !important;
   color: #ffffff !important;
-  border-color: #6366f1 !important;
+  border-color: #111112 !important;
 }
-
-
-
-
-
 
 /* Variation Card Styles */
 .piu-image-card.piu-card-variation {
-  border-top: 3px solid #8b5cf6;
+  border-top: 3px solid #111112;
 }
 
 .piu-badge-variation {
-  background: #8b5cf6;
+  background: #111112;
   color: #ffffff;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
   max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1823,9 +1960,9 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 }
 
 .piu-webp-notice-info {
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  background: #f7f6f3;
+  border: 1px solid #e6e4df;
+  color: #0f0f10;
 }
 
 .piu-webp-notice-warn {
@@ -1852,14 +1989,14 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 }
 
 .piu-webp-protected-note a {
-  color: #4f46e5;
+  color: #2563eb;
   font-weight: 600;
   text-decoration: underline;
 }
 
 .piu-cleanup-copy-url {
   font-size: 11px !important;
-  color: #4f46e5 !important;
+  color: #2563eb !important;
   padding: 0 !important;
   margin-top: 2px !important;
   text-decoration: none;
@@ -1867,12 +2004,12 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 }
 
 .piu-cleanup-copy-url:hover {
-  color: #4338ca !important;
+  color: #1d4ed8 !important;
   text-decoration: underline;
 }
 
 .piu-cleanup-copy-url:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid #2563eb;
   outline-offset: 2px;
 }
 
@@ -1923,7 +2060,7 @@ body #piu-wrap .piu-card-hd #piu-audit-upscale-selected-btn[disabled] svg {
 }
 
 .piu-cleanup-arrow {
-  color: #94a3b8;
+  color: #5c5b57;
   font-weight: 700;
   flex-shrink: 0;
 }

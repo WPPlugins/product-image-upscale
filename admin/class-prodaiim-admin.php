@@ -450,7 +450,11 @@ class PRODAIIM_Admin {
 					<div id="piu-header-left">
 						<div id="piu-logo">
 							<svg width="36" height="36" viewBox="0 0 350 350" fill="none" xmlns="http://www.w3.org/2000/svg">
-								<path fill-rule="evenodd" clip-rule="evenodd" d="M349.5 349.5H0V0H349.5V349.5ZM60 260V290H90V260H60ZM120 260V290H150V260H120ZM180 260V290H210V260H180ZM90 230V260H120V230H90ZM150 230V260H180V230H150ZM229 180V240H289V180H229ZM60 200V230H90V200H60ZM120 200V230H150V200H120ZM90 170V200H120V170H90ZM109 65V125H169V180H229V120H169V65H109ZM60 140V170H90V140H60ZM229 60V120H289V60H229Z" fill="white"/>
+								<defs><clipPath id="piu-settings-icon-clip"><rect width="350" height="350" rx="60"/></clipPath></defs>
+								<g clip-path="url(#piu-settings-icon-clip)">
+									<rect width="350" height="350" rx="60" fill="#ffffff"/>
+									<path fill-rule="evenodd" clip-rule="evenodd" d="M349.5 349.5H0V0H349.5V349.5ZM60 260V290H90V260H60ZM120 260V290H150V260H120ZM180 260V290H210V260H180ZM90 230V260H120V230H90ZM150 230V260H180V230H150ZM229 180V240H289V180H229ZM60 200V230H90V200H60ZM120 200V230H150V200H120ZM90 170V200H120V170H90ZM109 65V125H169V180H229V120H169V65H109ZM60 140V170H90V140H60ZM229 60V120H289V60H229Z" fill="#2563EB"/>
+								</g>
 							</svg>
 						</div>
 						<div>
@@ -494,65 +498,66 @@ class PRODAIIM_Admin {
 			<div class="piu-card piu-account-card">
 				<div class="piu-card-hd" style="display: flex; align-items: center; justify-content: space-between;">
 					<div style="display: flex; align-items: center; gap: 8px;">
-						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
 						<span><?php esc_html_e( 'Account & Subscription Status', 'product-image-upscale' ); ?></span>
 					</div>
 					<?php if ( ! empty( $account ) ) : ?>
 						<?php if ( 'pro' === $account['tier'] ) : ?>
-							<span class="piu-badge" style="background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
-								★ <?php esc_html_e( 'Pro Plan Active', 'product-image-upscale' ); ?>
+							<span class="piu-badge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
+								<?php esc_html_e( 'Pro Plan Active', 'product-image-upscale' ); ?>
 							</span>
 						<?php elseif ( 'starter' === $account['tier'] ) : ?>
 							<span class="piu-badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
-								★ <?php esc_html_e( 'Starter Plan Active', 'product-image-upscale' ); ?>
+								<?php esc_html_e( 'Starter Plan Active', 'product-image-upscale' ); ?>
 							</span>
 						<?php else : ?>
-							<span class="piu-badge" style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
+							<span class="piu-badge" style="background: #f7f6f3; color: #5c5b57; border: 1px solid #e6e4df; font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
 								<?php esc_html_e( 'Free Evaluation Tier', 'product-image-upscale' ); ?>
 							</span>
 						<?php endif; ?>
 					<?php endif; ?>
 				</div>
 
+				<div style="padding: 18px 24px;">
 				<?php if ( empty( $api_key ) ) : ?>
-					<div style="padding: 16px; background: #fffbeb; border: 1px solid #fef3c7; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+					<div style="padding: 16px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
 						<div>
 							<strong style="color: #92400e; font-size: 14px;"><?php esc_html_e( 'Connect your API Key to view live balance', 'product-image-upscale' ); ?></strong>
 							<p style="margin: 4px 0 0; color: #b45309; font-size: 13px;">
 								<?php esc_html_e( 'Enter your API key below to link this store, activate live credit tracking, and upscale images.', 'product-image-upscale' ); ?>
 							</p>
 						</div>
-						<a href="<?php echo esc_url( $site_url . '/app/integrations?utm_source=woocommerce&utm_medium=plugin' ); ?>" target="_blank" rel="noopener" class="button" style="white-space: nowrap; font-weight: 600;">
+						<a href="<?php echo esc_url( $site_url . '/app/integrations?utm_source=woocommerce&utm_medium=plugin' ); ?>" target="_blank" rel="noopener" class="button" style="white-space: nowrap; font-weight: 600; background: #ffffff; border-color: #d6d3cd; color: #0f0f10;">
 							<?php esc_html_e( 'Get API Key', 'product-image-upscale' ); ?> &rarr;
 						</a>
 					</div>
 				<?php elseif ( empty( $account ) ) : ?>
-					<div style="padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+					<div style="padding: 14px 16px; background: #f7f6f3; border: 1px solid #e6e4df; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
 						<div>
-							<strong style="color: #1e293b; font-size: 14px;"><?php esc_html_e( 'API Key Connected', 'product-image-upscale' ); ?></strong>
-							<p style="margin: 4px 0 0; color: #64748b; font-size: 13px;">
+							<strong style="color: #0f0f10; font-size: 14px;"><?php esc_html_e( 'API Key Connected', 'product-image-upscale' ); ?></strong>
+							<p style="margin: 4px 0 0; color: #5c5b57; font-size: 13px;">
 								<?php esc_html_e( 'Your store is connected. You can upgrade to Starter ($9/mo) or Pro ($19/mo) anytime for additional monthly credits.', 'product-image-upscale' ); ?>
 							</p>
 						</div>
 						<div style="display: flex; align-items: center; gap: 8px;">
-							<a href="<?php echo esc_url( $settings_starter_url ); ?>" class="button" style="border-color: #6366f1; color: #4338ca; font-weight: 700; white-space: nowrap;">
+							<a href="<?php echo esc_url( $settings_starter_url ); ?>" class="button" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600; white-space: nowrap;">
 								<?php esc_html_e( 'Starter ($9/mo)', 'product-image-upscale' ); ?>
 							</a>
-							<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #6366f1; border-color: #6366f1; font-weight: 700; white-space: nowrap;">
+							<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #111112; border-color: #111112; color: #ffffff; font-weight: 600; white-space: nowrap;">
 								<?php esc_html_e( 'Pro ($19/mo)', 'product-image-upscale' ); ?>
 							</a>
 						</div>
 					</div>
 				<?php else : ?>
 					<div style="display: flex; flex-direction: column; gap: 14px;">
-						<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 20px;">
+						<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; background: #f7f6f3; border: 1px solid #e6e4df; border-radius: 10px; padding: 16px 20px;">
 							<div>
-								<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em; margin-bottom: 4px;">
+								<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #5c5b57; letter-spacing: 0.05em; margin-bottom: 4px;">
 									<?php esc_html_e( 'Available Image Credits', 'product-image-upscale' ); ?>
 								</div>
-								<div style="font-size: 24px; font-weight: 800; color: #0f172a; display: flex; align-items: baseline; gap: 6px;">
+								<div style="font-size: 24px; font-weight: 800; color: #0f0f10; display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums;">
 									<span><?php echo esc_html( number_format_i18n( $account['credits'] ) ); ?></span>
-									<span style="font-size: 14px; font-weight: 500; color: #64748b;">
+									<span style="font-size: 14px; font-weight: 500; color: #5c5b57;">
 										<?php if ( ! empty( $account['purchasedCredits'] ) && (int) $account['purchasedCredits'] > 0 ) : ?>
 											<?php
 											printf(
@@ -570,42 +575,40 @@ class PRODAIIM_Admin {
 							</div>
 
 							<?php if ( 'free' === $account['tier'] ) : ?>
-								<div style="display: flex; align-items: center; gap: 8px;">
-									<button type="button" class="button" id="piu-open-eval-modal" style="font-size: 13px; font-weight: 500;">
+								<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+									<button type="button" class="button" id="piu-open-eval-modal" style="font-size: 13px; font-weight: 500; background: #ffffff; border-color: #d6d3cd; color: #0f0f10;">
 										<?php esc_html_e( 'Request Evaluation Credits', 'product-image-upscale' ); ?>
 									</button>
-									<a href="<?php echo esc_url( $settings_starter_url ); ?>" class="button button-secondary" style="border-color: #6366f1; color: #4338ca; font-weight: 700; padding: 4px 14px; display: inline-flex; align-items: center; gap: 6px;">
+									<a href="<?php echo esc_url( $settings_starter_url ); ?>" class="button button-secondary" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600; padding: 4px 14px; display: inline-flex; align-items: center; gap: 6px;">
 										<?php esc_html_e( 'Starter ($9/mo)', 'product-image-upscale' ); ?>
 									</a>
-									<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 4px 16px; display: inline-flex; align-items: center; gap: 6px;">
-										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+									<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #111112; border-color: #111112; color: #ffffff; font-weight: 600; padding: 4px 16px; display: inline-flex; align-items: center; gap: 6px;">
 										<?php esc_html_e( 'Pro ($19/mo)', 'product-image-upscale' ); ?>
 									</a>
 								</div>
 							<?php elseif ( 'starter' === $account['tier'] ) : ?>
 								<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-									<span style="font-size: 13px; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+									<span style="font-size: 13px; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums;">
 										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
 										<?php esc_html_e( '200 monthly credits active', 'product-image-upscale' ); ?>
 									</span>
-									<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #6366f1; border-color: #6366f1; font-weight: 700; padding: 4px 16px; display: inline-flex; align-items: center; gap: 6px;">
-										<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+									<a href="<?php echo esc_url( $settings_upgrade_url ); ?>" class="button button-primary" style="background: #111112; border-color: #111112; color: #ffffff; font-weight: 600; padding: 4px 16px; display: inline-flex; align-items: center; gap: 6px;">
 										<?php esc_html_e( 'Upgrade to Pro ($19/mo)', 'product-image-upscale' ); ?>
 									</a>
-									<a href="<?php echo esc_url( $site_url . '/app/settings?utm_source=woocommerce&utm_medium=plugin#billing' ); ?>" target="_blank" rel="noopener" class="button">
+									<a href="<?php echo esc_url( $site_url . '/app/settings?utm_source=woocommerce&utm_medium=plugin#billing' ); ?>" target="_blank" rel="noopener" class="button" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10;">
 										<?php esc_html_e( 'Manage Subscription & Invoices', 'product-image-upscale' ); ?> &rarr;
 									</a>
 								</div>
 							<?php else : ?>
 								<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-									<span style="font-size: 13px; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">
+									<span style="font-size: 13px; color: #059669; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums;">
 										<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
 										<?php esc_html_e( '2,000 monthly credits active', 'product-image-upscale' ); ?>
 									</span>
-									<a href="<?php echo esc_url( $site_url . '/app/settings?utm_source=woocommerce&utm_medium=plugin#billing' ); ?>" target="_blank" rel="noopener" class="button button-secondary" style="font-weight: 600;">
+									<a href="<?php echo esc_url( $site_url . '/app/settings?utm_source=woocommerce&utm_medium=plugin#billing' ); ?>" target="_blank" rel="noopener" class="button button-secondary" style="font-weight: 600; background: #ffffff; border-color: #d6d3cd; color: #0f0f10;">
 										<?php esc_html_e( 'Manage Subscription & Invoices', 'product-image-upscale' ); ?> &rarr;
 									</a>
-									<a href="<?php echo esc_url( $site_url . '/app/dashboard?utm_source=woocommerce&utm_medium=plugin' ); ?>" target="_blank" rel="noopener" class="button">
+									<a href="<?php echo esc_url( $site_url . '/app/dashboard?utm_source=woocommerce&utm_medium=plugin' ); ?>" target="_blank" rel="noopener" class="button" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10;">
 										<?php esc_html_e( 'Account Dashboard', 'product-image-upscale' ); ?>
 									</a>
 								</div>
@@ -615,16 +618,17 @@ class PRODAIIM_Admin {
 						<!-- Visual Credit Bar -->
 						<?php
 						$pct = $account['maxCredits'] > 0 ? min( 100, max( 0, round( ( $account['credits'] / $account['maxCredits'] ) * 100 ) ) ) : 0;
-						$bar_color = $pct > 20 ? '#6366f1' : '#f59e0b';
+						$bar_color = $pct > 20 ? '#2563eb' : '#d97706';
 						if ( 0 === (int) $account['credits'] ) {
-							$bar_color = '#ef4444';
+							$bar_color = '#dc2626';
 						}
 						?>
-						<div style="background: #e2e8f0; height: 6px; border-radius: 999px; overflow: hidden; margin-top: -4px;">
+						<div style="background: #e6e4df; height: 6px; border-radius: 999px; overflow: hidden; margin-top: -2px;">
 							<div style="background: <?php echo esc_attr( $bar_color ); ?>; height: 100%; width: <?php echo esc_attr( $pct ); ?>%; transition: width 0.3s ease;"></div>
 						</div>
 					</div>
 				<?php endif; ?>
+				</div>
 			</div>
 
 			<?php
@@ -638,7 +642,7 @@ class PRODAIIM_Admin {
 			<!-- Settings Card -->
 			<div class="piu-card">
 				<div class="piu-card-hd">
-					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
 					<span><?php esc_html_e( 'Configuration', 'product-image-upscale' ); ?></span>
 				</div>
 				<form method="post" action="options.php">
@@ -684,14 +688,14 @@ class PRODAIIM_Admin {
 						<?php $safe_mode_opt = (int) get_option( 'prodaiim_safe_mode', 0 ); ?>
 						<label><?php esc_html_e( 'Default File Handling Mode', 'product-image-upscale' ); ?></label>
 						<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 6px;">
-							<label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; color: #1e293b;">
+							<label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; color: #0f0f10;">
 								<input type="radio" name="prodaiim_safe_mode" value="0" <?php checked( $safe_mode_opt, 0 ); ?> style="margin-top: 2px;" />
 								<div>
 									<strong><?php esc_html_e( 'Replace Original File In-Place (Recommended)', 'product-image-upscale' ); ?></strong>
 									<p class="piu-hint" style="margin: 2px 0 0;"><?php esc_html_e( 'Keeps the exact original filename and URL. Automatically refreshes all WordPress thumbnail sizes without cluttering your Media Library with duplicate files or renaming.', 'product-image-upscale' ); ?></p>
 								</div>
 							</label>
-							<label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; color: #1e293b;">
+							<label style="display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; color: #0f0f10;">
 								<input type="radio" name="prodaiim_safe_mode" value="1" <?php checked( $safe_mode_opt, 1 ); ?> style="margin-top: 2px;" />
 								<div>
 									<strong><?php esc_html_e( 'Safe Duplication', 'product-image-upscale' ); ?></strong>
@@ -741,10 +745,10 @@ class PRODAIIM_Admin {
 						<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px;">
 							<div>
 								<div style="display: flex; align-items: center; gap: 8px;">
-									<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-									<strong style="font-size: 15px; color: #0f172a;"><?php esc_html_e( 'Auto-Pilot Background Sync', 'product-image-upscale' ); ?></strong>
+									<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+									<strong style="font-size: 15px; color: #0f0f10;"><?php esc_html_e( 'Auto-Pilot Background Sync', 'product-image-upscale' ); ?></strong>
 									<?php if ( PRODAIIM_Core::is_woocommerce_active() ) : ?>
-										<span class="piu-badge" style="background: #eef2ff; color: #6366f1; border: 1px solid #c7d2fe; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;"><?php esc_html_e( 'WooCommerce Ready', 'product-image-upscale' ); ?></span>
+										<span class="piu-badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;"><?php esc_html_e( 'WooCommerce Ready', 'product-image-upscale' ); ?></span>
 									<?php else : ?>
 										<span class="piu-badge" style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;"><?php esc_html_e( 'WooCommerce Inactive', 'product-image-upscale' ); ?></span>
 									<?php endif; ?>
@@ -763,11 +767,11 @@ class PRODAIIM_Admin {
 						</div>
 
 						<!-- Collapsible Nested Controls -->
-						<div id="piu-autopilot-subfields" class="<?php echo $autopilot_enabled ? 'is-active' : 'is-disabled'; ?>" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 18px; margin-top: 14px; <?php echo ! $autopilot_enabled ? 'display: none;' : ''; ?>">
+						<div id="piu-autopilot-subfields" class="<?php echo $autopilot_enabled ? 'is-active' : 'is-disabled'; ?>" style="<?php echo ! $autopilot_enabled ? 'display: none;' : ''; ?>">
 							<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
 								<div class="piu-subfield-col">
 									<?php $auto_scale = (int) get_option( 'prodaiim_autopilot_scale', 2 ); ?>
-									<label for="prodaiim_autopilot_scale" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #1e293b;"><?php esc_html_e( 'Auto-Pilot Upscale Factor', 'product-image-upscale' ); ?></label>
+									<label for="prodaiim_autopilot_scale" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #0f0f10;"><?php esc_html_e( 'Auto-Pilot Upscale Factor', 'product-image-upscale' ); ?></label>
 									<select id="prodaiim_autopilot_scale" name="prodaiim_autopilot_scale" style="width: 100%;">
 										<option value="2" <?php selected( $auto_scale, 2 ); ?>><?php esc_html_e( '2x — Fast (Double Resolution)', 'product-image-upscale' ); ?></option>
 										<option value="4" <?php selected( $auto_scale, 4 ); ?>><?php esc_html_e( '4x — High Detail (Quadruple)', 'product-image-upscale' ); ?></option>
@@ -776,7 +780,7 @@ class PRODAIIM_Admin {
 								</div>
 								<div class="piu-subfield-col">
 									<?php $auto_scope = get_option( 'prodaiim_autopilot_scope', 'all' ); ?>
-									<label for="prodaiim_autopilot_scope" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #1e293b;"><?php esc_html_e( 'Image Scope', 'product-image-upscale' ); ?></label>
+									<label for="prodaiim_autopilot_scope" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #0f0f10;"><?php esc_html_e( 'Image Scope', 'product-image-upscale' ); ?></label>
 									<select id="prodaiim_autopilot_scope" name="prodaiim_autopilot_scope" style="width: 100%;">
 										<option value="all" <?php selected( $auto_scope, 'all' ); ?>><?php esc_html_e( 'All Images (Featured + Gallery)', 'product-image-upscale' ); ?></option>
 										<option value="primary" <?php selected( $auto_scope, 'primary' ); ?>><?php esc_html_e( 'Featured Image Only', 'product-image-upscale' ); ?></option>
@@ -786,7 +790,7 @@ class PRODAIIM_Admin {
 
 							<div style="margin-top: 14px;">
 								<?php $auto_notices = get_option( 'prodaiim_autopilot_notices', 'queued_only' ); ?>
-								<label for="prodaiim_autopilot_notices" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #1e293b;"><?php esc_html_e( 'Auto-Pilot Save Notifications', 'product-image-upscale' ); ?></label>
+								<label for="prodaiim_autopilot_notices" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #0f0f10;"><?php esc_html_e( 'Auto-Pilot Save Notifications', 'product-image-upscale' ); ?></label>
 								<select id="prodaiim_autopilot_notices" name="prodaiim_autopilot_notices" style="width: 100%;">
 									<option value="queued_only" <?php selected( $auto_notices, 'queued_only' ); ?>><?php esc_html_e( 'Only when images are queued (Recommended — Silent on routine edits)', 'product-image-upscale' ); ?></option>
 									<option value="silent" <?php selected( $auto_notices, 'silent' ); ?>><?php esc_html_e( 'Completely Silent (No banners on product save)', 'product-image-upscale' ); ?></option>
@@ -794,15 +798,15 @@ class PRODAIIM_Admin {
 								</select>
 							</div>
 
-							<div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; display: flex; flex-direction: column; gap: 10px;">
+							<div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed #d6d3cd; display: flex; flex-direction: column; gap: 10px;">
 								<?php $auto_safe = (int) get_option( 'prodaiim_autopilot_safe_mode', 1 ); ?>
-								<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer;">
+								<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #0f0f10; cursor: pointer;">
 									<input type="checkbox" name="prodaiim_autopilot_safe_mode" value="1" <?php checked( $auto_safe, 1 ); ?> />
 									<span><strong><?php esc_html_e( 'Safe Mode Duplication:', 'product-image-upscale' ); ?></strong> <?php esc_html_e( 'Preserve original files and create new high-res attachments', 'product-image-upscale' ); ?></span>
 								</label>
 
 								<?php $auto_low_res = (int) get_option( 'prodaiim_autopilot_only_low_res', 1 ); ?>
-								<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer;">
+								<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #0f0f10; cursor: pointer;">
 									<input type="checkbox" name="prodaiim_autopilot_only_low_res" value="1" <?php checked( $auto_low_res, 1 ); ?> />
 									<span><strong><?php esc_html_e( 'Smart Low-Res Filter:', 'product-image-upscale' ); ?></strong> <?php printf( esc_html__( 'Only upscale images smaller than %dpx (skips already high-res assets)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></span>
 								</label>
@@ -830,14 +834,15 @@ class PRODAIIM_Admin {
 			<!-- Credit Requests Card -->
 			<div class="piu-card">
 				<div class="piu-card-hd">
-					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
 					<span><?php esc_html_e( 'Evaluation Trial Credit Requests', 'product-image-upscale' ); ?></span>
 				</div>
-				<p class="piu-hint" style="margin-bottom: 12px;">
+				<div style="padding: 18px 24px;">
+				<p class="piu-hint" style="margin-top: 0; margin-bottom: 12px;">
 					<?php esc_html_e( 'Trial credit requests submitted for large catalog testing. Requests are reviewed and processed within 24 hours.', 'product-image-upscale' ); ?>
 				</p>
 				<div style="overflow-x: auto;">
-					<table class="widefat striped" style="border: 1px solid #e2e8f0; border-radius: 8px;">
+					<table class="widefat striped" style="border: 1px solid #e6e4df; border-radius: 8px;">
 						<thead>
 							<tr>
 								<th style="font-weight: 600; padding: 10px 12px;"><?php esc_html_e( 'Date', 'product-image-upscale' ); ?></th>
@@ -850,14 +855,14 @@ class PRODAIIM_Admin {
 						<tbody>
 							<?php foreach ( $recent_reqs as $r ) : ?>
 								<tr>
-									<td style="padding: 10px 12px;"><?php echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), isset( $r['time'] ) ? $r['time'] : time() ) ); ?></td>
+									<td style="padding: 10px 12px; font-variant-numeric: tabular-nums;"><?php echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), isset( $r['time'] ) ? $r['time'] : time() ) ); ?></td>
 									<td style="padding: 10px 12px;"><?php echo esc_html( isset( $r['email'] ) ? $r['email'] : '-' ); ?></td>
-									<td style="padding: 10px 12px;"><?php echo esc_html( isset( $r['volume'] ) ? $r['volume'] : '-' ); ?></td>
+									<td style="padding: 10px 12px; font-variant-numeric: tabular-nums;"><?php echo esc_html( isset( $r['volume'] ) ? $r['volume'] : '-' ); ?></td>
 									<td style="padding: 10px 12px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?php echo esc_attr( isset( $r['feedback'] ) ? $r['feedback'] : '' ); ?>">
 										<?php echo esc_html( isset( $r['feedback'] ) ? $r['feedback'] : '-' ); ?>
 									</td>
 									<td style="padding: 10px 12px;">
-										<span class="piu-badge" style="background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;">
+										<span class="piu-badge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600;">
 											<?php esc_html_e( 'Submitted', 'product-image-upscale' ); ?>
 										</span>
 									</td>
@@ -866,13 +871,14 @@ class PRODAIIM_Admin {
 						</tbody>
 					</table>
 				</div>
+				</div>
 			</div>
 			<?php endif; ?>
 
 			<!-- Help Card -->
 			<div class="piu-card piu-card-muted">
 				<div class="piu-help">
-					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+					<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
 					<div>
 						<strong><?php esc_html_e( 'Need help getting started?', 'product-image-upscale' ); ?></strong>
 						<p class="piu-hint">
@@ -1599,9 +1605,9 @@ class PRODAIIM_Admin {
 			$is_auto_running = $auto_scheduled && ( ( time() - $auto_scheduled ) < 300 );
 			if ( $is_auto_running ) :
 			?>
-				<div class="piu-autopilot-running-banner" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: #4338ca; font-size: 13px;">
+				<div class="piu-autopilot-running-banner" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: #1d4ed8; font-size: 13px;">
 					<div style="display: flex; align-items: center; gap: 10px;">
-						<div class="piu-spinner" style="width: 16px; height: 16px; border: 2px solid #c7d2fe; border-top-color: #6366f1; border-radius: 50%; animation: piu-spin 0.8s linear infinite; flex-shrink: 0;"></div>
+						<div class="piu-spinner" style="width: 16px; height: 16px; border: 2px solid #bfdbfe; border-top-color: #2563eb; border-radius: 50%; animation: piu-spin 0.8s linear infinite; flex-shrink: 0;"></div>
 						<span><strong><?php esc_html_e( 'Auto-Pilot Active:', 'product-image-upscale' ); ?></strong> <?php esc_html_e( 'AI upscaling is currently queued in the background via Action Scheduler.', 'product-image-upscale' ); ?></span>
 					</div>
 					<button type="button" class="button button-small" onclick="window.location.reload();" style="font-size: 11px;"><?php esc_html_e( 'Refresh Status', 'product-image-upscale' ); ?></button>
@@ -1671,7 +1677,7 @@ class PRODAIIM_Admin {
 
 						<button type="button" class="piu-btn-primary piu-bulk-upscale-btn" disabled>
 							<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
 							</svg>
 							<span><?php esc_html_e( 'Upscale Selected', 'product-image-upscale' ); ?> (<span class="piu-selected-count">0</span>)</span>
 						</button>
@@ -1751,9 +1757,9 @@ class PRODAIIM_Admin {
 
 								<div class="piu-card-overlay-bottom-left">
 									<?php if ( $is_primary ) : ?>
-										<span class="piu-badge piu-badge-primary">★ <?php esc_html_e( 'Main Image', 'product-image-upscale' ); ?></span>
+										<span class="piu-badge piu-badge-primary"><?php esc_html_e( 'Main Image', 'product-image-upscale' ); ?></span>
 									<?php elseif ( $is_variation ) : ?>
-										<span class="piu-badge piu-badge-variation" title="<?php echo esc_attr( ! empty( $img['variation_labels'] ) ? implode( ', ', $img['variation_labels'] ) : $var_name ); ?>">◆ <?php echo esc_html( $var_name ); ?></span>
+										<span class="piu-badge piu-badge-variation" title="<?php echo esc_attr( ! empty( $img['variation_labels'] ) ? implode( ', ', $img['variation_labels'] ) : $var_name ); ?>"><?php echo esc_html( $var_name ); ?></span>
 									<?php endif; ?>
 								</div>
 							</div>
@@ -1788,12 +1794,12 @@ class PRODAIIM_Admin {
 									<div class="piu-action-row" style="display:flex; gap:8px; align-items:center;">
 										<button type="button" class="piu-btn-primary piu-upscale-btn piu-card-upscale-btn" style="flex:1; justify-content:center;">
 											<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+												<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
 											</svg>
 											<span><?php esc_html_e( 'Upscale', 'product-image-upscale' ); ?></span>
 										</button>
 										<?php if ( ! $is_primary ) : ?>
-											<label class="piu-set-primary-compact" title="<?php esc_attr_e( 'Set as Main Product Image', 'product-image-upscale' ); ?>" style="cursor:pointer; position:relative; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border:1px solid #e2e8f0; border-radius:8px; color:#94a3b8; transition:all 0.2s;">
+											<label class="piu-set-primary-compact" title="<?php esc_attr_e( 'Set as Main Product Image', 'product-image-upscale' ); ?>" style="cursor:pointer; position:relative; width:36px; height:36px; display:flex; align-items:center; justify-content:center; border:1px solid #e6e4df; border-radius:8px; color:#787671; transition:all 0.2s;">
 												<input type="checkbox" class="piu-set-primary-checkbox" style="position:absolute; opacity:0; width:0; height:0;">
 												<svg class="piu-icon-sm piu-star-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
 											</label>
@@ -1864,7 +1870,7 @@ class PRODAIIM_Admin {
 		<div class="piu-col piu-gap-2 piu-action-wrapper" data-id="<?php echo esc_attr( $post_id ); ?>">
 			<button class="piu-btn-primary piu-upscale-btn" style="width: 100%; justify-content: center;">
 				<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
 				</svg>
 				<span><?php esc_html_e( 'Upscale', 'product-image-upscale' ); ?></span>
 			</button>
@@ -3035,9 +3041,9 @@ class PRODAIIM_Admin {
 		<div class="piu-card" id="piu-cleanup-card">
 			<div class="piu-card-hd" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
 				<div style="display: flex; align-items: center; gap: 8px;">
-					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
 					<span><?php esc_html_e( 'Old Image Cleanup', 'product-image-upscale' ); ?></span>
-					<span id="piu-cleanup-count-badge" class="piu-badge" style="background: <?php echo $pending_count > 0 ? '#fef3c7' : '#f1f5f9'; ?>; color: <?php echo $pending_count > 0 ? '#92400e' : '#475569'; ?>; border: 1px solid <?php echo $pending_count > 0 ? '#fde68a' : '#cbd5e1'; ?>; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700;">
+					<span id="piu-cleanup-count-badge" class="piu-badge" style="background: <?php echo $pending_count > 0 ? '#fffbeb' : '#f7f6f3'; ?>; color: <?php echo $pending_count > 0 ? '#92400e' : '#5c5b57'; ?>; border: 1px solid <?php echo $pending_count > 0 ? '#fde68a' : '#e6e4df'; ?>; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums;">
 						<?php
 						printf(
 							/* translators: %d: pending cleanup count */
@@ -3073,7 +3079,7 @@ class PRODAIIM_Admin {
 	 */
 	public function render_cleanup_items_html( $items ) {
 		if ( empty( $items ) ) {
-			return '<div class="piu-cleanup-empty" style="text-align: center; padding: 24px 16px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; color: #64748b; font-size: 13px;">'
+			return '<div class="piu-cleanup-empty" style="text-align: center; padding: 24px 16px; background: #f7f6f3; border: 1px dashed #d6d3cd; border-radius: 10px; color: #5c5b57; font-size: 13px;">'
 				. esc_html__( 'No pending old images to clean up. All clear!', 'product-image-upscale' )
 				. '</div>';
 		}
@@ -3113,19 +3119,19 @@ class PRODAIIM_Admin {
 				$total_refs = count( $refs ) + count( $wc_usages );
 				$is_ready   = ( 0 === $total_refs );
 				?>
-				<div class="piu-cleanup-row" data-old-id="<?php echo esc_attr( $old_id ); ?>" style="border: 1px solid <?php echo $is_ready ? '#a7f3d0' : '#e2e8f0'; ?>; background: <?php echo $is_ready ? '#f0fdf4' : '#ffffff'; ?>; border-radius: 10px; padding: 14px 16px;">
+				<div class="piu-cleanup-row" data-old-id="<?php echo esc_attr( $old_id ); ?>" style="border: 1px solid <?php echo $is_ready ? '#a7f3d0' : '#e6e4df'; ?>; background: <?php echo $is_ready ? '#f0fdf4' : '#ffffff'; ?>; border-radius: 10px; padding: 14px 16px;">
 					<div class="piu-cleanup-row-main">
 						<div class="piu-cleanup-pair">
 							<!-- Old Image -->
 							<div class="piu-cleanup-media">
 								<?php if ( $old_thumb ) : ?>
-									<img src="<?php echo esc_url( $old_thumb ); ?>" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; flex-shrink: 0;" />
+									<img src="<?php echo esc_url( $old_thumb ); ?>" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #d6d3cd; flex-shrink: 0;" />
 								<?php else : ?>
-									<div style="width: 44px; height: 44px; border-radius: 6px; background: #f1f5f9; border: 1px solid #cbd5e1; flex-shrink: 0;"></div>
+									<div style="width: 44px; height: 44px; border-radius: 6px; background: #f7f6f3; border: 1px solid #d6d3cd; flex-shrink: 0;"></div>
 								<?php endif; ?>
 								<div style="min-width: 0;">
-									<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #64748b;"><?php esc_html_e( 'Old Image', 'product-image-upscale' ); ?> (#<?php echo esc_html( $old_id ); ?>)</div>
-									<div style="font-size: 12px; font-weight: 600; color: #0f172a; word-break: break-word;"><?php echo esc_html( $old_name ); ?></div>
+									<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #5c5b57; font-variant-numeric: tabular-nums;"><?php esc_html_e( 'Old Image', 'product-image-upscale' ); ?> (#<?php echo esc_html( $old_id ); ?>)</div>
+									<div style="font-size: 12px; font-weight: 600; color: #0f0f10; word-break: break-word;"><?php echo esc_html( $old_name ); ?></div>
 								</div>
 							</div>
 
@@ -3134,13 +3140,13 @@ class PRODAIIM_Admin {
 							<!-- New WebP Image -->
 							<div class="piu-cleanup-media">
 								<?php if ( $new_thumb ) : ?>
-									<img src="<?php echo esc_url( $new_thumb ); ?>" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #a5b4fc; flex-shrink: 0;" />
+									<img src="<?php echo esc_url( $new_thumb ); ?>" alt="" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #93c5fd; flex-shrink: 0;" />
 								<?php else : ?>
-									<div style="width: 44px; height: 44px; border-radius: 6px; background: #eef2ff; border: 1px solid #c7d2fe; flex-shrink: 0;"></div>
+									<div style="width: 44px; height: 44px; border-radius: 6px; background: #eff6ff; border: 1px solid #bfdbfe; flex-shrink: 0;"></div>
 								<?php endif; ?>
 								<div style="min-width: 0;">
-									<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #4f46e5;"><?php esc_html_e( 'New WebP', 'product-image-upscale' ); ?> (#<?php echo esc_html( $new_id ); ?>)</div>
-									<div style="font-size: 12px; font-weight: 600; color: #0f172a; word-break: break-word;"><?php echo esc_html( $new_name ); ?></div>
+									<div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #2563eb; font-variant-numeric: tabular-nums;"><?php esc_html_e( 'New WebP', 'product-image-upscale' ); ?> (#<?php echo esc_html( $new_id ); ?>)</div>
+									<div style="font-size: 12px; font-weight: 600; color: #0f0f10; word-break: break-word;"><?php echo esc_html( $new_name ); ?></div>
 									<?php if ( $clean_new_url ) : ?>
 										<button type="button" class="button-link piu-cleanup-copy-url" data-url="<?php echo esc_attr( $clean_new_url ); ?>">
 											<?php esc_html_e( 'Copy WebP URL', 'product-image-upscale' ); ?>
@@ -3157,7 +3163,7 @@ class PRODAIIM_Admin {
 									<?php esc_html_e( 'Ready to Clean', 'product-image-upscale' ); ?>
 								</span>
 							<?php else : ?>
-								<span class="piu-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fde68a; font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 700;">
+								<span class="piu-badge" style="background: #fffbeb; color: #92400e; border: 1px solid #fde68a; font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums;">
 									<?php
 									printf(
 										/* translators: %d: reference count */
@@ -3175,19 +3181,19 @@ class PRODAIIM_Admin {
 					</div>
 
 					<?php if ( ! $is_ready ) : ?>
-						<div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e2e8f0;">
-							<div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 6px;">
+						<div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #e6e4df;">
+							<div style="font-size: 11px; font-weight: 700; color: #5c5b57; margin-bottom: 6px;">
 								<?php esc_html_e( 'Still referenced in:', 'product-image-upscale' ); ?>
 							</div>
-							<ul style="margin: 0; padding-left: 16px; font-size: 12px; color: #334155; display: flex; flex-direction: column; gap: 4px;">
+							<ul style="margin: 0; padding-left: 16px; font-size: 12px; color: #0f0f10; display: flex; flex-direction: column; gap: 4px;">
 								<?php foreach ( $refs as $ref ) :
 									$sources_str = ! empty( $ref['sources'] ) ? implode( ', ', $ref['sources'] ) : '';
 									?>
 									<li>
 										<strong><?php echo esc_html( $ref['post_title'] ); ?></strong>
-										<span style="color: #64748b;">(<?php echo esc_html( $ref['post_type'] ); ?><?php echo $sources_str ? ' — ' . esc_html( $sources_str ) : ''; ?>)</span>
+										<span style="color: #5c5b57;">(<?php echo esc_html( $ref['post_type'] ); ?><?php echo $sources_str ? ' — ' . esc_html( $sources_str ) : ''; ?>)</span>
 										<?php if ( ! empty( $ref['edit_url'] ) ) : ?>
-											<a href="<?php echo esc_url( $ref['edit_url'] ); ?>" target="_blank" rel="noopener" style="margin-left: 6px; font-weight: 600; color: #4f46e5;">
+											<a href="<?php echo esc_url( $ref['edit_url'] ); ?>" target="_blank" rel="noopener" style="margin-left: 6px; font-weight: 600; color: #2563eb;">
 												<?php esc_html_e( 'Edit', 'product-image-upscale' ); ?> &rarr;
 											</a>
 										<?php endif; ?>
@@ -3196,9 +3202,9 @@ class PRODAIIM_Admin {
 								<?php foreach ( $wc_usages as $usage ) : ?>
 									<li>
 										<strong><?php echo esc_html( $usage['post_title'] ); ?></strong>
-										<span style="color: #64748b;">(<?php echo esc_html( 'WooCommerce ' . $usage['usage'] ); ?>)</span>
+										<span style="color: #5c5b57;">(<?php echo esc_html( 'WooCommerce ' . $usage['usage'] ); ?>)</span>
 										<?php if ( ! empty( $usage['edit_url'] ) ) : ?>
-											<a href="<?php echo esc_url( $usage['edit_url'] ); ?>" target="_blank" rel="noopener" style="margin-left: 6px; font-weight: 600; color: #4f46e5;">
+											<a href="<?php echo esc_url( $usage['edit_url'] ); ?>" target="_blank" rel="noopener" style="margin-left: 6px; font-weight: 600; color: #2563eb;">
 												<?php esc_html_e( 'Edit', 'product-image-upscale' ); ?> &rarr;
 											</a>
 										<?php endif; ?>
@@ -4103,8 +4109,8 @@ class PRODAIIM_Admin {
 					<div class="notice notice-info is-dismissible piu-admin-notice">
 						<div class="piu-notice-inner">
 							<div class="piu-notice-icon">
-								<svg class="piu-icon-md" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-									<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+								<svg class="piu-icon-md" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+									<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
 								</svg>
 							</div>
 							<div class="piu-notice-body">
@@ -4127,9 +4133,9 @@ class PRODAIIM_Admin {
 				?>
 				<div class="notice notice-info is-dismissible piu-admin-notice">
 					<div class="piu-notice-inner">
-						<div class="piu-notice-icon piu-icon-pulse">
-							<svg class="piu-icon-md" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-								<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+						<div class="piu-notice-icon">
+							<svg class="piu-icon-md" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+								<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
 							</svg>
 						</div>
 						<div class="piu-notice-body">
@@ -4153,7 +4159,7 @@ class PRODAIIM_Admin {
 				<div class="piu-notice-inner">
 					<div class="piu-notice-icon">
 						<svg class="piu-icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
 						</svg>
 					</div>
 					<div class="piu-notice-body">
@@ -4186,7 +4192,7 @@ class PRODAIIM_Admin {
 				<div class="piu-notice-inner">
 					<div class="piu-notice-icon">
 						<svg class="piu-icon-md" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+							<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
 						</svg>
 					</div>
 					<div class="piu-notice-body">
@@ -4608,23 +4614,27 @@ class PRODAIIM_Admin {
 					<div id="piu-header-left">
 						<div id="piu-logo">
 							<svg width="36" height="36" viewBox="0 0 350 350" fill="none" xmlns="http://www.w3.org/2000/svg">
-								<path fill-rule="evenodd" clip-rule="evenodd" d="M349.5 349.5H0V0H349.5V349.5ZM60 260V290H90V260H60ZM120 260V290H150V260H120ZM180 260V290H210V260H180ZM90 230V260H120V230H90ZM150 230V260H180V230H150ZM229 180V240H289V180H229ZM60 200V230H90V200H60ZM120 200V230H150V200H120ZM90 170V200H120V170H90ZM109 65V125H169V180H229V120H169V65H109ZM60 140V170H90V140H60ZM229 60V120H289V60H229Z" fill="white"/>
+								<defs><clipPath id="piu-audit-icon-clip"><rect width="350" height="350" rx="60"/></clipPath></defs>
+								<g clip-path="url(#piu-audit-icon-clip)">
+									<rect width="350" height="350" rx="60" fill="#ffffff"/>
+									<path fill-rule="evenodd" clip-rule="evenodd" d="M349.5 349.5H0V0H349.5V349.5ZM60 260V290H90V260H60ZM120 260V290H150V260H120ZM180 260V290H210V260H180ZM90 230V260H120V230H90ZM150 230V260H180V230H150ZM229 180V240H289V180H229ZM60 200V230H90V200H60ZM120 200V230H150V200H120ZM90 170V200H120V170H90ZM109 65V125H169V180H229V120H169V65H109ZM60 140V170H90V140H60ZM229 60V120H289V60H229Z" fill="#2563EB"/>
+								</g>
 							</svg>
 						</div>
 						<div>
 							<h1><?php esc_html_e( 'WooCommerce Catalog Image Audit', 'product-image-upscale' ); ?></h1>
-							<div class="piu-sub"><?php printf( esc_html__( 'Audit your store images and detect low-resolution assets (< %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></div>
+							<div class="piu-sub" style="font-variant-numeric: tabular-nums;"><?php printf( esc_html__( 'Audit your store images and detect low-resolution assets (< %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></div>
 						</div>
 					</div>
 					<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-						<select id="piu-audit-limit-select" style="font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.18); color: #ffffff; cursor: pointer;">
-							<option value="150" selected style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: 150 Products', 'product-image-upscale' ); ?></option>
-							<option value="300" style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: 300 Products', 'product-image-upscale' ); ?></option>
-							<option value="500" style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: 500 Products', 'product-image-upscale' ); ?></option>
-							<option value="-1" style="color: #0f172a; background: #ffffff;"><?php esc_html_e( 'Scan: All Products', 'product-image-upscale' ); ?></option>
+						<select id="piu-audit-limit-select" style="font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 8px; border: 1px solid #d6d3cd; background: #f7f6f3; color: #0f0f10; cursor: pointer; font-variant-numeric: tabular-nums;">
+							<option value="150" selected style="color: #0f0f10; background: #ffffff;"><?php esc_html_e( 'Scan: 150 Products', 'product-image-upscale' ); ?></option>
+							<option value="300" style="color: #0f0f10; background: #ffffff;"><?php esc_html_e( 'Scan: 300 Products', 'product-image-upscale' ); ?></option>
+							<option value="500" style="color: #0f0f10; background: #ffffff;"><?php esc_html_e( 'Scan: 500 Products', 'product-image-upscale' ); ?></option>
+							<option value="-1" style="color: #0f0f10; background: #ffffff;"><?php esc_html_e( 'Scan: All Products', 'product-image-upscale' ); ?></option>
 						</select>
-						<button type="button" id="piu-run-audit-btn" class="piu-btn-primary" style="background: #ffffff; color: #4338ca; font-weight: 700; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
-							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+						<button type="button" id="piu-run-audit-btn" class="piu-btn-primary" style="padding: 9px 18px !important; border-radius: 8px !important; font-size: 13px !important;">
+							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
 							<span><?php esc_html_e( 'Scan Catalog Now', 'product-image-upscale' ); ?></span>
 						</button>
 					</div>
@@ -4635,12 +4645,12 @@ class PRODAIIM_Admin {
 			$pending_tasks = $this->get_pending_background_tasks_count();
 			if ( $pending_tasks > 0 ) :
 			?>
-				<div class="piu-card" style="padding: 14px 18px; margin-bottom: 20px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+				<div class="piu-card" style="padding: 14px 18px; margin-bottom: 16px; background: #f7f6f3; border: 1px solid #e6e4df; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
 					<div style="display: flex; align-items: center; gap: 10px;">
-						<span style="font-size: 20px;">⚡</span>
+						<div class="piu-spinner" style="width: 16px; height: 16px; border: 2px solid #e6e4df; border-top-color: #2563eb; border-radius: 50%; animation: piu-spin 0.8s linear infinite; flex-shrink: 0;"></div>
 						<div>
-							<strong style="color: #3730a3; font-size: 14px;"><?php esc_html_e( 'Background AI Upscaling in Progress', 'product-image-upscale' ); ?></strong>
-							<p style="margin: 2px 0 0; color: #4338ca; font-size: 13px;">
+							<strong style="color: #0f0f10; font-size: 14px;"><?php esc_html_e( 'Background AI Upscaling in Progress', 'product-image-upscale' ); ?></strong>
+							<p style="margin: 2px 0 0; color: #5c5b57; font-size: 13px; font-variant-numeric: tabular-nums;">
 								<?php
 								printf(
 									/* translators: %d: number of tasks */
@@ -4651,29 +4661,29 @@ class PRODAIIM_Admin {
 							</p>
 						</div>
 					</div>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=in-progress' ) ); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary" style="background: #4f46e5; border-color: #4f46e5; font-weight: 600; white-space: nowrap;">
+					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=in-progress' ) ); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary" style="background: #111112; border-color: #111112; color: #ffffff; font-weight: 600; white-space: nowrap;">
 						<?php esc_html_e( 'View Queue in Action Scheduler', 'product-image-upscale' ); ?> &rarr;
 					</a>
 				</div>
 			<?php endif; ?>
 
 			<!-- Audit Summary Stats Grid -->
-			<div id="piu-audit-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px;">
+			<div id="piu-audit-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px;">
 				<div class="piu-card" style="padding: 18px 20px; text-align: center;">
-					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em;"><?php esc_html_e( 'Products Scanned', 'product-image-upscale' ); ?></div>
-					<div id="piu-stat-products" style="font-size: 28px; font-weight: 800; color: #0f172a; margin-top: 4px;">-</div>
-				</div>
-				<div class="piu-card" style="padding: 18px 20px; text-align: center; border-color: #c7d2fe; background: #fdfefe;">
-					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #4f46e5; letter-spacing: 0.05em;"><?php printf( esc_html__( 'Low-Res (< %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></div>
-					<div id="piu-stat-lowres" style="font-size: 28px; font-weight: 800; color: #6366f1; margin-top: 4px;">-</div>
+					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #5c5b57; letter-spacing: 0.05em;"><?php esc_html_e( 'Products Scanned', 'product-image-upscale' ); ?></div>
+					<div id="piu-stat-products" style="font-size: 28px; font-weight: 800; color: #0f0f10; margin-top: 4px; font-variant-numeric: tabular-nums;">-</div>
 				</div>
 				<div class="piu-card" style="padding: 18px 20px; text-align: center;">
-					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #10b981; letter-spacing: 0.05em;"><?php esc_html_e( 'High-Res Ready', 'product-image-upscale' ); ?></div>
-					<div id="piu-stat-highres" style="font-size: 28px; font-weight: 800; color: #059669; margin-top: 4px;">-</div>
+					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #b45309; letter-spacing: 0.05em; font-variant-numeric: tabular-nums;"><?php printf( esc_html__( 'Low-Res (< %dpx)', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?></div>
+					<div id="piu-stat-lowres" style="font-size: 28px; font-weight: 800; color: #b45309; margin-top: 4px; font-variant-numeric: tabular-nums;">-</div>
 				</div>
 				<div class="piu-card" style="padding: 18px 20px; text-align: center;">
-					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.05em;"><?php esc_html_e( 'AI Upscaled', 'product-image-upscale' ); ?></div>
-					<div id="piu-stat-upscaled" style="font-size: 28px; font-weight: 800; color: #2563eb; margin-top: 4px;">-</div>
+					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #047857; letter-spacing: 0.05em;"><?php esc_html_e( 'High-Res Ready', 'product-image-upscale' ); ?></div>
+					<div id="piu-stat-highres" style="font-size: 28px; font-weight: 800; color: #059669; margin-top: 4px; font-variant-numeric: tabular-nums;">-</div>
+				</div>
+				<div class="piu-card" style="padding: 18px 20px; text-align: center;">
+					<div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #5c5b57; letter-spacing: 0.05em;"><?php esc_html_e( 'AI Upscaled', 'product-image-upscale' ); ?></div>
+					<div id="piu-stat-upscaled" style="font-size: 28px; font-weight: 800; color: #2563eb; margin-top: 4px; font-variant-numeric: tabular-nums;">-</div>
 				</div>
 			</div>
 
@@ -4681,13 +4691,13 @@ class PRODAIIM_Admin {
 			<div class="piu-card" id="piu-audit-results-card">
 				<div class="piu-card-hd" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
 					<div style="display: flex; align-items: center; gap: 8px;">
-						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-						<span class="piu-card-hd-title" style="font-weight: 700; font-size: 15px; color: #0f172a;"><?php esc_html_e( 'Products Requiring Attention', 'product-image-upscale' ); ?></span>
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+						<span class="piu-card-hd-title" style="font-weight: 700; font-size: 15px; color: #0f0f10;"><?php esc_html_e( 'Products Requiring Attention', 'product-image-upscale' ); ?></span>
 					</div>
 					<div style="display: flex; align-items: center; gap: 12px;">
-						<span id="piu-audit-counter" style="font-size: 12px; color: #64748b; font-weight: 600;"></span>
+						<span id="piu-audit-counter" style="font-size: 12px; color: #5c5b57; font-weight: 600; font-variant-numeric: tabular-nums;"></span>
 						<button type="button" id="piu-audit-upscale-selected-btn" class="piu-btn-primary piu-hidden" style="display: none !important;" disabled="disabled">
-							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
 							<span id="piu-audit-upscale-btn-text"><?php esc_html_e( 'Batch Queue', 'product-image-upscale' ); ?></span>
 						</button>
 					</div>
@@ -4695,26 +4705,26 @@ class PRODAIIM_Admin {
 
 				<div id="piu-audit-body" style="padding: 24px;">
 					<div id="piu-audit-placeholder" style="text-align: center; padding: 40px 20px;">
-						<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 16px;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-						<h3 style="font-size: 16px; font-weight: 700; color: #334155; margin: 0 0 8px;"><?php esc_html_e( 'Scan your catalog to find low-resolution product images', 'product-image-upscale' ); ?></h3>
-						<p style="color: #64748b; font-size: 13px; max-width: 480px; margin: 0 auto 20px;">
+						<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#787671" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 16px;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+						<h3 style="font-size: 16px; font-weight: 700; color: #0f0f10; margin: 0 0 8px;"><?php esc_html_e( 'Scan your catalog to find low-resolution product images', 'product-image-upscale' ); ?></h3>
+						<p style="color: #5c5b57; font-size: 13px; max-width: 480px; margin: 0 auto 20px;">
 							<?php printf( esc_html__( 'Click the button below to analyze your store catalog. The tool will check all featured and gallery images and list any under %dpx.', 'product-image-upscale' ), get_option( 'prodaiim_low_res_threshold', 1000 ) ); ?>
 						</p>
-						<button type="button" class="piu-btn-primary piu-scan-trigger-btn" style="background: #6366f1; color: #fff; font-weight: 600; padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer;">
+						<button type="button" class="piu-btn-primary piu-scan-trigger-btn" style="padding: 10px 20px !important; border-radius: 8px !important;">
 							<?php esc_html_e( 'Start Catalog Scan', 'product-image-upscale' ); ?>
 						</button>
 					</div>
 
 					<div id="piu-audit-loading" style="display: none; text-align: center; padding: 40px 20px;">
-						<div class="piu-spinner" style="width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: #6366f1; border-radius: 50%; animation: piu-spin 0.8s linear infinite; margin: 0 auto 16px;"></div>
-						<p style="font-weight: 600; color: #334155; margin-bottom: 4px;"><?php esc_html_e( 'Scanning WooCommerce catalog attachments...', 'product-image-upscale' ); ?></p>
-						<span style="font-size: 12px; color: #64748b;"><?php esc_html_e( 'Inspecting image dimensions and upscale history', 'product-image-upscale' ); ?></span>
+						<div class="piu-spinner" style="width: 32px; height: 32px; border: 3px solid #e6e4df; border-top-color: #2563eb; border-radius: 50%; animation: piu-spin 0.8s linear infinite; margin: 0 auto 16px;"></div>
+						<p style="font-weight: 600; color: #0f0f10; margin-bottom: 4px;"><?php esc_html_e( 'Scanning WooCommerce catalog attachments...', 'product-image-upscale' ); ?></p>
+						<span style="font-size: 12px; color: #5c5b57;"><?php esc_html_e( 'Inspecting image dimensions and upscale history', 'product-image-upscale' ); ?></span>
 					</div>
 
 					<div id="piu-audit-table-wrapper" style="display: none; overflow-x: auto;">
 						<table class="piu-audit-table" style="width: 100%; border-collapse: collapse;">
 							<thead>
-								<tr style="border-bottom: 2px solid #f1f5f9; text-align: left; font-size: 12px; text-transform: uppercase; color: #64748b;">
+								<tr style="border-bottom: 2px solid #e6e4df; text-align: left; font-size: 12px; text-transform: uppercase; color: #5c5b57;">
 									<th style="padding: 12px 10px; width: 36px; text-align: center;">
 										<input type="checkbox" id="piu-audit-select-all" checked style="margin: 0; cursor: pointer;" title="<?php esc_attr_e( 'Select / Deselect All', 'product-image-upscale' ); ?>" />
 									</th>
