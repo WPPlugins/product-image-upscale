@@ -4,7 +4,7 @@ Tags: image upscaler, woocommerce, product images, media library, bulk image opt
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,8 +21,9 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 = Features =
 
 * **Catalog Image Audit & Scanning** — Instant catalog scan in the Bulk Upscale modal and dedicated audit tools that automatically detect low-resolution images across your product catalog on page load.
-* **Customizable Resolution Threshold** — Set your custom low-resolution detection threshold (from 500px up to 4K / 4096px) in settings to match your store's image standards.
+* **Customizable Resolution Threshold** — Set your custom low-resolution detection threshold (from 500px up to 2048px) in settings to match your store's image standards.
 * **Real-Time Live UI Feedback** — Live success badges, real-time progress indicators, and dynamic selection counts in the modal without needing a page refresh.
+* **1-Click Restore Original** — Undo an in-place upscale at any time from Media Library, Attachment Edit, or Product Edit using automatically saved original backups.
 * **Auto-Pilot Background Sync** — Automatically detect low-resolution product images whenever you publish or update a WooCommerce product, and queue AI upscaling in the background via WooCommerce Action Scheduler.
 * **Customizable Auto-Pilot Notifications** — Tailor admin alerts on product save to your preference: *Only when images are queued* (silent on routine edits), *Completely Silent*, or *Always notify*.
 * **Smart Low-Res Filtering** — Automatically target images below a customizable threshold (default 1000px, up to 4K) while skipping already high-resolution product photography to save time and API quota.
@@ -35,7 +36,7 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 * **One-click upscale** — Enhance any image from the Media Library list view, the attachment edit screen, or the product editor.
 * **Batch processing** — Upscale all product gallery images at once from the product editor with a live progress bar.
 * **Multiple scale factors** — Choose 2x, 4x, or 8x per image or set a store-wide default.
-* **Material-aware processing** — Optional texture modes (Model, Fabric, Leather) for specialized e-commerce photography.
+* **Subject-aware processing** — Choose between Standard Product or Model / Portrait modes for specialized e-commerce photography.
 * **Automatic thumbnail regeneration** — Replaces or duplicates images and automatically regenerates all required WordPress thumbnail sizes.
 * **Status indicators & Low-Res Warning** — Instantly identify low-resolution images based on your custom threshold and track which images are already upscaled.
 
@@ -50,23 +51,26 @@ When images are upscaled, the plugin sends them to the Product Image Upscale AI 
 
 * **Starter Plan ($9 / month):**
   * **200 monthly credits** included ($0.045 per high-res image)
-  * **2x, 4x, and Ultra-HD 8x enlargement** up to 4K resolution
+  * **2x, 4x, and Ultra-HD 8x enlargement** up to 4K (16 MP) studio output
   * **Auto-Pilot Background Sync** on product save via WooCommerce Action Scheduler
   * **Global WooCommerce Catalog Bulk Actions** (upscale dozens of products at once)
   * **Safe Duplication Mode** & automatic WordPress thumbnail regeneration
   * **Permanent Storage** (500 MB quota) with zero automatic expiration
   * **Full Commercial E-Commerce License** for all upscaled assets
-  * Access to non-expiring credit top-up packs
 
 * **Pro Plan ($19 / month):**
   * **2,000 monthly credits** included (less than $0.01 per high-res image)
-  * **2x, 4x, and Ultra-HD 8x enlargement** up to 4K resolution
+  * **2x, 4x, and Ultra-HD 8x enlargement** up to 4K (16 MP) studio output
   * **Auto-Pilot Background Sync** on product save via WooCommerce Action Scheduler
   * **Global WooCommerce Catalog Bulk Actions** (high-volume catalog processing)
   * **Safe Duplication Mode** & automatic WordPress thumbnail regeneration
   * **Permanent Storage** (2 GB quota) with zero automatic expiration
   * **Full Commercial E-Commerce License** for all upscaled assets
-  * Access to non-expiring credit top-up packs
+
+* **Pay-As-You-Go Non-Expiring Credit Packs (One-Time, No Subscription Required):**
+  * **100 Credits Pack ($15 one-time):** $0.15 per credit — never expires across months
+  * **500 Credits Pack ($35 one-time · Save 53%):** $0.07 per credit — never expires across months
+  * Available directly inside WordPress Settings and the out-of-credits dialog; monthly credits are always spent first.
 
 = How It Works =
 
@@ -86,7 +90,7 @@ When upscaling is performed, the following data is sent to the Product Image Ups
 
 * The public URL or uploaded image file
 * Your selected upscale factor (2x, 4x, or 8x)
-* Your selected texture type (Model, Fabric, Leather, or None)
+* Your selected preset mode (Standard Product or Model / Portrait)
 
 Data is sent only when an administrator initiates an upscale or enables the optional Auto-Pilot Background Sync on product save. No data is sent without administrator configuration.
 
@@ -145,6 +149,18 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 9. Bulk Upscale Modal demonstrating real-time UI success badges and automatic catalog scanning.
 
 == Changelog ==
+
+= 1.3.0 =
+* Security: Enforced `current_user_can( 'edit_post', $id )` and strict product/attachment binding across upscale, status polling, restore, and background queue AJAX handlers.
+* Security: Added `wp_verify_nonce()` verification plus SaaS and checkout host allowlists on `admin_post_checkout` and `ajax_start_checkout`.
+* Security: Switched all remote image/account GET calls to `wp_safe_remote_get` and checkout/feedback POST calls to `wp_safe_remote_post`.
+* Feature: Added 1-Click Restore Original button in Media Library, Attachment Edit, and Product Edit screens using saved `_prodaiim_original_file` backups (supports restoring both standard and WebP-replaced images).
+* Feature: Exposed Pay-As-You-Go non-expiring credit packs (100 Credits for $15, 500 Credits for $35) alongside Starter ($9/mo) and Pro ($19/mo) inside WordPress Settings and the out-of-credits modal.
+* Reliability: Replaced destructive queue wiping (`as_unschedule_all_actions`) with a persistent non-destructive pause flag (`prodaiim_queue_paused`) and Pause/Resume Queue controls.
+* Reliability: Split per-product Action Scheduler batches into individual per-image jobs (`prodaiim_process_background_image_upscale`) to prevent PHP execution timeouts on large product galleries, while keeping legacy job handlers backwards-compatible.
+* Performance: Made full-table `LIKE` post/meta URL scanning opt-in (`prodaiim_deep_url_scan`) and capped query size to protect large WooCommerce stores.
+* Fix: Expanded `uninstall.php` to clean all plugin options, transients, scheduled actions, and `_prodaiim_*` post meta across single and Multisite installations, and added full Multisite API key inheritance in admin screens.
+* Alignment: Simplified preset modes to Standard Product and Model / Portrait to match the studio backend.
 
 = 1.2.2 =
 * UI/UX: Overhauled Settings, Catalog Image Audit, WooCommerce Product Edit meta box, Media Library controls, Bulk Upscaler modal, and Credit Limit dialog to the Studio Editorial + Obsidian design system.
@@ -298,6 +314,9 @@ The plugin polls the API for up to 90 seconds. If processing takes longer, refre
 * Automatic file replacement with thumbnail regeneration.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Major security, reliability, and UX upgrade: adds per-object permission checks and nonce-protected checkout redirects, 1-click Restore Original from backups, non-destructive Queue Pause/Resume, per-image Action Scheduler jobs, opt-in deep URL scanning, full Multisite key inheritance, and non-expiring credit packs ($15 / $35) right in WordPress.
 
 = 1.2.2 =
 Studio Editorial + Obsidian UI/UX overhaul across Settings, Catalog Image Audit, Product Edit meta box, and Bulk Upscaler modals for clearer product color judgment and typography.

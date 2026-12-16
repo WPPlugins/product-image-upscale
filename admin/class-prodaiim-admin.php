@@ -101,33 +101,30 @@ class PRODAIIM_Admin {
 		$ver = file_exists( PRODAIIM_PLUGIN_DIR . 'assets/js/admin-script.js' ) ? (string) filemtime( PRODAIIM_PLUGIN_DIR . 'assets/js/admin-script.js' ) : $this->version;
 		wp_enqueue_script( $this->plugin_name, PRODAIIM_PLUGIN_URL . 'assets/js/admin-script.js', array( 'jquery' ), $ver, true );
 
-		$base_saas_url = self::get_saas_base_url();
-		$upgrade_pro_url = add_query_arg(
-			array(
-				'action' => 'prodaiim_checkout',
-				'plan'   => 'pro',
-			),
-			admin_url( 'admin-post.php' )
-		);
-		$upgrade_starter_url = add_query_arg(
-			array(
-				'action' => 'prodaiim_checkout',
-				'plan'   => 'starter',
-			),
-			admin_url( 'admin-post.php' )
-		);
+		$base_saas_url        = self::get_saas_base_url();
+		$upgrade_pro_url      = $this->build_checkout_action_url( 'pro' );
+		$upgrade_starter_url  = $this->build_checkout_action_url( 'starter' );
+		$upgrade_topup_100    = $this->build_checkout_action_url( 'topup_100' );
+		$upgrade_topup_500    = $this->build_checkout_action_url( 'topup_500' );
+		$cached_api_key       = self::get_api_key();
+		$cached_account       = $cached_api_key ? get_transient( 'prodaiim_account_' . md5( $cached_api_key ) ) : false;
+		$billing_provider     = ( is_array( $cached_account ) && ! empty( $cached_account['billingProvider'] ) ) ? $cached_account['billingProvider'] : 'dodo';
 
 		wp_localize_script( $this->plugin_name, 'prodaiim_ajax', array(
-			'ajax_url'            => admin_url( 'admin-ajax.php' ),
-			'nonce'               => wp_create_nonce( 'prodaiim_upscale_nonce' ),
-			'upgrade_url'         => $upgrade_pro_url,
-			'upgrade_pro_url'     => $upgrade_pro_url,
-			'upgrade_starter_url' => $upgrade_starter_url,
-			'pricing_url'         => $base_saas_url . '/pricing?utm_source=woocommerce&utm_medium=plugin',
-			'has_action_scheduler' => function_exists( 'as_schedule_single_action' ),
-			'default_safe_mode'    => (bool) get_option( 'prodaiim_safe_mode', 0 ),
-			'default_scale'        => (int) get_option( 'prodaiim_upscale_factor', 2 ),
-			'cleanup_url'          => admin_url( 'upload.php?page=product-image-upscale#piu-cleanup-card' ),
+			'ajax_url'              => admin_url( 'admin-ajax.php' ),
+			'nonce'                 => wp_create_nonce( 'prodaiim_upscale_nonce' ),
+			'upgrade_url'           => $upgrade_pro_url,
+			'upgrade_pro_url'       => $upgrade_pro_url,
+			'upgrade_starter_url'   => $upgrade_starter_url,
+			'upgrade_topup_100_url' => $upgrade_topup_100,
+			'upgrade_topup_500_url' => $upgrade_topup_500,
+			'billing_provider'      => $billing_provider,
+			'is_queue_paused'       => $this->is_queue_paused(),
+			'pricing_url'           => $base_saas_url . '/pricing?utm_source=woocommerce&utm_medium=plugin',
+			'has_action_scheduler'  => function_exists( 'as_schedule_single_action' ),
+			'default_safe_mode'     => (bool) get_option( 'prodaiim_safe_mode', 0 ),
+			'default_scale'         => (int) get_option( 'prodaiim_upscale_factor', 2 ),
+			'cleanup_url'           => admin_url( 'upload.php?page=product-image-upscale#piu-cleanup-card' ),
 			'i18n'     => array(
 				// Single upscale states
 				'requesting'              => __( 'Requesting...', 'product-image-upscale' ),
@@ -187,11 +184,17 @@ class PRODAIIM_Admin {
 				'scale_2x'                => __( '2x - Fast (Double Resolution)', 'product-image-upscale' ),
 				'scale_4x'                => __( '4x - High Detail (Quadruple)', 'product-image-upscale' ),
 				'scale_8x'                => __( '8x - Ultra HD (Max Quality)', 'product-image-upscale' ),
-				'texture_preset_label'    => __( 'Texture Preset:', 'product-image-upscale' ),
-				'texture_none'            => __( 'None (Standard)', 'product-image-upscale' ),
-				'texture_model'           => __( 'Model / Apparel', 'product-image-upscale' ),
-				'texture_fabric'          => __( 'Fabric / Textile', 'product-image-upscale' ),
-				'texture_leather'         => __( 'Leather / Hard Goods', 'product-image-upscale' ),
+				'texture_preset_label'    => __( 'Preset Mode:', 'product-image-upscale' ),
+				'texture_none'            => __( 'Standard Product', 'product-image-upscale' ),
+				'texture_model'           => __( 'Model / Portrait', 'product-image-upscale' ),
+				'restore_original'        => __( 'Restore Original', 'product-image-upscale' ),
+				'restoring'               => __( 'Restoring...', 'product-image-upscale' ),
+				'restored_msg'            => __( 'Original image restored.', 'product-image-upscale' ),
+				'restore_confirm'         => __( 'Restore the original un-upscaled image file?', 'product-image-upscale' ),
+				'pause_queue'             => __( 'Pause Queue', 'product-image-upscale' ),
+				'resume_queue'            => __( 'Resume Queue', 'product-image-upscale' ),
+				'queue_paused'            => __( 'Background queue paused. Pending jobs are preserved.', 'product-image-upscale' ),
+				'queue_resumed'           => __( 'Background queue resumed.', 'product-image-upscale' ),
 				// Bulk modal — options checkboxes
 				'safe_mode_title'         => __( 'Creates a new media attachment file instead of permanently overwriting', 'product-image-upscale' ),
 				'safe_duplication'        => __( 'Safe Duplication:', 'product-image-upscale' ),
@@ -235,34 +238,191 @@ class PRODAIIM_Admin {
 	}
 
 	/**
-	 * Retrieve account plan & credits balance from SaaS API.
+	 * Retrieve configured API key with WordPress Multisite network/main-site fallback.
 	 *
-	 * Cached in a transient for 5 minutes.
-	 *
-	 * @param bool $force_refresh Force cache bypass.
-	 * @return array|null Account data or null on failure.
+	 * @return string
 	 */
+	public static function get_api_key() {
+		$api_key = get_option( 'prodaiim_api_key', '' );
+		if ( empty( $api_key ) && is_multisite() ) {
+			$api_key = get_site_option( 'prodaiim_api_key', '' );
+			if ( empty( $api_key ) ) {
+				$main_site_id = (int) get_main_site_id();
+				if ( $main_site_id && $main_site_id !== get_current_blog_id() ) {
+					switch_to_blog( $main_site_id );
+					$api_key = get_option( 'prodaiim_api_key', '' );
+					restore_current_blog();
+				}
+			}
+		}
+		return is_string( $api_key ) ? trim( $api_key ) : '';
+	}
+
 	/**
-	 * Get the base SaaS application URL.
+	 * Retrieve configured custom API endpoint with WordPress Multisite fallback.
 	 *
-	 * Defaults to http://localhost:3000 if the WordPress site is running on localhost/127.0.0.1,
-	 * allowing seamless local testing of checkout & account balances.
+	 * @return string
+	 */
+	public static function get_api_endpoint() {
+		$endpoint = get_option( 'prodaiim_api_endpoint', '' );
+		if ( empty( $endpoint ) && is_multisite() ) {
+			$endpoint = get_site_option( 'prodaiim_api_endpoint', '' );
+			if ( empty( $endpoint ) ) {
+				$main_site_id = (int) get_main_site_id();
+				if ( $main_site_id && $main_site_id !== get_current_blog_id() ) {
+					switch_to_blog( $main_site_id );
+					$endpoint = get_option( 'prodaiim_api_endpoint', '' );
+					restore_current_blog();
+				}
+			}
+		}
+		return is_string( $endpoint ) ? trim( $endpoint ) : '';
+	}
+
+	/**
+	 * Check whether a SaaS base URL belongs to an allowlisted domain.
+	 *
+	 * @param string $url Base or API URL.
+	 * @return bool
+	 */
+	public static function is_allowed_saas_url( $url ) {
+		$parsed = wp_parse_url( $url );
+		if ( ! is_array( $parsed ) || empty( $parsed['host'] ) || empty( $parsed['scheme'] ) ) {
+			return false;
+		}
+		$host   = strtolower( $parsed['host'] );
+		$scheme = strtolower( $parsed['scheme'] );
+
+		$allowed_hosts = apply_filters(
+			'prodaiim_allowed_saas_hosts',
+			array(
+				strtolower( PRODAIIM_DOMAIN ),
+				'productimageupscale.com',
+				'www.productimageupscale.com',
+				'api.productimageupscale.com',
+				'localhost',
+				'127.0.0.1',
+			)
+		);
+
+		$is_local = in_array( $host, array( 'localhost', '127.0.0.1' ), true );
+		if ( $is_local ) {
+			return in_array( $scheme, array( 'http', 'https' ), true );
+		}
+
+		if ( 'https' !== $scheme ) {
+			return false;
+		}
+
+		foreach ( (array) $allowed_hosts as $allowed ) {
+			$allowed = strtolower( trim( (string) $allowed ) );
+			if ( ! $allowed ) {
+				continue;
+			}
+			if ( $host === $allowed || substr( $host, -strlen( '.' . $allowed ) ) === '.' . $allowed ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Check whether a checkout redirect URL uses HTTPS and an allowlisted payment/app host.
+	 *
+	 * @param string $url Redirect URL returned from checkout API.
+	 * @return bool
+	 */
+	public static function is_allowed_checkout_redirect_url( $url ) {
+		$parsed = wp_parse_url( $url );
+		if ( ! is_array( $parsed ) || empty( $parsed['host'] ) || empty( $parsed['scheme'] ) ) {
+			return false;
+		}
+		$host     = strtolower( $parsed['host'] );
+		$scheme   = strtolower( $parsed['scheme'] );
+		$saas_url = wp_parse_url( self::get_saas_base_url() );
+		$saas_host = ( is_array( $saas_url ) && ! empty( $saas_url['host'] ) ) ? strtolower( $saas_url['host'] ) : '';
+
+		$is_local = in_array( $host, array( 'localhost', '127.0.0.1' ), true );
+		if ( ! $is_local && 'https' !== $scheme ) {
+			return false;
+		}
+		if ( $is_local && ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+			return false;
+		}
+
+		$allowed_hosts = apply_filters(
+			'prodaiim_allowed_checkout_hosts',
+			array_filter(
+				array(
+					'dodopayments.com',
+					'checkout.dodopayments.com',
+					'test.checkout.dodopayments.com',
+					'live.checkout.dodopayments.com',
+					'productimageupscale.com',
+					'www.productimageupscale.com',
+					$saas_host,
+				)
+			)
+		);
+
+		foreach ( (array) $allowed_hosts as $allowed ) {
+			$allowed = strtolower( trim( (string) $allowed ) );
+			if ( ! $allowed ) {
+				continue;
+			}
+			if ( $host === $allowed || substr( $host, -strlen( '.' . $allowed ) ) === '.' . $allowed ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Build a nonce-protected admin-post checkout URL for a supported billing plan or pack.
+	 *
+	 * @param string $plan Plan or pack slug.
+	 * @return string
+	 */
+	public function build_checkout_action_url( $plan = 'pro' ) {
+		$allowed_plans = array( 'starter', 'pro', 'pro_annual', 'annual', 'topup_100', 'topup_500' );
+		$plan          = in_array( $plan, $allowed_plans, true ) ? $plan : 'pro';
+
+		$base_url = add_query_arg(
+			array(
+				'action' => 'prodaiim_checkout',
+				'plan'   => $plan,
+			),
+			admin_url( 'admin-post.php' )
+		);
+
+		return wp_nonce_url( $base_url, 'prodaiim_checkout_action' );
+	}
+
+	/**
+	 * Determine the SaaS base URL dynamically.
+	 * Respects custom prodaiim_api_endpoint or PRODAIIM_SAAS_URL constant (if allowlisted)
+	 * while falling back cleanly to production.
 	 *
 	 * @return string
 	 */
 	public static function get_saas_base_url() {
-		$api_endpoint = get_option( 'prodaiim_api_endpoint', '' );
+		$api_endpoint = self::get_api_endpoint();
 		if ( ! empty( $api_endpoint ) && false !== strpos( $api_endpoint, '/api/v1/' ) ) {
-			return preg_replace( '#/api/v1/.*$#', '' , $api_endpoint );
+			$candidate = preg_replace( '#/api/v1/.*$#', '', $api_endpoint );
+			if ( self::is_allowed_saas_url( $candidate ) ) {
+				return rtrim( $candidate, '/' );
+			}
 		}
-		if ( defined( 'PRODAIIM_SAAS_URL' ) && ! empty( PRODAIIM_SAAS_URL ) ) {
+		if ( defined( 'PRODAIIM_SAAS_URL' ) && ! empty( PRODAIIM_SAAS_URL ) && self::is_allowed_saas_url( PRODAIIM_SAAS_URL ) ) {
 			return rtrim( PRODAIIM_SAAS_URL, '/' );
 		}
 		return 'https://' . PRODAIIM_DOMAIN;
 	}
 
 	public function get_account_balance( $force_refresh = false ) {
-		$api_key = get_option( 'prodaiim_api_key', '' );
+		$api_key = self::get_api_key();
 		if ( empty( $api_key ) ) {
 			return null;
 		}
@@ -275,9 +435,13 @@ class PRODAIIM_Admin {
 			}
 		}
 
-		$account_url = self::get_saas_base_url() . '/api/v1/account';
+		$base_url = self::get_saas_base_url();
+		if ( ! self::is_allowed_saas_url( $base_url ) ) {
+			return null;
+		}
+		$account_url = $base_url . '/api/v1/account';
 
-		$response = wp_remote_get( $account_url, array(
+		$response = wp_safe_remote_get( $account_url, array(
 			'headers' => array(
 				'x-api-key' => $api_key,
 			),
@@ -328,6 +492,12 @@ class PRODAIIM_Admin {
 		));
 
 		register_setting( 'prodaiim_settings_group', 'prodaiim_webp_output', array(
+			'type'              => 'integer',
+			'sanitize_callback' => array( $this, 'sanitize_checkbox' ),
+			'default'           => 0,
+		));
+
+		register_setting( 'prodaiim_settings_group', 'prodaiim_deep_url_scan', array(
 			'type'              => 'integer',
 			'sanitize_callback' => array( $this, 'sanitize_checkbox' ),
 			'default'           => 0,
@@ -438,8 +608,17 @@ class PRODAIIM_Admin {
 			<?php if ( isset( $_GET['upgraded'] ) ) : ?>
 				<div class="notice notice-success is-dismissible" style="border-left-color: #10b981; padding: 12px 16px; margin: 16px 0; background: #ecfdf5; border-radius: 8px;">
 					<p style="margin: 0; font-size: 13px; color: #065f46;">
-						<strong style="color: #047857;"><?php esc_html_e( 'Upgrade Complete!', 'product-image-upscale' ); ?></strong>
-						<?php esc_html_e( 'Your subscription is active. Credits are now ready for your store.', 'product-image-upscale' ); ?>
+						<strong style="color: #047857;"><?php esc_html_e( 'Purchase Confirmed!', 'product-image-upscale' ); ?></strong>
+						<?php esc_html_e( 'Your credits or plan update is complete and ready for your store.', 'product-image-upscale' ); ?>
+					</p>
+				</div>
+			<?php endif; ?>
+
+			<?php if ( isset( $_GET['checkout_error'] ) ) : ?>
+				<div class="notice notice-error is-dismissible" style="padding: 12px 16px; margin: 16px 0; border-radius: 8px;">
+					<p style="margin: 0; font-size: 13px;">
+						<strong><?php esc_html_e( 'Checkout could not be started.', 'product-image-upscale' ); ?></strong>
+						<?php esc_html_e( 'Please verify your API key and account status, then try again.', 'product-image-upscale' ); ?>
 					</p>
 				</div>
 			<?php endif; ?>
@@ -472,26 +651,23 @@ class PRODAIIM_Admin {
 			<?php
 			$is_upgraded   = isset( $_GET['upgraded'] );
 			$force_refresh = $is_upgraded || isset( $_GET['settings-updated'] );
-			$api_key       = get_option( 'prodaiim_api_key', '' );
+			$api_key       = self::get_api_key();
+			if ( $is_upgraded ) {
+				$this->resume_queue();
+			}
 			if ( $force_refresh && ! empty( $api_key ) ) {
 				delete_transient( 'prodaiim_account_' . md5( $api_key ) );
 			}
-			$account = $this->get_account_balance( $force_refresh );
-			$base_saas_url = self::get_saas_base_url();
-			$settings_upgrade_url = add_query_arg(
-				array(
-					'action' => 'prodaiim_checkout',
-					'plan'   => 'pro',
-				),
-				admin_url( 'admin-post.php' )
-			);
-			$settings_starter_url = add_query_arg(
-				array(
-					'action' => 'prodaiim_checkout',
-					'plan'   => 'starter',
-				),
-				admin_url( 'admin-post.php' )
-			);
+			$account              = $this->get_account_balance( $force_refresh );
+			if ( $account && ! empty( $account['credits'] ) && (int) $account['credits'] > 0 && get_transient( 'prodaiim_queue_paused_no_credits' ) ) {
+				$this->resume_queue();
+			}
+			$is_shopify_account   = ( is_array( $account ) && ! empty( $account['billingProvider'] ) && 'shopify' === $account['billingProvider'] );
+			$base_saas_url        = self::get_saas_base_url();
+			$settings_upgrade_url = $this->build_checkout_action_url( 'pro' );
+			$settings_starter_url = $this->build_checkout_action_url( 'starter' );
+			$settings_topup_100   = $this->build_checkout_action_url( 'topup_100' );
+			$settings_topup_500   = $this->build_checkout_action_url( 'topup_500' );
 			?>
 
 			<!-- Account & Plan Status Card -->
@@ -536,10 +712,16 @@ class PRODAIIM_Admin {
 						<div>
 							<strong style="color: #0f0f10; font-size: 14px;"><?php esc_html_e( 'API Key Connected', 'product-image-upscale' ); ?></strong>
 							<p style="margin: 4px 0 0; color: #5c5b57; font-size: 13px;">
-								<?php esc_html_e( 'Your store is connected. You can upgrade to Starter ($9/mo) or Pro ($19/mo) anytime for additional monthly credits.', 'product-image-upscale' ); ?>
+								<?php esc_html_e( 'Subscribe to Starter ($9/mo, 200 credits) or Pro ($19/mo, 2,000 credits), or buy non-expiring packs: 100 credits ($15) / 500 credits ($35).', 'product-image-upscale' ); ?>
 							</p>
 						</div>
-						<div style="display: flex; align-items: center; gap: 8px;">
+						<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+							<a href="<?php echo esc_url( $settings_topup_100 ); ?>" class="button" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600; white-space: nowrap;">
+								<?php esc_html_e( '100 Credits ($15)', 'product-image-upscale' ); ?>
+							</a>
+							<a href="<?php echo esc_url( $settings_topup_500 ); ?>" class="button" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600; white-space: nowrap;">
+								<?php esc_html_e( '500 Credits ($35)', 'product-image-upscale' ); ?>
+							</a>
 							<a href="<?php echo esc_url( $settings_starter_url ); ?>" class="button" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600; white-space: nowrap;">
 								<?php esc_html_e( 'Starter ($9/mo)', 'product-image-upscale' ); ?>
 							</a>
@@ -560,9 +742,11 @@ class PRODAIIM_Admin {
 									<span style="font-size: 14px; font-weight: 500; color: #5c5b57;">
 										<?php if ( ! empty( $account['purchasedCredits'] ) && (int) $account['purchasedCredits'] > 0 ) : ?>
 											<?php
+											$monthly_rem = isset( $account['monthlyCredits'] ) ? (int) $account['monthlyCredits'] : max( 0, (int) $account['credits'] - (int) $account['purchasedCredits'] );
 											printf(
-												/* translators: 1: monthly limit, 2: non-expiring top-up credits */
-												esc_html__( 'credits (%1$s monthly limit + %2$s top-up)', 'product-image-upscale' ),
+												/* translators: 1: monthly remaining, 2: monthly limit, 3: non-expiring top-up credits */
+												esc_html__( 'credits (%1$s/%2$s monthly + %3$s non-expiring pack)', 'product-image-upscale' ),
+												esc_html( number_format_i18n( $monthly_rem ) ),
 												esc_html( number_format_i18n( $account['maxCredits'] ) ),
 												esc_html( number_format_i18n( $account['purchasedCredits'] ) )
 											);
@@ -574,7 +758,11 @@ class PRODAIIM_Admin {
 								</div>
 							</div>
 
-							<?php if ( 'free' === $account['tier'] ) : ?>
+							<?php if ( $is_shopify_account ) : ?>
+								<div style="font-size: 13px; color: #5c5b57;">
+									<?php esc_html_e( 'Billing is managed through your Shopify Admin.', 'product-image-upscale' ); ?>
+								</div>
+							<?php elseif ( 'free' === $account['tier'] ) : ?>
 								<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
 									<button type="button" class="button" id="piu-open-eval-modal" style="font-size: 13px; font-weight: 500; background: #ffffff; border-color: #d6d3cd; color: #0f0f10;">
 										<?php esc_html_e( 'Request Evaluation Credits', 'product-image-upscale' ); ?>
@@ -615,6 +803,28 @@ class PRODAIIM_Admin {
 							<?php endif; ?>
 						</div>
 
+						<?php if ( ! $is_shopify_account ) : ?>
+							<!-- Pay-As-You-Go Non-Expiring Credit Packs -->
+							<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: #ffffff; border: 1px solid #e6e4df; border-radius: 10px; padding: 14px 18px;">
+								<div>
+									<div style="font-size: 13px; font-weight: 700; color: #0f0f10; display: flex; align-items: center; gap: 8px;">
+										<span><?php esc_html_e( 'Need Credits Without a Monthly Plan? Buy Non-Expiring Packs', 'product-image-upscale' ); ?></span>
+									</div>
+									<p class="piu-hint" style="margin: 3px 0 0; font-size: 12px;">
+										<?php esc_html_e( 'One-time purchase, never expires across months. Monthly credits are always used first.', 'product-image-upscale' ); ?>
+									</p>
+								</div>
+								<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums;">
+									<a href="<?php echo esc_url( $settings_topup_100 ); ?>" class="button" style="background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600;">
+										<?php esc_html_e( '100 Credits — $15 ($0.15/ea)', 'product-image-upscale' ); ?>
+									</a>
+									<a href="<?php echo esc_url( $settings_topup_500 ); ?>" class="button button-primary" style="background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: 600;">
+										<?php esc_html_e( '500 Credits — $35 ($0.07/ea · Save 53%)', 'product-image-upscale' ); ?>
+									</a>
+								</div>
+							</div>
+						<?php endif; ?>
+
 						<!-- Visual Credit Bar -->
 						<?php
 						$pct = $account['maxCredits'] > 0 ? min( 100, max( 0, round( ( $account['credits'] / $account['maxCredits'] ) * 100 ) ) ) : 0;
@@ -649,7 +859,13 @@ class PRODAIIM_Admin {
 					<?php settings_fields( 'prodaiim_settings_group' ); ?>
 					<div class="piu-fld">
 						<label for="prodaiim_api_key"><?php esc_html_e( 'API Key', 'product-image-upscale' ); ?></label>
-						<input type="password" id="prodaiim_api_key" name="prodaiim_api_key" value="<?php echo esc_attr( get_option( 'prodaiim_api_key', '' ) ); ?>" placeholder="<?php esc_attr_e( 'Enter your API key', 'product-image-upscale' ); ?>" />
+						<?php $local_api_key = get_option( 'prodaiim_api_key', '' ); ?>
+						<input type="password" id="prodaiim_api_key" name="prodaiim_api_key" value="<?php echo esc_attr( $local_api_key ); ?>" placeholder="<?php esc_attr_e( 'Enter your API key', 'product-image-upscale' ); ?>" />
+						<?php if ( empty( $local_api_key ) && ! empty( $api_key ) ) : ?>
+							<p class="piu-hint" style="color: #047857;">
+								<?php esc_html_e( 'Using active API key inherited from your Multisite Network / Main Site.', 'product-image-upscale' ); ?>
+							</p>
+						<?php endif; ?>
 						<p class="piu-hint">
 							<?php
 							printf(
@@ -737,7 +953,24 @@ class PRODAIIM_Admin {
 						<?php $show_webp_replace_notice = ( 1 === $webp_output_opt && 0 === $safe_mode_opt ); ?>
 						<div id="piu-webp-replace-notice" class="piu-webp-notice piu-webp-notice-info" style="<?php echo $show_webp_replace_notice ? '' : 'display: none;'; ?>">
 							<strong><?php esc_html_e( 'Replace Mode URL Protection:', 'product-image-upscale' ); ?></strong>
-							<?php esc_html_e( 'Unused images convert to .webp in-place (with a backup kept). If an image URL is used in posts or Elementor, the original stays safe, a .webp duplicate is created instead, and it appears in Old Image Cleanup.', 'product-image-upscale' ); ?>
+							<?php esc_html_e( 'WooCommerce product & variation links are automatically checked using fast indexed queries. Enable Deep URL Reference Scan below only if your store also hardcodes raw image URLs inside Elementor/page-builder posts.', 'product-image-upscale' ); ?>
+						</div>
+					</div>
+					<div class="piu-fld">
+						<?php $deep_url_scan_opt = (int) get_option( 'prodaiim_deep_url_scan', 0 ); ?>
+						<div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;">
+							<div>
+								<label for="prodaiim_deep_url_scan" style="margin-bottom: 4px; display: inline-flex; align-items: center; gap: 8px;">
+									<span><?php esc_html_e( 'Deep URL Reference Scan (Page Builders)', 'product-image-upscale' ); ?></span>
+								</label>
+								<p class="piu-hint" style="margin-top: 2px;">
+									<?php esc_html_e( 'Opt-in check: searches post content and page-builder meta (such as Elementor) for hardcoded URLs during WebP conversion & Old Image Cleanup. Leave off on large catalogs to avoid slow database LIKE scans.', 'product-image-upscale' ); ?>
+								</p>
+							</div>
+							<label class="piu-toggle-switch" title="<?php esc_attr_e( 'Toggle Deep URL Reference Scan', 'product-image-upscale' ); ?>">
+								<input type="checkbox" name="prodaiim_deep_url_scan" id="prodaiim_deep_url_scan" value="1" <?php checked( $deep_url_scan_opt, 1 ); ?> />
+								<span class="piu-toggle-track"></span>
+							</label>
 						</div>
 					</div>
 					<!-- Auto-Pilot Card -->
@@ -1666,12 +1899,10 @@ class PRODAIIM_Admin {
 						</div>
 
 						<div class="piu-pmb-control-group">
-							<label class="piu-control-label"><?php esc_html_e( 'Texture:', 'product-image-upscale' ); ?></label>
+							<label class="piu-control-label"><?php esc_html_e( 'Preset:', 'product-image-upscale' ); ?></label>
 							<select class="piu-select piu-global-texture">
-								<option value=""><?php esc_html_e( 'None', 'product-image-upscale' ); ?></option>
-								<option value="Model"><?php esc_html_e( 'Model', 'product-image-upscale' ); ?></option>
-								<option value="Fabric"><?php esc_html_e( 'Fabric', 'product-image-upscale' ); ?></option>
-								<option value="Leather"><?php esc_html_e( 'Leather', 'product-image-upscale' ); ?></option>
+								<option value=""><?php esc_html_e( 'Standard Product', 'product-image-upscale' ); ?></option>
+								<option value="Model"><?php esc_html_e( 'Model / Portrait', 'product-image-upscale' ); ?></option>
 							</select>
 						</div>
 
@@ -1784,10 +2015,8 @@ class PRODAIIM_Admin {
 											<option value="8" <?php selected( $default_scale, 8 ); ?>><?php esc_html_e( '8x', 'product-image-upscale' ); ?></option>
 										</select>
 										<select class="piu-select piu-texture" style="flex:1;">
-											<option value=""><?php esc_html_e( 'Texture', 'product-image-upscale' ); ?></option>
+											<option value=""><?php esc_html_e( 'Standard', 'product-image-upscale' ); ?></option>
 											<option value="Model"><?php esc_html_e( 'Model', 'product-image-upscale' ); ?></option>
-											<option value="Fabric"><?php esc_html_e( 'Fabric', 'product-image-upscale' ); ?></option>
-											<option value="Leather"><?php esc_html_e( 'Leather', 'product-image-upscale' ); ?></option>
 										</select>
 									</div>
 
@@ -1805,6 +2034,13 @@ class PRODAIIM_Admin {
 											</label>
 										<?php endif; ?>
 									</div>
+									<?php if ( $is_upscaled && $this->has_original_backup( $img_id ) ) : ?>
+										<div class="piu-restore-row" style="margin-top:6px;">
+											<button type="button" class="button button-small piu-restore-btn" style="width:100%; justify-content:center; font-size:11px;">
+												<?php esc_html_e( 'Restore Original', 'product-image-upscale' ); ?>
+											</button>
+										</div>
+									<?php endif; ?>
 									<div class="piu-feedback"></div>
 								</div>
 							</div>
@@ -1827,6 +2063,132 @@ class PRODAIIM_Admin {
 	}
 
 	/**
+	 * Verify whether an attachment belongs to a given WooCommerce product (featured, gallery, variation, or post_parent).
+	 *
+	 * @param int $product_id WooCommerce product post ID.
+	 * @param int $attach_id  Attachment post ID.
+	 * @return bool
+	 */
+	private function attachment_belongs_to_product( $product_id, $attach_id ) {
+		$product_id = (int) $product_id;
+		$attach_id  = (int) $attach_id;
+		if ( $product_id <= 0 || $attach_id <= 0 ) {
+			return false;
+		}
+
+		$images = $this->get_product_all_images( $product_id, 'all' );
+		foreach ( $images as $img ) {
+			if ( isset( $img['id'] ) && (int) $img['id'] === $attach_id ) {
+				return true;
+			}
+		}
+
+		return (int) wp_get_post_parent_id( $attach_id ) === $product_id;
+	}
+
+	/**
+	 * Verify current user has edit_post capability for both attachment and optional bound product.
+	 *
+	 * @param int $attach_id  Attachment post ID.
+	 * @param int $product_id Optional product post ID (0 for Media Library).
+	 * @return array|WP_Error Array with resolved owner_blog_id on success, or WP_Error on failure.
+	 */
+	private function current_user_can_access_attachment_and_product( $attach_id, $product_id = 0 ) {
+		$attach_id  = (int) $attach_id;
+		$product_id = (int) $product_id;
+
+		if ( $attach_id <= 0 ) {
+			return new WP_Error( 'invalid_attachment', __( 'Invalid Image.', 'product-image-upscale' ) );
+		}
+
+		if ( $product_id > 0 ) {
+			if ( 'product' !== get_post_type( $product_id ) ) {
+				return new WP_Error( 'invalid_product', __( 'Invalid product.', 'product-image-upscale' ) );
+			}
+			if ( ! current_user_can( 'edit_post', $product_id ) ) {
+				return new WP_Error( 'forbidden', __( 'You do not have permission to edit this product.', 'product-image-upscale' ) );
+			}
+			if ( ! $this->attachment_belongs_to_product( $product_id, $attach_id ) ) {
+				return new WP_Error( 'product_mismatch', __( 'This image does not belong to the specified product.', 'product-image-upscale' ) );
+			}
+		}
+
+		$owner_blog_id = is_multisite() ? $this->locate_attachment_blog_id( $attach_id ) : 0;
+		$switched      = false;
+		if ( is_multisite() && $owner_blog_id && (int) $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( (int) $owner_blog_id );
+			$switched = true;
+		}
+
+		$valid_attachment = ( 'attachment' === get_post_type( $attach_id ) );
+		$can_edit_attach  = $valid_attachment && current_user_can( 'edit_post', $attach_id );
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+
+		if ( ! $valid_attachment ) {
+			return new WP_Error( 'invalid_attachment', __( 'Invalid Image.', 'product-image-upscale' ) );
+		}
+		if ( ! $can_edit_attach ) {
+			return new WP_Error( 'forbidden', __( 'You do not have permission to edit this image.', 'product-image-upscale' ) );
+		}
+
+		return array(
+			'owner_blog_id' => $owner_blog_id ? (int) $owner_blog_id : ( is_multisite() ? get_current_blog_id() : 1 ),
+		);
+	}
+
+	/**
+	 * Resolve validated backup file path within WordPress uploads directory for an attachment.
+	 *
+	 * @param int $attach_id Attachment post ID.
+	 * @return string|false Backup path if present inside uploads, false otherwise.
+	 */
+	private function get_valid_backup_file_path( $attach_id ) {
+		$backup_file = get_post_meta( (int) $attach_id, '_prodaiim_original_file', true );
+		if ( empty( $backup_file ) || ! is_string( $backup_file ) || ! file_exists( $backup_file ) || ! is_readable( $backup_file ) ) {
+			return false;
+		}
+		$real_backup = realpath( $backup_file );
+		$upload_dir  = wp_upload_dir();
+		$real_base   = ! empty( $upload_dir['basedir'] ) ? realpath( $upload_dir['basedir'] ) : false;
+		if ( ! $real_backup || ! $real_base ) {
+			return false;
+		}
+		$norm_backup = wp_normalize_path( $real_backup );
+		$norm_base   = trailingslashit( wp_normalize_path( $real_base ) );
+		if ( 0 !== strpos( $norm_backup, $norm_base ) ) {
+			return false;
+		}
+		return $real_backup;
+	}
+
+	/**
+	 * Check whether a valid _prodaiim_original_file backup exists on disk for an attachment.
+	 *
+	 * @param int $attach_id Attachment ID.
+	 * @return bool
+	 */
+	public function has_original_backup( $attach_id ) {
+		$attach_id = (int) $attach_id;
+		if ( $attach_id <= 0 ) {
+			return false;
+		}
+		$owner_blog_id = is_multisite() ? $this->locate_attachment_blog_id( $attach_id ) : 0;
+		$switched      = false;
+		if ( is_multisite() && $owner_blog_id && (int) $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( (int) $owner_blog_id );
+			$switched = true;
+		}
+		$has = ( false !== $this->get_valid_backup_file_path( $attach_id ) );
+		if ( $switched ) {
+			restore_current_blog();
+		}
+		return $has;
+	}
+
+	/**
 	 * Shared UI Rendering Logic.
 	 */
 	private function render_upscale_ui( $post_id ) {
@@ -1843,9 +2205,18 @@ class PRODAIIM_Admin {
 		$is_upscaled = get_post_meta( $post_id, '_prodaiim_is_upscaled', true );
 
 		if ( $is_upscaled ) {
+			$has_backup = $this->has_original_backup( $post_id ) && current_user_can( 'edit_post', $post_id );
+			echo '<div class="piu-action-wrapper" data-id="' . esc_attr( $post_id ) . '">';
 			echo '<div class="piu-status-pill piu-status-done">';
 			echo '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
 			echo '<span>' . esc_html__( 'Upscaled', 'product-image-upscale' ) . '</span>';
+			echo '</div>';
+			if ( $has_backup ) {
+				echo '<div class="piu-restore-row" style="margin-top:6px;">';
+				echo '<button type="button" class="button button-small piu-restore-btn">' . esc_html__( 'Restore Original', 'product-image-upscale' ) . '</button>';
+				echo '</div>';
+			}
+			echo '<div class="piu-feedback"></div>';
 			echo '</div>';
 			return;
 		}
@@ -1884,12 +2255,10 @@ class PRODAIIM_Admin {
 					</select>
 				</div>
 				<div class="piu-row piu-items-center piu-gap-1 piu-text-xs piu-text-muted">
-					<span><?php esc_html_e( 'Texture:', 'product-image-upscale' ); ?></span>
+					<span><?php esc_html_e( 'Preset:', 'product-image-upscale' ); ?></span>
 					<select class="piu-select piu-texture" style="flex:1;">
-						<option value=""><?php esc_html_e( 'None', 'product-image-upscale' ); ?></option>
-						<option value="Model"><?php esc_html_e( 'Model', 'product-image-upscale' ); ?></option>
-						<option value="Fabric"><?php esc_html_e( 'Fabric', 'product-image-upscale' ); ?></option>
-						<option value="Leather"><?php esc_html_e( 'Leather', 'product-image-upscale' ); ?></option>
+						<option value=""><?php esc_html_e( 'Standard Product', 'product-image-upscale' ); ?></option>
+						<option value="Model"><?php esc_html_e( 'Model / Portrait', 'product-image-upscale' ); ?></option>
 					</select>
 				</div>
 			</div>
@@ -1915,6 +2284,12 @@ class PRODAIIM_Admin {
 		$replace        = isset( $_POST['replace'] ) && sanitize_text_field( wp_unslash( $_POST['replace'] ) ) === 'true';
 		$set_as_primary = isset( $_POST['set_as_primary'] ) && sanitize_text_field( wp_unslash( $_POST['set_as_primary'] ) ) === 'true';
 
+		$access = $this->current_user_can_access_attachment_and_product( $post_id, $product_id );
+		if ( is_wp_error( $access ) ) {
+			wp_send_json_error( array( 'message' => $access->get_error_message() ) );
+			return;
+		}
+
 		$img_info = $this->get_attachment_info( $post_id );
 		if ( ! $img_info || empty( $img_info['url'] ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid Image.', 'product-image-upscale' ) ) );
@@ -1922,7 +2297,7 @@ class PRODAIIM_Admin {
 		}
 
 		$image_url     = $img_info['url'];
-		$owner_blog_id = ! empty( $img_info['blog_id'] ) ? (int) $img_info['blog_id'] : ( is_multisite() ? get_current_blog_id() : 1 );
+		$owner_blog_id = ! empty( $img_info['blog_id'] ) ? (int) $img_info['blog_id'] : (int) $access['owner_blog_id'];
 
 		$mime_type = '';
 		if ( is_multisite() && $owner_blog_id !== get_current_blog_id() ) {
@@ -1988,6 +2363,17 @@ class PRODAIIM_Admin {
 		}
 
 		if ( isset( $result['status'] ) && 'processing' === $result['status'] ) {
+			if ( ! empty( $result['id'] ) ) {
+				set_transient(
+					'prodaiim_job_' . md5( (string) $result['id'] ),
+					array(
+						'post_id'    => (int) $post_id,
+						'product_id' => (int) $product_id,
+						'user_id'    => get_current_user_id(),
+					),
+					HOUR_IN_SECONDS
+				);
+			}
 			wp_send_json_success( array(
 				'message' => __( 'Processing started.', 'product-image-upscale' ),
 				'status'  => 'processing',
@@ -2488,15 +2874,23 @@ class PRODAIIM_Admin {
 	}
 
 	/**
-	 * Find hardcoded URL references to an attachment across wp_posts and wp_postmeta (read-only).
+	 * Find hardcoded URL references to an attachment across wp_posts and wp_postmeta (opt-in deep scan).
 	 *
-	 * @param int $attach_id     Attachment ID.
-	 * @param int $owner_blog_id Multisite blog ID (0 for current).
+	 * @param int       $attach_id     Attachment ID.
+	 * @param int       $owner_blog_id Multisite blog ID (0 for current).
+	 * @param bool|null $deep_scan     Explicit override or null to use opt-in setting.
 	 * @return array List of referencing post records.
 	 */
-	public function find_image_url_references( $attach_id, $owner_blog_id = 0 ) {
+	public function find_image_url_references( $attach_id, $owner_blog_id = 0, $deep_scan = null ) {
 		$attach_id = (int) $attach_id;
 		if ( $attach_id <= 0 ) {
+			return array();
+		}
+
+		if ( null === $deep_scan ) {
+			$deep_scan = (bool) apply_filters( 'prodaiim_enable_deep_url_scan', (bool) get_option( 'prodaiim_deep_url_scan', 0 ), $attach_id );
+		}
+		if ( ! $deep_scan ) {
 			return array();
 		}
 
@@ -2579,9 +2973,10 @@ class PRODAIIM_Admin {
 		$post_sql = "SELECT ID, post_title, post_type, post_status, post_content, post_excerpt
 			FROM {$wpdb->posts}
 			WHERE ID != %d
-			AND post_type != 'revision'
+			AND post_type NOT IN ('revision', 'attachment')
 			AND post_status IN ('publish', 'draft', 'pending', 'future', 'private')
-			AND (" . implode( ' OR ', $post_like_clauses ) . ')';
+			AND (" . implode( ' OR ', $post_like_clauses ) . ')
+			LIMIT 200';
 
 		$post_params = array_merge( array( $attach_id ), $post_like_params );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
@@ -2627,7 +3022,8 @@ class PRODAIIM_Admin {
 			AND p.post_status IN ('publish', 'draft', 'pending', 'future', 'private')
 			AND pm.meta_key NOT LIKE %s
 			AND pm.meta_key NOT IN ('_wp_attachment_metadata', '_wp_attached_file', '_wp_attachment_backup_sizes', '_edit_lock', '_edit_last')
-			AND (" . implode( ' OR ', $meta_like_clauses ) . ')';
+			AND (" . implode( ' OR ', $meta_like_clauses ) . ')
+			LIMIT 200';
 
 		$meta_params = array_merge( array( $attach_id, $wpdb->esc_like( '_prodaiim_' ) . '%' ), $meta_like_params );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
@@ -3439,6 +3835,7 @@ class PRODAIIM_Admin {
 			'webp_protected'     => ! empty( $applied['webp_protected'] ),
 			'references_count'   => ! empty( $applied['references'] ) ? count( $applied['references'] ) : 0,
 			'warning_message'    => ! empty( $applied['warning_message'] ) ? $applied['warning_message'] : '',
+			'has_backup'         => $this->has_original_backup( $target_id ),
 		);
 
 		$updated_target_info = $this->get_attachment_info( $target_id, true );
@@ -3474,6 +3871,176 @@ class PRODAIIM_Admin {
 	}
 
 	/**
+	 * Restore an attachment back to its preserved _prodaiim_original_file backup.
+	 *
+	 * Handles both same-format replacements and WebP replacements, deletes stale generated
+	 * thumbnails, regenerates metadata, and clears upscaled status flags.
+	 *
+	 * @param int $attach_id Attachment post ID.
+	 * @return array|WP_Error Attachment info array on success, or WP_Error on failure.
+	 */
+	public function restore_original_attachment( $attach_id ) {
+		$attach_id = (int) $attach_id;
+		if ( $attach_id <= 0 ) {
+			return new WP_Error( 'invalid_attachment', __( 'Invalid image ID.', 'product-image-upscale' ) );
+		}
+
+		$owner_blog_id = is_multisite() ? $this->locate_attachment_blog_id( $attach_id ) : 0;
+		$switched      = false;
+		if ( is_multisite() && $owner_blog_id && (int) $owner_blog_id !== get_current_blog_id() ) {
+			switch_to_blog( (int) $owner_blog_id );
+			$switched = true;
+		}
+
+		if ( 'attachment' !== get_post_type( $attach_id ) ) {
+			if ( $switched ) {
+				restore_current_blog();
+			}
+			return new WP_Error( 'invalid_attachment', __( 'Attachment not found.', 'product-image-upscale' ) );
+		}
+
+		$backup_file = $this->get_valid_backup_file_path( $attach_id );
+		if ( ! $backup_file ) {
+			if ( $switched ) {
+				restore_current_blog();
+			}
+			return new WP_Error( 'no_backup', __( 'No original backup file was found for this image.', 'product-image-upscale' ) );
+		}
+
+		$current_file = get_attached_file( $attach_id );
+		$current_meta = wp_get_attachment_metadata( $attach_id );
+		$backup_info  = pathinfo( $backup_file );
+		$backup_ext   = isset( $backup_info['extension'] ) ? strtolower( $backup_info['extension'] ) : '';
+		$current_info = $current_file ? pathinfo( $current_file ) : array();
+		$current_ext  = isset( $current_info['extension'] ) ? strtolower( $current_info['extension'] ) : '';
+
+		// Reconstruct original destination path when converted (e.g. .jpg -> .webp) or reuse current file path.
+		if ( $current_file && $current_ext === $backup_ext ) {
+			$restore_path = $current_file;
+		} else {
+			$orig_stem    = preg_replace( '/-prodaiim-backup$/', '', $backup_info['filename'] );
+			$target_name  = $orig_stem . ( $backup_ext ? '.' . $backup_ext : '' );
+			$restore_dir  = ! empty( $current_info['dirname'] ) ? $current_info['dirname'] : $backup_info['dirname'];
+			$restore_path = trailingslashit( $restore_dir ) . $target_name;
+		}
+
+		if ( ! @copy( $backup_file, $restore_path ) ) {
+			if ( $switched ) {
+				restore_current_blog();
+			}
+			return new WP_Error( 'restore_copy_failed', __( 'Failed to copy backup file back to media library.', 'product-image-upscale' ) );
+		}
+
+		// Clean stale thumbnails and mismatched current file (e.g. .webp created during in-place conversion).
+		$files_to_remove = array();
+		if ( $current_file && $current_file !== $restore_path && $current_file !== $backup_file ) {
+			$files_to_remove[] = $current_file;
+		}
+		if ( ! empty( $current_meta['sizes'] ) && is_array( $current_meta['sizes'] ) && ! empty( $current_info['dirname'] ) ) {
+			foreach ( $current_meta['sizes'] as $size_data ) {
+				if ( ! empty( $size_data['file'] ) ) {
+					$files_to_remove[] = trailingslashit( $current_info['dirname'] ) . $size_data['file'];
+				}
+			}
+		}
+		foreach ( array_unique( $files_to_remove ) as $stale_file ) {
+			if ( $stale_file && $stale_file !== $restore_path && $stale_file !== $backup_file && file_exists( $stale_file ) ) {
+				wp_delete_file( $stale_file );
+			}
+		}
+
+		// Update attachment path, MIME type, guid, and metadata.
+		update_attached_file( $attach_id, $restore_path );
+		$restored_filetype = wp_check_filetype( $restore_path );
+		$restored_mime     = ! empty( $restored_filetype['type'] ) ? $restored_filetype['type'] : $this->detect_image_mime( $restore_path );
+		if ( $restored_mime ) {
+			wp_update_post( array(
+				'ID'             => $attach_id,
+				'post_mime_type' => $restored_mime,
+			) );
+		}
+
+		if ( $current_file !== $restore_path ) {
+			$upload_dir = wp_upload_dir();
+			$norm_base  = wp_normalize_path( trailingslashit( $upload_dir['basedir'] ) );
+			$norm_rest  = wp_normalize_path( $restore_path );
+			$rel_path   = ( 0 === strpos( $norm_rest, $norm_base ) ) ? substr( $norm_rest, strlen( $norm_base ) ) : wp_basename( $restore_path );
+			$new_guid   = trailingslashit( $upload_dir['baseurl'] ) . ltrim( $rel_path, '/' );
+
+			global $wpdb;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->update(
+				$wpdb->posts,
+				array( 'guid' => $new_guid ),
+				array( 'ID' => $attach_id ),
+				array( '%s' ),
+				array( '%d' )
+			);
+			clean_post_cache( $attach_id );
+		}
+
+		if ( file_exists( $backup_file ) ) {
+			wp_delete_file( $backup_file );
+		}
+		delete_post_meta( $attach_id, '_prodaiim_original_file' );
+		delete_post_meta( $attach_id, self::META_IS_UPSCALED );
+		update_post_meta( $attach_id, '_prodaiim_version', time() );
+
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$attach_data = wp_generate_attachment_metadata( $attach_id, $restore_path );
+		wp_update_attachment_metadata( $attach_id, $attach_data );
+		clean_attachment_cache( $attach_id );
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
+
+		return $this->get_attachment_info( $attach_id, true );
+	}
+
+	/**
+	 * AJAX handler: 1-click Restore Original from _prodaiim_original_file backup.
+	 */
+	public function ajax_restore_original() {
+		check_ajax_referer( 'prodaiim_upscale_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'upload_files' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'product-image-upscale' ) ) );
+			return;
+		}
+
+		$post_id    = isset( $_POST['post_id'] ) ? intval( $_POST['post_id'] ) : 0;
+		$product_id = isset( $_POST['product_id'] ) ? intval( $_POST['product_id'] ) : 0;
+
+		$access = $this->current_user_can_access_attachment_and_product( $post_id, $product_id );
+		if ( is_wp_error( $access ) ) {
+			wp_send_json_error( array( 'message' => $access->get_error_message() ) );
+			return;
+		}
+
+		$restored_info = $this->restore_original_attachment( $post_id );
+		if ( is_wp_error( $restored_info ) ) {
+			wp_send_json_error( array( 'message' => $restored_info->get_error_message() ) );
+			return;
+		}
+
+		$width     = ! empty( $restored_info['width'] ) ? (int) $restored_info['width'] : 0;
+		$height    = ! empty( $restored_info['height'] ) ? (int) $restored_info['height'] : 0;
+		$threshold = (int) get_option( 'prodaiim_low_res_threshold', 1000 );
+
+		wp_send_json_success( array(
+			'message'    => __( 'Original image restored.', 'product-image-upscale' ),
+			'post_id'    => $post_id,
+			'width'      => $width,
+			'height'     => $height,
+			'filesize'   => ! empty( $restored_info['filesize'] ) ? $restored_info['filesize'] : '',
+			'src'        => ! empty( $restored_info['url'] ) ? $restored_info['url'] : '',
+			'thumb_src'  => ! empty( $restored_info['thumb_url'] ) ? $restored_info['thumb_url'] : '',
+			'is_low_res' => self::is_low_res( $width, $height, $threshold, $post_id ),
+		) );
+	}
+
+	/**
 	 * Handle AJAX status polling.
 	 */
 	public function ajax_check_status() {
@@ -3499,6 +4066,24 @@ class PRODAIIM_Admin {
 			return;
 		}
 
+		$access = $this->current_user_can_access_attachment_and_product( $post_id, $product_id );
+		if ( is_wp_error( $access ) ) {
+			wp_send_json_error( array( 'message' => $access->get_error_message() ) );
+			return;
+		}
+
+		$job_key  = 'prodaiim_job_' . md5( $image_id );
+		$job_meta = get_transient( $job_key );
+		if ( is_array( $job_meta ) ) {
+			if (
+				( isset( $job_meta['post_id'] ) && (int) $job_meta['post_id'] !== $post_id ) ||
+				( isset( $job_meta['product_id'] ) && (int) $job_meta['product_id'] !== $product_id )
+			) {
+				wp_send_json_error( array( 'message' => __( 'Job target mismatch.', 'product-image-upscale' ) ) );
+				return;
+			}
+		}
+
 		$result = $this->api->get_status( $image_id );
 
 		if ( is_wp_error( $result ) ) {
@@ -3510,8 +4095,9 @@ class PRODAIIM_Admin {
 		}
 
 		if ( $result['success'] && 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
+			delete_transient( $job_key );
 			$img_info      = $this->get_attachment_info( $post_id );
-			$owner_blog_id = ! empty( $img_info['blog_id'] ) ? (int) $img_info['blog_id'] : ( is_multisite() ? get_current_blog_id() : 1 );
+			$owner_blog_id = ! empty( $img_info['blog_id'] ) ? (int) $img_info['blog_id'] : (int) $access['owner_blog_id'];
 
 			$applied = $this->apply_upscaled_result_detailed( $post_id, $result['output'], $product_id, $replace, $scale, $set_as_primary, $owner_blog_id );
 
@@ -3522,6 +4108,10 @@ class PRODAIIM_Admin {
 
 			wp_send_json_success( $this->build_upscale_success_response( $post_id, $product_id, $result['output'], $applied ) );
 			return;
+		}
+
+		if ( isset( $result['status'] ) && 'processing' !== $result['status'] ) {
+			delete_transient( $job_key );
 		}
 
 		wp_send_json_success( array(
@@ -3554,7 +4144,7 @@ class PRODAIIM_Admin {
 			$queued_count = 0;
 			foreach ( $post_ids as $index => $post_id ) {
 				$post_id = intval( $post_id );
-				if ( ! $post_id || 'attachment' !== get_post_type( $post_id ) ) {
+				if ( ! $post_id || 'attachment' !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
 					continue;
 				}
 				if ( 'image/gif' === get_post_mime_type( $post_id ) ) {
@@ -3584,6 +4174,9 @@ class PRODAIIM_Admin {
 
 		foreach ( $post_ids as $post_id ) {
 			$post_id = intval( $post_id );
+			if ( ! $post_id || 'attachment' !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+				continue;
+			}
 			if ( get_post_meta( $post_id, '_prodaiim_is_upscaled', true ) ) {
 				continue;
 			}
@@ -3661,6 +4254,22 @@ class PRODAIIM_Admin {
 			return;
 		}
 
+		if ( $this->is_queue_paused() ) {
+			if ( function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 120,
+					'prodaiim_process_background_attachment_upscale',
+					array(
+						'attachment_id' => $attachment_id,
+						'scale'         => (int) $scale,
+						'replace'       => (bool) $replace,
+					),
+					'prodaiim-upscale'
+				);
+			}
+			return;
+		}
+
 		if ( 'image/gif' === get_post_mime_type( $attachment_id ) ) {
 			return;
 		}
@@ -3688,6 +4297,18 @@ class PRODAIIM_Admin {
 
 		if ( is_wp_error( $result ) && 'no_credits' === $result->get_error_code() ) {
 			$this->handle_out_of_credits_pause();
+			if ( function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 120,
+					'prodaiim_process_background_attachment_upscale',
+					array(
+						'attachment_id' => $attachment_id,
+						'scale'         => (int) $scale,
+						'replace'       => (bool) $replace,
+					),
+					'prodaiim-upscale'
+				);
+			}
 			return;
 		}
 
@@ -3750,6 +4371,10 @@ class PRODAIIM_Admin {
 		$no_image_products_count = 0;
 
 		foreach ( $product_ids as $pid ) {
+			$pid = intval( $pid );
+			if ( $pid <= 0 || 'product' !== get_post_type( $pid ) || ! current_user_can( 'edit_post', $pid ) ) {
+				continue;
+			}
 			$product = function_exists( 'wc_get_product' ) ? wc_get_product( $pid ) : null;
 			$p_title = html_entity_decode( get_the_title( $pid ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 			if ( empty( $p_title ) ) {
@@ -3806,6 +4431,11 @@ class PRODAIIM_Admin {
 			);
 		}
 
+		if ( empty( $products_data ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'product-image-upscale' ) ) );
+			return;
+		}
+
 		wp_send_json_success( array(
 			'products'                => $products_data,
 			'total_products'          => count( $products_data ),
@@ -3851,62 +4481,32 @@ class PRODAIIM_Admin {
 		$total_images_queued = 0;
 
 		if ( function_exists( 'as_schedule_single_action' ) ) {
+			$time_offset = 0;
 			foreach ( $post_ids as $pid ) {
 				$pid     = intval( $pid );
 				$product = function_exists( 'wc_get_product' ) ? wc_get_product( $pid ) : null;
-				if ( ! $product && 'product' !== get_post_type( $pid ) ) {
+				if ( ( ! $product && 'product' !== get_post_type( $pid ) ) || ! current_user_can( 'edit_post', $pid ) ) {
 					continue;
 				}
 
-				// Count images for notice stats
-				$main_id     = $product ? (int) $product->get_image_id() : (int) get_post_thumbnail_id( $pid );
-				$gallery_raw = ( 'primary' === $scope ) ? array() : ( $product ? $product->get_gallery_image_ids() : array_filter( array_map( 'intval', explode( ',', (string) get_post_meta( $pid, '_product_image_gallery', true ) ) ) ) );
+				$queued = $this->enqueue_product_image_jobs(
+					$pid,
+					array(
+						'scale'         => $scale,
+						'texture'       => $texture,
+						'safe_mode'     => $safe_mode,
+						'scope'         => $scope,
+						'set_primary'   => $set_primary,
+						'skip_upscaled' => $skip_upscaled,
+						'only_low_res'  => $only_low_res,
+						'delay_offset'  => $time_offset,
+					)
+				);
 
-				$threshold   = get_option( 'prodaiim_low_res_threshold', 1000 );
-				$all_img_ids = array();
-				if ( $main_id > 0 ) {
-					$all_img_ids[] = $main_id;
-				}
-				if ( ! empty( $gallery_raw ) ) {
-					$all_img_ids = array_merge( $all_img_ids, $gallery_raw );
-				}
-
-				$img_count = 0;
-				foreach ( $all_img_ids as $aid ) {
-					if ( $skip_upscaled && get_post_meta( $aid, self::META_IS_UPSCALED, true ) ) {
-						continue;
-					}
-					if ( $only_low_res ) {
-						$meta = wp_get_attachment_metadata( $aid );
-						$w    = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
-						$h    = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
-						if ( self::is_low_res( $w, $h, $threshold, $aid ) ) {
-							$img_count++;
-						}
-					} else {
-						$img_count++;
-					}
-				}
-
-				// Skip products with 0 images matching criteria
-				if ( $img_count > 0 ) {
-					as_schedule_single_action(
-						time() + ( $scheduled_products * 2 ),
-						'prodaiim_process_background_product_upscale',
-						array(
-							'product_id'    => $pid,
-							'scale'         => $scale,
-							'texture'       => $texture,
-							'safe_mode'     => $safe_mode,
-							'scope'         => $scope,
-							'set_primary'   => $set_primary,
-							'skip_upscaled' => $skip_upscaled,
-							'only_low_res'  => $only_low_res,
-						),
-						'prodaiim-upscale'
-					);
+				if ( $queued > 0 ) {
 					$scheduled_products++;
-					$total_images_queued += $img_count;
+					$total_images_queued += $queued;
+					$time_offset         += $queued;
 				}
 			}
 
@@ -3926,17 +4526,193 @@ class PRODAIIM_Admin {
 	}
 
 	/**
-	 * Process bulk product upscale in the background.
+	 * Enqueue individual Action Scheduler jobs for each eligible image in a WooCommerce product.
 	 *
-	 * @param int    $product_id Product ID.
-	 * @param int    $scale      Scale factor.
-	 * @param string $texture    Texture preset.
-	 * @param bool   $safe_mode  Duplicate rather than replace.
-	 * @param string $scope      'primary' or 'all'.
-	 * @param bool   $set_primary Whether to set upscaled image as primary.
-	 * @param bool   $skip_upscaled Whether to skip already upscaled images.
-	 * @param bool   $only_low_res Whether to skip images >= 1000px.
-	 * @param array  $selected_image_ids Optional subset of attachment IDs to process.
+	 * @param int   $product_id WooCommerce product post ID.
+	 * @param array $args       Queue options (scale, texture, safe_mode, scope, set_primary, skip_upscaled, only_low_res, selected_image_ids, delay_offset).
+	 * @return int Number of per-image jobs scheduled.
+	 */
+	public function enqueue_product_image_jobs( $product_id, $args = array() ) {
+		if ( ! function_exists( 'as_schedule_single_action' ) ) {
+			return 0;
+		}
+
+		$product_id = (int) $product_id;
+		$product    = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+		if ( ! $product && 'product' !== get_post_type( $product_id ) ) {
+			return 0;
+		}
+
+		$scale              = isset( $args['scale'] ) && in_array( (int) $args['scale'], array( 2, 4, 8 ), true ) ? (int) $args['scale'] : 2;
+		$texture            = isset( $args['texture'] ) ? sanitize_text_field( $args['texture'] ) : '';
+		$safe_mode          = isset( $args['safe_mode'] ) ? (bool) $args['safe_mode'] : true;
+		$scope              = ( isset( $args['scope'] ) && 'primary' === $args['scope'] ) ? 'primary' : 'all';
+		$set_primary        = isset( $args['set_primary'] ) ? (bool) $args['set_primary'] : true;
+		$skip_upscaled      = isset( $args['skip_upscaled'] ) ? (bool) $args['skip_upscaled'] : true;
+		$only_low_res       = isset( $args['only_low_res'] ) ? (bool) $args['only_low_res'] : false;
+		$selected_image_ids = ! empty( $args['selected_image_ids'] ) && is_array( $args['selected_image_ids'] ) ? array_map( 'intval', $args['selected_image_ids'] ) : array();
+		$delay_offset       = isset( $args['delay_offset'] ) ? max( 0, (int) $args['delay_offset'] ) : 0;
+		$initial_delay      = isset( $args['initial_delay'] ) ? max( 0, (int) $args['initial_delay'] ) : 0;
+
+		$images    = $this->get_product_all_images( $product_id, $scope );
+		$threshold = (int) get_option( 'prodaiim_low_res_threshold', 1000 );
+		$queued    = 0;
+		$seen_ids  = array();
+
+		foreach ( $images as $img ) {
+			$attach_id = isset( $img['id'] ) ? (int) $img['id'] : 0;
+			if ( $attach_id <= 0 || isset( $seen_ids[ $attach_id ] ) ) {
+				continue;
+			}
+			$seen_ids[ $attach_id ] = true;
+
+			if ( ! empty( $selected_image_ids ) && ! in_array( $attach_id, $selected_image_ids, true ) ) {
+				continue;
+			}
+			if ( $skip_upscaled && ! empty( $img['is_upscaled'] ) ) {
+				continue;
+			}
+			if ( $only_low_res ) {
+				$w = isset( $img['width'] ) ? (int) $img['width'] : 0;
+				$h = isset( $img['height'] ) ? (int) $img['height'] : 0;
+				if ( ! self::is_low_res( $w, $h, $threshold, $attach_id ) ) {
+					continue;
+				}
+			}
+
+			$owner_blog_id     = ! empty( $img['blog_id'] ) ? (int) $img['blog_id'] : 0;
+			$item_set_primary  = ( isset( $img['role'] ) && 'primary' === $img['role'] && $set_primary );
+			$scheduled_at      = time() + $initial_delay + ( ( $delay_offset + $queued ) * 2 );
+
+			as_schedule_single_action(
+				$scheduled_at,
+				'prodaiim_process_background_image_upscale',
+				array(
+					'attach_id'      => $attach_id,
+					'product_id'     => $product_id,
+					'scale'          => $scale,
+					'texture'        => $texture,
+					'safe_mode'      => $safe_mode,
+					'set_as_primary' => $item_set_primary,
+					'owner_blog_id'  => $owner_blog_id,
+				),
+				'prodaiim-upscale'
+			);
+			$queued++;
+		}
+
+		return $queued;
+	}
+
+	/**
+	 * Process a single queued product image upscale via Action Scheduler.
+	 *
+	 * @param int    $attach_id      Attachment post ID.
+	 * @param int    $product_id     Associated WooCommerce product ID.
+	 * @param int    $scale          Scale factor (2, 4, 8).
+	 * @param string $texture        Optional preset mode.
+	 * @param bool   $safe_mode      Preserve original attachment if true.
+	 * @param bool   $set_as_primary Set duplicated image as product thumbnail.
+	 * @param int    $owner_blog_id  Multisite owner blog ID.
+	 */
+	public function process_background_image_upscale( $attach_id, $product_id = 0, $scale = 2, $texture = '', $safe_mode = true, $set_as_primary = false, $owner_blog_id = 0 ) {
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 300 );
+		}
+
+		$attach_id     = (int) $attach_id;
+		$product_id    = (int) $product_id;
+		$owner_blog_id = (int) $owner_blog_id;
+		if ( $attach_id <= 0 ) {
+			return;
+		}
+
+		if ( $this->is_queue_paused() ) {
+			if ( function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 120,
+					'prodaiim_process_background_image_upscale',
+					array(
+						'attach_id'      => $attach_id,
+						'product_id'     => $product_id,
+						'scale'          => (int) $scale,
+						'texture'        => (string) $texture,
+						'safe_mode'      => (bool) $safe_mode,
+						'set_as_primary' => (bool) $set_as_primary,
+						'owner_blog_id'  => $owner_blog_id,
+					),
+					'prodaiim-upscale'
+				);
+			}
+			return;
+		}
+
+		$img_info = $this->get_attachment_info( $attach_id );
+		if ( ! $img_info || empty( $img_info['url'] ) ) {
+			return;
+		}
+
+		$scale     = in_array( (int) $scale, array( 2, 4, 8 ), true ) ? (int) $scale : 2;
+		$image_url = set_url_scheme( $img_info['url'], 'https' );
+		if ( 0 !== strpos( $image_url, 'https://' ) ) {
+			return;
+		}
+		$file_path = ! empty( $img_info['file_path'] ) ? $img_info['file_path'] : '';
+
+		$result = $this->api->upscale_image( $image_url, $texture, $scale, $file_path );
+
+		if ( is_wp_error( $result ) && 'no_credits' === $result->get_error_code() ) {
+			$this->handle_out_of_credits_pause();
+			if ( function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 120,
+					'prodaiim_process_background_image_upscale',
+					array(
+						'attach_id'      => $attach_id,
+						'product_id'     => $product_id,
+						'scale'          => $scale,
+						'texture'        => (string) $texture,
+						'safe_mode'      => (bool) $safe_mode,
+						'set_as_primary' => (bool) $set_as_primary,
+						'owner_blog_id'  => $owner_blog_id,
+					),
+					'prodaiim-upscale'
+				);
+			}
+			return;
+		}
+
+		if ( ! is_wp_error( $result ) && isset( $result['status'] ) ) {
+			if ( 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
+				$this->apply_upscaled_result( $attach_id, $result['output'], $product_id, ! $safe_mode, $scale, (bool) $set_as_primary, $owner_blog_id );
+			} elseif ( 'processing' === $result['status'] && ! empty( $result['id'] ) && function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 10,
+					'prodaiim_poll_processing_job',
+					array(
+						'image_id'       => (string) $result['id'],
+						'attach_id'      => $attach_id,
+						'product_id'     => $product_id,
+						'scale'          => $scale,
+						'replace'        => ! $safe_mode,
+						'set_as_primary' => (bool) $set_as_primary,
+						'owner_blog_id'  => $owner_blog_id,
+						'attempt'        => 1,
+					),
+					'prodaiim-upscale'
+				);
+			}
+		}
+
+		if ( $product_id > 0 ) {
+			update_post_meta( $product_id, '_prodaiim_last_bulk_upscaled', time() );
+			delete_post_meta( $product_id, '_prodaiim_autopilot_scheduled' );
+		}
+	}
+
+	/**
+	 * Backwards-compatible Action Scheduler handler for legacy per-product jobs.
+	 * Fans out queued images into individual per-image jobs when Action Scheduler is available.
 	 */
 	public function process_background_product_upscale( $product_id, $scale = 2, $texture = '', $safe_mode = true, $scope = 'all', $set_primary = true, $skip_upscaled = true, $only_low_res = false, $selected_image_ids = array() ) {
 		if ( function_exists( 'set_time_limit' ) ) {
@@ -3948,120 +4724,93 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		$images = $this->get_product_all_images( $product_id, $scope );
-
-		$new_gallery_ids = array();
-
-		foreach ( $images as $img ) {
-			$attach_id     = $img['id'];
-			$owner_blog_id = ! empty( $img['blog_id'] ) ? (int) $img['blog_id'] : 0;
-
-			// Skip if specific image IDs were passed and this image is not among them
-			if ( ! empty( $selected_image_ids ) && is_array( $selected_image_ids ) ) {
-				if ( ! in_array( (int) $attach_id, array_map( 'intval', $selected_image_ids ), true ) ) {
-					if ( 'gallery' === $img['role'] ) {
-						$new_gallery_ids[] = $attach_id;
-					}
-					continue;
-				}
+		if ( $this->is_queue_paused() ) {
+			if ( function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 120,
+					'prodaiim_process_background_product_upscale',
+					array(
+						'product_id'         => (int) $product_id,
+						'scale'              => (int) $scale,
+						'texture'            => (string) $texture,
+						'safe_mode'          => (bool) $safe_mode,
+						'scope'              => (string) $scope,
+						'set_primary'        => (bool) $set_primary,
+						'skip_upscaled'      => (bool) $skip_upscaled,
+						'only_low_res'       => (bool) $only_low_res,
+						'selected_image_ids' => (array) $selected_image_ids,
+					),
+					'prodaiim-upscale'
+				);
 			}
-
-			// Skip if already upscaled (if requested)
-			if ( $skip_upscaled && ! empty( $img['is_upscaled'] ) ) {
-				if ( 'gallery' === $img['role'] ) {
-					$new_gallery_ids[] = $attach_id;
-				}
-				continue;
-			}
-
-			$image_url = $img['url'];
-			if ( ! $image_url ) {
-				if ( 'gallery' === $img['role'] ) {
-					$new_gallery_ids[] = $attach_id;
-				}
-				continue;
-			}
-			
-			// Skip high-res images if requested
-			if ( $only_low_res ) {
-				$width     = isset( $img['width'] ) ? intval( $img['width'] ) : 0;
-				$height    = isset( $img['height'] ) ? intval( $img['height'] ) : 0;
-				$threshold = get_option( 'prodaiim_low_res_threshold', 1000 );
-				if ( ! self::is_low_res( $width, $height, $threshold, $attach_id ) ) {
-					if ( 'gallery' === $img['role'] ) {
-						$new_gallery_ids[] = $attach_id;
-					}
-					continue;
-				}
-			}
-
-			$image_url = set_url_scheme( $image_url, 'https' );
-			$file_path = ! empty( $img['file_path'] ) ? $img['file_path'] : '';
-
-			$result = $this->api->upscale_image( $image_url, $texture, $scale, $file_path );
-
-			if ( is_wp_error( $result ) && 'no_credits' === $result->get_error_code() ) {
-				$this->handle_out_of_credits_pause();
-				return;
-			}
-
-			if ( ! is_wp_error( $result ) && isset( $result['status'] ) ) {
-				if ( 'succeeded' === $result['status'] && ! empty( $result['output'] ) ) {
-					$this->apply_upscaled_result( $attach_id, $result['output'], $product_id, ! $safe_mode, $scale, ( 'primary' === $img['role'] && $set_primary ), $owner_blog_id );
-				} elseif ( 'processing' === $result['status'] && ! empty( $result['id'] ) && function_exists( 'as_schedule_single_action' ) ) {
-					as_schedule_single_action(
-						time() + 10,
-						'prodaiim_poll_processing_job',
-						array(
-							'image_id'       => (string) $result['id'],
-							'attach_id'      => (int) $attach_id,
-							'product_id'     => (int) $product_id,
-							'scale'          => (int) $scale,
-							'replace'        => (bool) ( ! $safe_mode ),
-							'set_as_primary' => (bool) ( 'primary' === $img['role'] && $set_primary ),
-							'owner_blog_id'  => (int) $owner_blog_id,
-							'attempt'        => 1,
-						),
-						'prodaiim-upscale'
-					);
-				}
-			} elseif ( 'gallery' === $img['role'] ) {
-				$new_gallery_ids[] = $attach_id;
-			}
+			return;
 		}
 
-// Gallery and variations are updated automatically via link_upscaled_attachment_to_product
+		if ( function_exists( 'as_schedule_single_action' ) ) {
+			$this->enqueue_product_image_jobs(
+				$product_id,
+				array(
+					'scale'              => $scale,
+					'texture'            => $texture,
+					'safe_mode'          => $safe_mode,
+					'scope'              => $scope,
+					'set_primary'        => $set_primary,
+					'skip_upscaled'      => $skip_upscaled,
+					'only_low_res'       => $only_low_res,
+					'selected_image_ids' => $selected_image_ids,
+				)
+			);
+			return;
+		}
 
-		// Mark product as updated
-		update_post_meta( $product_id, '_prodaiim_last_bulk_upscaled', time() );
-		delete_post_meta( $product_id, '_prodaiim_autopilot_scheduled' );
+		$images = $this->get_product_all_images( $product_id, $scope );
+		foreach ( $images as $img ) {
+			$attach_id = (int) $img['id'];
+			if ( ! empty( $selected_image_ids ) && is_array( $selected_image_ids ) && ! in_array( $attach_id, array_map( 'intval', $selected_image_ids ), true ) ) {
+				continue;
+			}
+			if ( $skip_upscaled && ! empty( $img['is_upscaled'] ) ) {
+				continue;
+			}
+			$this->process_background_image_upscale(
+				$attach_id,
+				(int) $product_id,
+				$scale,
+				$texture,
+				$safe_mode,
+				( 'primary' === $img['role'] && $set_primary ),
+				! empty( $img['blog_id'] ) ? (int) $img['blog_id'] : 0
+			);
+		}
 	}
 
 	/**
 	 * Display admin notices for bulk upscaling operations.
 	 */
 	public function display_bulk_admin_notices() {
-		// Check for Out-of-Credits paused background queue notice
-		if ( get_transient( 'prodaiim_queue_paused_no_credits' ) ) {
-			$checkout_url = add_query_arg(
-				array(
-					'action' => 'prodaiim_checkout',
-					'plan'   => 'pro',
-				),
-				admin_url( 'admin-post.php' )
-			);
-			?>
-			<div class="notice notice-error is-dismissible piu-admin-notice piu-credit-exhausted-notice">
-				<div class="piu-notice-inner">
-					<div class="piu-notice-body">
-						<p><strong><?php esc_html_e( 'ProductImageUpscale AI — Action Required:', 'product-image-upscale' ); ?></strong></p>
-						<p><?php esc_html_e( 'Background image upscaling has been paused because your account has run out of credits. Please upgrade your plan or top up credits to resume background jobs.', 'product-image-upscale' ); ?>
-							<a href="<?php echo esc_url( $checkout_url ); ?>" class="button button-primary" style="margin-left: 10px;"><?php esc_html_e( 'Upgrade / Add Credits', 'product-image-upscale' ); ?></a>
-						</p>
+		// Check for Out-of-Credits or manual paused background queue notice
+		if ( $this->is_queue_paused() && ( current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' ) ) ) {
+			$pause_info   = get_option( 'prodaiim_queue_paused', array() );
+			$is_credit_pause = ( is_array( $pause_info ) && isset( $pause_info['reason'] ) && 'no_credits' === $pause_info['reason'] ) || (bool) get_transient( 'prodaiim_queue_paused_no_credits' );
+			if ( $is_credit_pause ) {
+				$checkout_pro_url   = $this->build_checkout_action_url( 'pro' );
+				$checkout_pack_url  = $this->build_checkout_action_url( 'topup_100' );
+				?>
+				<div class="notice notice-error is-dismissible piu-admin-notice piu-credit-exhausted-notice">
+					<div class="piu-notice-inner">
+						<div class="piu-notice-body">
+							<p><strong><?php esc_html_e( 'ProductImageUpscale AI — Action Required:', 'product-image-upscale' ); ?></strong></p>
+							<p><?php esc_html_e( 'Background image upscaling has been paused because your account has run out of credits. Your queued jobs are safely preserved—add credits or upgrade, then click Resume Queue.', 'product-image-upscale' ); ?></p>
+							<p style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:6px;">
+								<a href="<?php echo esc_url( $checkout_pack_url ); ?>" class="button button-secondary"><?php esc_html_e( 'Buy 100 Credits ($15)', 'product-image-upscale' ); ?></a>
+								<a href="<?php echo esc_url( $checkout_pro_url ); ?>" class="button button-primary"><?php esc_html_e( 'Upgrade to Pro ($19/mo)', 'product-image-upscale' ); ?></a>
+								<button type="button" class="button piu-toggle-queue-pause-btn" data-action="resume"><?php esc_html_e( 'Resume Queue', 'product-image-upscale' ); ?></button>
+							</p>
+						</div>
 					</div>
 				</div>
-			</div>
-			<?php
+				<?php
+			}
 		}
 
 		// Check for single product Auto-Pilot notice
@@ -4318,8 +5067,8 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		// 4. Check if API Key is configured.
-		$api_key = get_option( 'prodaiim_api_key', '' );
+		// 4. Check if API Key is configured (including Multisite fallback).
+		$api_key = self::get_api_key();
 		if ( empty( $api_key ) ) {
 			return;
 		}
@@ -4394,12 +5143,10 @@ class PRODAIIM_Admin {
 			set_transient( 'prodaiim_autopilot_notice_' . $post_id, $eligible_count, 60 );
 		}
 
-		// Schedule single action in WooCommerce Action Scheduler with 5 second buffer
-		as_schedule_single_action(
-			time() + 5,
-			'prodaiim_process_background_product_upscale',
+		// Schedule individual per-image jobs via Action Scheduler with a 5 second initial buffer
+		$queued_jobs = $this->enqueue_product_image_jobs(
+			(int) $post_id,
 			array(
-				'product_id'    => (int) $post_id,
 				'scale'         => $scale,
 				'texture'       => '',
 				'safe_mode'     => $safe_mode,
@@ -4407,9 +5154,12 @@ class PRODAIIM_Admin {
 				'set_primary'   => $set_primary,
 				'skip_upscaled' => $skip_upscaled,
 				'only_low_res'  => $only_low_res,
-			),
-			'prodaiim-upscale'
+				'initial_delay' => 5,
+			)
 		);
+		if ( $queued_jobs <= 0 ) {
+			delete_post_meta( $post_id, '_prodaiim_autopilot_scheduled' );
+		}
 	}
 
 	/**
@@ -4450,6 +5200,7 @@ class PRODAIIM_Admin {
 			$count = 0;
 
 			$hooks = array(
+				'prodaiim_process_background_image_upscale',
 				'prodaiim_process_background_product_upscale',
 				'prodaiim_process_background_attachment_upscale',
 			);
@@ -4608,6 +5359,15 @@ class PRODAIIM_Admin {
 		?>
 		<div id="piu-wrap" style="max-width: 960px;">
 
+			<?php if ( isset( $_GET['checkout_error'] ) ) : ?>
+				<div class="notice notice-error is-dismissible" style="padding: 12px 16px; margin: 16px 0; border-radius: 8px;">
+					<p style="margin: 0; font-size: 13px;">
+						<strong><?php esc_html_e( 'Checkout could not be started.', 'product-image-upscale' ); ?></strong>
+						<?php esc_html_e( 'Please verify your API key and account status, then try again.', 'product-image-upscale' ); ?>
+					</p>
+				</div>
+			<?php endif; ?>
+
 			<!-- Brand Header -->
 			<div id="piu-header">
 				<div id="piu-header-inner">
@@ -4643,27 +5403,41 @@ class PRODAIIM_Admin {
 
 			<?php
 			$pending_tasks = $this->get_pending_background_tasks_count();
-			if ( $pending_tasks > 0 ) :
+			$is_paused     = $this->is_queue_paused();
+			if ( $pending_tasks > 0 || $is_paused ) :
 			?>
-				<div class="piu-card" style="padding: 14px 18px; margin-bottom: 16px; background: #f7f6f3; border: 1px solid #e6e4df; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+				<div class="piu-card" id="piu-queue-status-card" style="padding: 14px 18px; margin-bottom: 16px; background: <?php echo $is_paused ? '#fffbeb' : '#f7f6f3'; ?>; border: 1px solid <?php echo $is_paused ? '#fde68a' : '#e6e4df'; ?>; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
 					<div style="display: flex; align-items: center; gap: 10px;">
-						<div class="piu-spinner" style="width: 16px; height: 16px; border: 2px solid #e6e4df; border-top-color: #2563eb; border-radius: 50%; animation: piu-spin 0.8s linear infinite; flex-shrink: 0;"></div>
+						<?php if ( $is_paused ) : ?>
+							<span class="piu-badge" style="background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; text-transform: uppercase;">
+								<?php esc_html_e( 'Paused', 'product-image-upscale' ); ?>
+							</span>
+						<?php else : ?>
+							<div class="piu-spinner" style="width: 16px; height: 16px; border: 2px solid #e6e4df; border-top-color: #2563eb; border-radius: 50%; animation: piu-spin 0.8s linear infinite; flex-shrink: 0;"></div>
+						<?php endif; ?>
 						<div>
-							<strong style="color: #0f0f10; font-size: 14px;"><?php esc_html_e( 'Background AI Upscaling in Progress', 'product-image-upscale' ); ?></strong>
+							<strong style="color: #0f0f10; font-size: 14px;">
+								<?php echo $is_paused ? esc_html__( 'Background AI Upscaling Paused', 'product-image-upscale' ) : esc_html__( 'Background AI Upscaling in Progress', 'product-image-upscale' ); ?>
+							</strong>
 							<p style="margin: 2px 0 0; color: #5c5b57; font-size: 13px; font-variant-numeric: tabular-nums;">
 								<?php
 								printf(
 									/* translators: %d: number of tasks */
-									esc_html__( '%d task(s) currently pending or running in WooCommerce Action Scheduler.', 'product-image-upscale' ),
+									esc_html__( '%d image job(s) safely preserved in WooCommerce Action Scheduler.', 'product-image-upscale' ),
 									$pending_tasks
 								);
 								?>
 							</p>
 						</div>
 					</div>
-					<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=in-progress' ) ); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary" style="background: #111112; border-color: #111112; color: #ffffff; font-weight: 600; white-space: nowrap;">
-						<?php esc_html_e( 'View Queue in Action Scheduler', 'product-image-upscale' ); ?> &rarr;
-					</a>
+					<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+						<button type="button" id="piu-toggle-queue-pause-btn" class="button piu-toggle-queue-pause-btn" data-action="<?php echo $is_paused ? 'resume' : 'pause'; ?>" style="font-weight: 600;">
+							<?php echo $is_paused ? esc_html__( 'Resume Queue', 'product-image-upscale' ) : esc_html__( 'Pause Queue', 'product-image-upscale' ); ?>
+						</button>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=in-progress' ) ); ?>" target="_blank" rel="noopener noreferrer" class="button button-primary" style="background: #111112; border-color: #111112; color: #ffffff; font-weight: 600; white-space: nowrap;">
+							<?php esc_html_e( 'View Queue in Action Scheduler', 'product-image-upscale' ); ?> &rarr;
+						</a>
+					</div>
 				</div>
 			<?php endif; ?>
 
@@ -4794,33 +5568,31 @@ class PRODAIIM_Admin {
 		}
 		update_option( 'prodaiim_credit_requests', $requests, false );
 
-		// Forward to SaaS API endpoint (respect custom API endpoint if configured for local dev)
-		$api_key      = get_option( 'prodaiim_api_key', '' );
-		$api_endpoint = get_option( 'prodaiim_api_endpoint', '' );
-		if ( ! empty( $api_endpoint ) && false !== strpos( $api_endpoint, '/api/v1/' ) ) {
-			$saas_url = preg_replace( '#/api/v1/.*$#', '/api/v1/feedback', $api_endpoint );
-		} else {
-			$saas_url = 'https://' . PRODAIIM_DOMAIN . '/api/v1/feedback';
-		}
+		// Forward to SaaS API endpoint (respect custom allowlisted API endpoint if configured)
+		$api_key  = self::get_api_key();
+		$base_url = self::get_saas_base_url();
+		$saas_url = $base_url . '/api/v1/feedback';
 
-		$response = wp_remote_post( $saas_url, array(
-			'headers' => array(
-				'Content-Type' => 'application/json',
-				'x-api-key'    => $api_key,
-			),
-			'body'    => wp_json_encode( array(
-				'type'        => 'credit_increase_request',
-				'siteUrl'     => home_url(),
-				'email'       => $email,
-				'volume'      => $volume,
-				'productType' => $product_type,
-				'feedback'    => $feedback,
-			) ),
-			'timeout' => 15,
-		) );
+		if ( self::is_allowed_saas_url( $saas_url ) ) {
+			$response = wp_safe_remote_post( $saas_url, array(
+				'headers' => array(
+					'Content-Type' => 'application/json',
+					'x-api-key'    => $api_key,
+				),
+				'body'    => wp_json_encode( array(
+					'type'        => 'credit_increase_request',
+					'siteUrl'     => home_url(),
+					'email'       => $email,
+					'volume'      => $volume,
+					'productType' => $product_type,
+					'feedback'    => $feedback,
+				) ),
+				'timeout' => 15,
+			) );
 
-		if ( is_wp_error( $response ) ) {
-			error_log( 'ProductImageUpscale credit request remote error: ' . $response->get_error_message() );
+			if ( is_wp_error( $response ) ) {
+				error_log( 'ProductImageUpscale credit request remote error: ' . $response->get_error_message() );
+			}
 		}
 
 
@@ -4830,16 +5602,79 @@ class PRODAIIM_Admin {
 	}
 
 	/**
-	 * Handle pausing background jobs when account runs out of credits.
+	 * Check whether background queue processing is persistently paused.
+	 *
+	 * @return bool
 	 */
-	public function handle_out_of_credits_pause() {
-		if ( function_exists( 'as_unschedule_all_actions' ) ) {
-			as_unschedule_all_actions( 'prodaiim_process_background_product_upscale', array(), 'prodaiim-upscale' );
-			as_unschedule_all_actions( 'prodaiim_process_background_attachment_upscale', array(), 'prodaiim-upscale' );
-			as_unschedule_all_actions( 'prodaiim_poll_processing_job', array(), 'prodaiim-upscale' );
+	public function is_queue_paused() {
+		$paused = get_option( 'prodaiim_queue_paused', false );
+		if ( ! empty( $paused ) ) {
+			return true;
+		}
+		return (bool) get_transient( 'prodaiim_queue_paused_no_credits' );
+	}
+
+	/**
+	 * Set persistent non-destructive pause state without deleting queued jobs.
+	 *
+	 * @param string $reason Pause reason ('manual' or 'no_credits').
+	 */
+	public function pause_queue( $reason = 'manual' ) {
+		$reason = in_array( $reason, array( 'manual', 'no_credits' ), true ) ? $reason : 'manual';
+		update_option(
+			'prodaiim_queue_paused',
+			array(
+				'reason'    => $reason,
+				'paused_at' => time(),
+			),
+			false
+		);
+		if ( 'no_credits' === $reason ) {
+			set_transient( 'prodaiim_queue_paused_no_credits', time(), DAY_IN_SECONDS );
+		}
+	}
+
+	/**
+	 * Clear persistent pause flags so queued jobs resume automatically.
+	 */
+	public function resume_queue() {
+		delete_option( 'prodaiim_queue_paused' );
+		delete_transient( 'prodaiim_queue_paused_no_credits' );
+	}
+
+	/**
+	 * AJAX handler: Non-destructively pause or resume background queue jobs.
+	 */
+	public function ajax_toggle_queue_pause() {
+		check_ajax_referer( 'prodaiim_upscale_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'manage_options' ) && ! current_user_can( 'edit_products' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'product-image-upscale' ) ) );
+			return;
 		}
 
-		set_transient( 'prodaiim_queue_paused_no_credits', time(), DAY_IN_SECONDS );
+		$mode = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : '';
+		if ( 'pause' === $mode ) {
+			$this->pause_queue( 'manual' );
+			wp_send_json_success( array(
+				'paused'  => true,
+				'message' => __( 'Background queue paused. Pending jobs are preserved.', 'product-image-upscale' ),
+			) );
+			return;
+		}
+
+		$this->resume_queue();
+		wp_send_json_success( array(
+			'paused'  => false,
+			'message' => __( 'Background queue resumed.', 'product-image-upscale' ),
+		) );
+	}
+
+	/**
+	 * Handle pausing background jobs when account runs out of credits (non-destructive).
+	 */
+	public function handle_out_of_credits_pause() {
+		$this->pause_queue( 'no_credits' );
 
 		/**
 		 * Action fired when the background queue is paused due to exhausted credits.
@@ -4864,10 +5699,48 @@ class PRODAIIM_Admin {
 			return;
 		}
 
+		if ( $this->is_queue_paused() ) {
+			if ( function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 120,
+					'prodaiim_poll_processing_job',
+					array(
+						'image_id'       => (string) $image_id,
+						'attach_id'      => (int) $attach_id,
+						'product_id'     => (int) $product_id,
+						'scale'          => (int) $scale,
+						'replace'        => (bool) $replace,
+						'set_as_primary' => (bool) $set_as_primary,
+						'owner_blog_id'  => (int) $owner_blog_id,
+						'attempt'        => (int) $attempt,
+					),
+					'prodaiim-upscale'
+				);
+			}
+			return;
+		}
+
 		$result = $this->api->get_status( $image_id );
 
 		if ( is_wp_error( $result ) && 'no_credits' === $result->get_error_code() ) {
 			$this->handle_out_of_credits_pause();
+			if ( function_exists( 'as_schedule_single_action' ) ) {
+				as_schedule_single_action(
+					time() + 120,
+					'prodaiim_poll_processing_job',
+					array(
+						'image_id'       => (string) $image_id,
+						'attach_id'      => (int) $attach_id,
+						'product_id'     => (int) $product_id,
+						'scale'          => (int) $scale,
+						'replace'        => (bool) $replace,
+						'set_as_primary' => (bool) $set_as_primary,
+						'owner_blog_id'  => (int) $owner_blog_id,
+						'attempt'        => (int) $attempt,
+					),
+					'prodaiim-upscale'
+				);
+			}
 			return;
 		}
 
@@ -4905,7 +5778,7 @@ class PRODAIIM_Admin {
 	public function ajax_queue_background_upscale() {
 		check_ajax_referer( 'prodaiim_upscale_nonce', 'nonce' );
 
-		if ( ! current_user_can( 'upload_files' ) ) {
+		if ( ! current_user_can( 'edit_products' ) && ! current_user_can( 'upload_files' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'product-image-upscale' ) ) );
 			return;
 		}
@@ -4916,6 +5789,7 @@ class PRODAIIM_Admin {
 		}
 
 		$scale              = isset( $_POST['scale'] ) ? intval( $_POST['scale'] ) : 2;
+		$scale              = in_array( $scale, array( 2, 4, 8 ), true ) ? $scale : 2;
 		$texture            = isset( $_POST['texture'] ) ? sanitize_text_field( wp_unslash( $_POST['texture'] ) ) : '';
 		$safe_mode          = isset( $_POST['safe_mode'] ) && 'true' === sanitize_text_field( wp_unslash( $_POST['safe_mode'] ) );
 		$scope              = isset( $_POST['scope'] ) ? sanitize_text_field( wp_unslash( $_POST['scope'] ) ) : 'all';
@@ -4930,51 +5804,54 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		$threshold           = get_option( 'prodaiim_low_res_threshold', 1000 );
+		// Clear an explicit pause flag only if explicitly resuming, or preserve pause if paused;
+		// queued per-image actions run immediately unless paused.
 		$scheduled_products  = 0;
 		$total_images_queued = 0;
 
 		foreach ( $product_ids as $pid ) {
-			$images = $this->get_product_all_images( $pid, $scope );
-			$product_selected_images = array();
-
-			foreach ( $images as $img ) {
-				$aid = (int) $img['id'];
-
-				if ( ! empty( $selected_image_ids ) && ! in_array( $aid, $selected_image_ids, true ) ) {
-					continue;
-				}
-
-				if ( $skip_upscaled && ! empty( $img['is_upscaled'] ) ) {
-					continue;
-				}
-
-				if ( $only_low_res && ! self::is_low_res( $img['width'], $img['height'], $threshold, $aid ) ) {
-					continue;
-				}
-
-				$product_selected_images[] = $aid;
+			$pid = (int) $pid;
+			if ( $pid <= 0 || 'product' !== get_post_type( $pid ) || ! current_user_can( 'edit_post', $pid ) ) {
+				continue;
 			}
 
-			if ( ! empty( $product_selected_images ) ) {
-				as_schedule_single_action(
-					time() + ( $scheduled_products * 2 ),
-					'prodaiim_process_background_product_upscale',
-					array(
-						'product_id'         => $pid,
-						'scale'              => $scale,
-						'texture'            => $texture,
-						'safe_mode'          => $safe_mode,
-						'scope'              => $scope,
-						'set_primary'        => $set_primary,
-						'skip_upscaled'      => $skip_upscaled,
-						'only_low_res'       => $only_low_res,
-						'selected_image_ids' => $product_selected_images,
-					),
-					'prodaiim-upscale'
-				);
+			// Verify edit_post permission on explicit attachment selections too.
+			$verified_selected_ids = array();
+			if ( ! empty( $selected_image_ids ) ) {
+				$images = $this->get_product_all_images( $pid, $scope );
+				foreach ( $images as $img ) {
+					$aid = (int) $img['id'];
+					if ( ! in_array( $aid, $selected_image_ids, true ) ) {
+						continue;
+					}
+					$access = $this->current_user_can_access_attachment_and_product( $aid, $pid );
+					if ( ! is_wp_error( $access ) ) {
+						$verified_selected_ids[] = $aid;
+					}
+				}
+				if ( empty( $verified_selected_ids ) ) {
+					continue;
+				}
+			}
+
+			$queued = $this->enqueue_product_image_jobs(
+				$pid,
+				array(
+					'scale'              => $scale,
+					'texture'            => $texture,
+					'safe_mode'          => $safe_mode,
+					'scope'              => $scope,
+					'set_primary'        => $set_primary,
+					'skip_upscaled'      => $skip_upscaled,
+					'only_low_res'       => $only_low_res,
+					'selected_image_ids' => $verified_selected_ids,
+					'delay_offset'       => $total_images_queued,
+				)
+			);
+
+			if ( $queued > 0 ) {
 				$scheduled_products++;
-				$total_images_queued += count( $product_selected_images );
+				$total_images_queued += $queued;
 			}
 		}
 
@@ -4990,7 +5867,7 @@ class PRODAIIM_Admin {
 				'queued_products' => $scheduled_products,
 			) );
 		} else {
-			wp_send_json_error( array( 'message' => __( 'No images matched your filter criteria to queue.', 'product-image-upscale' ) ) );
+			wp_send_json_error( array( 'message' => __( 'No eligible images you have permission to edit matched your criteria.', 'product-image-upscale' ) ) );
 		}
 	}
 
@@ -5005,8 +5882,10 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		$plan          = isset( $_POST['plan'] ) ? sanitize_key( wp_unslash( $_POST['plan'] ) ) : 'pro';
-		$api_key       = get_option( 'prodaiim_api_key', '' );
+		$allowed_plans = array( 'starter', 'pro', 'pro_annual', 'annual', 'topup_100', 'topup_500' );
+		$raw_plan      = isset( $_POST['plan'] ) ? sanitize_key( wp_unslash( $_POST['plan'] ) ) : 'pro';
+		$plan          = in_array( $raw_plan, $allowed_plans, true ) ? $raw_plan : 'pro';
+		$api_key       = self::get_api_key();
 		$base_saas_url = self::get_saas_base_url();
 		$store_url     = admin_url( 'upload.php?page=product-image-upscale' );
 
@@ -5015,8 +5894,13 @@ class PRODAIIM_Admin {
 			return;
 		}
 
+		if ( ! self::is_allowed_saas_url( $base_saas_url ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid SaaS endpoint configuration.', 'product-image-upscale' ) ) );
+			return;
+		}
+
 		$endpoint = $base_saas_url . '/api/v1/checkout?plan=' . rawurlencode( $plan ) . '&store_url=' . rawurlencode( $store_url );
-		$response = wp_remote_post( $endpoint, array(
+		$response = wp_safe_remote_post( $endpoint, array(
 			'headers' => array(
 				'x-api-key'    => $api_key,
 				'Content-Type' => 'application/json',
@@ -5029,9 +5913,10 @@ class PRODAIIM_Admin {
 			return;
 		}
 
-		$body = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( ! empty( $body['checkout_url'] ) ) {
-			wp_send_json_success( array( 'checkout_url' => $body['checkout_url'] ) );
+		$status_code = wp_remote_retrieve_response_code( $response );
+		$body        = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( 200 === $status_code && ! empty( $body['checkout_url'] ) && self::is_allowed_checkout_redirect_url( $body['checkout_url'] ) ) {
+			wp_send_json_success( array( 'checkout_url' => esc_url_raw( $body['checkout_url'] ) ) );
 			return;
 		}
 
@@ -5046,18 +5931,25 @@ class PRODAIIM_Admin {
 			wp_die( esc_html__( 'Unauthorized access.', 'product-image-upscale' ) );
 		}
 
-		$plan          = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] ) ) : 'pro';
-		$api_key       = get_option( 'prodaiim_api_key', '' );
+		$nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'prodaiim_checkout_action' ) ) {
+			wp_die( esc_html__( 'Security verification failed. Please go back, refresh the page, and try again.', 'product-image-upscale' ) );
+		}
+
+		$allowed_plans = array( 'starter', 'pro', 'pro_annual', 'annual', 'topup_100', 'topup_500' );
+		$raw_plan      = isset( $_GET['plan'] ) ? sanitize_key( wp_unslash( $_GET['plan'] ) ) : 'pro';
+		$plan          = in_array( $raw_plan, $allowed_plans, true ) ? $raw_plan : 'pro';
+		$api_key       = self::get_api_key();
 		$base_saas_url = self::get_saas_base_url();
 		$store_url     = admin_url( 'upload.php?page=product-image-upscale' );
 
-		if ( empty( $api_key ) ) {
+		if ( empty( $api_key ) || ! self::is_allowed_saas_url( $base_saas_url ) ) {
 			wp_safe_redirect( add_query_arg( 'page', 'product-image-upscale', admin_url( 'upload.php' ) ) );
 			exit;
 		}
 
 		$endpoint = $base_saas_url . '/api/v1/checkout?plan=' . rawurlencode( $plan ) . '&store_url=' . rawurlencode( $store_url );
-		$response = wp_remote_post( $endpoint, array(
+		$response = wp_safe_remote_post( $endpoint, array(
 			'headers' => array(
 				'x-api-key'    => $api_key,
 				'Content-Type' => 'application/json',
@@ -5066,14 +5958,15 @@ class PRODAIIM_Admin {
 		) );
 
 		if ( ! is_wp_error( $response ) ) {
-			$body = json_decode( wp_remote_retrieve_body( $response ), true );
-			if ( ! empty( $body['checkout_url'] ) ) {
+			$status_code = wp_remote_retrieve_response_code( $response );
+			$body        = json_decode( wp_remote_retrieve_body( $response ), true );
+			if ( 200 === $status_code && ! empty( $body['checkout_url'] ) && self::is_allowed_checkout_redirect_url( $body['checkout_url'] ) ) {
 				wp_redirect( esc_url_raw( $body['checkout_url'] ) );
 				exit;
 			}
 		}
 
-		// Fallback redirect if checkout creation fails
+		// Fallback redirect if checkout creation fails or redirect host is not allowlisted
 		wp_safe_redirect( add_query_arg( array( 'page' => 'product-image-upscale', 'checkout_error' => '1' ), admin_url( 'upload.php' ) ) );
 		exit;
 	}

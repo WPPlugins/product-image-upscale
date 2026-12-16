@@ -323,14 +323,22 @@ jQuery(document).ready(function ($) {
 
     if (!isInProductMetaBox) {
       // Media Library list column or single attachment edit:
-      // Permanently replace the entire wrapper with the Upscaled pill — matches PHP render on reload.
+      // Show Upscaled pill and 1-click Restore Original button when backup exists.
+      var mediaAttachId = (data && data.target_id) ? data.target_id : $wrapper.data('id');
       var upscaledPillHtml =
+        '<div class="piu-action-wrapper" data-id="' + escapeHtml(String(mediaAttachId || '')) + '">' +
         '<div class="piu-status-pill piu-status-done">' +
           '<svg class="piu-icon-sm" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
             '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>' +
           '</svg>' +
           '<span>' + escapeHtml(i18n.upscaled || 'Upscaled') + '</span>' +
         '</div>';
+      if (data && data.has_backup) {
+        upscaledPillHtml +=
+          '<div class="piu-restore-row" style="margin-top:6px;">' +
+            '<button type="button" class="button button-small piu-restore-btn">' + escapeHtml(i18n.restore_original || 'Restore Original') + '</button>' +
+          '</div>';
+      }
       if (data && data.webp_protected && data.warning_message) {
         var cleanupUrl = (window.prodaiim_ajax && window.prodaiim_ajax.cleanup_url) ? window.prodaiim_ajax.cleanup_url : '';
         upscaledPillHtml +=
@@ -339,6 +347,7 @@ jQuery(document).ready(function ($) {
             (cleanupUrl ? ' <a href="' + escapeHtml(cleanupUrl) + '">' + escapeHtml(i18n.review_cleanup || 'Review in Old Image Cleanup') + ' &rarr;</a>' : '') +
           '</div>';
       }
+      upscaledPillHtml += '<div class="piu-feedback"></div></div>';
       $wrapper.replaceWith(upscaledPillHtml);
       return;
     }
@@ -346,6 +355,15 @@ jQuery(document).ready(function ($) {
     // Product meta box card: show upscaled badge permanently on the card
     $wrapper.find('.piu-upscale-btn span').text(i18n.upscaled || 'Upscaled!');
     $wrapper.find('.piu-upscale-btn').removeClass('piu-btn-primary').addClass('piu-btn-secondary');
+    if (data && data.has_backup && !$wrapper.find('.piu-restore-btn').length) {
+      $wrapper.find('.piu-feedback').before(
+        '<div class="piu-restore-row" style="margin-top:6px;">' +
+          '<button type="button" class="button button-small piu-restore-btn" style="width:100%; justify-content:center; font-size:11px;">' +
+            escapeHtml(i18n.restore_original || 'Restore Original') +
+          '</button>' +
+        '</div>'
+      );
+    }
     if (data && data.webp_protected && data.warning_message) {
       var cardCleanupUrl = (window.prodaiim_ajax && window.prodaiim_ajax.cleanup_url) ? window.prodaiim_ajax.cleanup_url : '';
       $wrapper.find('.piu-feedback').html(
@@ -728,12 +746,10 @@ jQuery(document).ready(function ($) {
             '</select>' +
           '</div>' +
           '<div class="piu-bm-field">' +
-            '<label class="piu-control-label">' + escapeHtml(i18n.texture_preset_label || 'Texture Preset:') + '</label>' +
+            '<label class="piu-control-label">' + escapeHtml(i18n.texture_preset_label || 'Preset Mode:') + '</label>' +
             '<select id="piu-media-texture" class="piu-select">' +
-              '<option value="" selected>' + escapeHtml(i18n.texture_none || 'None (Standard)') + '</option>' +
-              '<option value="Model">' + escapeHtml(i18n.texture_model || 'Model / Apparel') + '</option>' +
-              '<option value="Fabric">' + escapeHtml(i18n.texture_fabric || 'Fabric / Textile') + '</option>' +
-              '<option value="Leather">' + escapeHtml(i18n.texture_leather || 'Leather / Hard Goods') + '</option>' +
+              '<option value="" selected>' + escapeHtml(i18n.texture_none || 'Standard Product') + '</option>' +
+              '<option value="Model">' + escapeHtml(i18n.texture_model || 'Model / Portrait') + '</option>' +
             '</select>' +
           '</div>' +
         '</div>' +
@@ -1198,12 +1214,10 @@ jQuery(document).ready(function ($) {
         '</div>' +
         '<div class="piu-bm-controls-row">' +
           '<div class="piu-bm-field">' +
-            '<label class="piu-control-label">' + escapeHtml(i18n.texture_preset_label || 'Texture Preset:') + '</label>' +
+            '<label class="piu-control-label">' + escapeHtml(i18n.texture_preset_label || 'Preset Mode:') + '</label>' +
             '<select id="piu-bm-texture" class="piu-select">' +
-              '<option value="">' + escapeHtml(i18n.texture_none || 'None (Standard)') + '</option>' +
-              '<option value="Model">' + escapeHtml(i18n.texture_model || 'Model / Apparel') + '</option>' +
-              '<option value="Fabric">' + escapeHtml(i18n.texture_fabric || 'Fabric / Textile') + '</option>' +
-              '<option value="Leather">' + escapeHtml(i18n.texture_leather || 'Leather / Hard Goods') + '</option>' +
+              '<option value="">' + escapeHtml(i18n.texture_none || 'Standard Product') + '</option>' +
+              '<option value="Model">' + escapeHtml(i18n.texture_model || 'Model / Portrait') + '</option>' +
             '</select>' +
           '</div>' +
           '<div class="piu-bm-field piu-bm-field-empty"></div>' +
@@ -2193,30 +2207,30 @@ jQuery(document).ready(function ($) {
     var basePricingUrl = (window.prodaiim_ajax && window.prodaiim_ajax.pricing_url) ?
       window.prodaiim_ajax.pricing_url :
       'https://www.productimageupscale.com/pricing?utm_source=woocommerce&utm_medium=plugin';
+    var isShopifyBilling = !!(window.prodaiim_ajax && window.prodaiim_ajax.billing_provider === 'shopify');
     var starterUpgradeUrl = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_starter_url) ?
       window.prodaiim_ajax.upgrade_starter_url :
       basePricingUrl;
     var proUpgradeUrl = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_pro_url) ?
       window.prodaiim_ajax.upgrade_pro_url :
       ((window.prodaiim_ajax && window.prodaiim_ajax.upgrade_url) ? window.prodaiim_ajax.upgrade_url : basePricingUrl);
+    var topup100Url = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_topup_100_url) ?
+      window.prodaiim_ajax.upgrade_topup_100_url :
+      basePricingUrl;
+    var topup500Url = (window.prodaiim_ajax && window.prodaiim_ajax.upgrade_topup_500_url) ?
+      window.prodaiim_ajax.upgrade_topup_500_url :
+      basePricingUrl;
 
-    var modalHtml = '<div id="piu-credit-modal-root" class="piu-credit-modal-backdrop">' +
-      '<div class="piu-credit-modal-dialog" style="max-width: 560px;">' +
-        '<div class="piu-credit-modal-hd">' +
-          '<button type="button" class="piu-credit-modal-close" id="piu-close-credit-modal">&times;</button>' +
-          '<div style="display: flex; align-items: center; gap: 8px;">' +
-            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' +
-            '<h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #0f0f10;">Credit Limit Reached</h3>' +
-          '</div>' +
-          '<p style="margin: 6px 0 0; font-size: 13px; color: #5c5b57;">' +
-            escapeHtml(msg || 'You have reached your free image credit limit. Choose how to continue:') +
-          '</p>' +
-        '</div>' +
-
-        '<div class="piu-credit-modal-bd">' +
-
+    var pricingBodyHtml = '';
+    if (isShopifyBilling) {
+      pricingBodyHtml =
+        '<div style="background: #f7f6f3; border: 1px solid #e6e4df; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; font-size: 13px; color: #0f0f10;">' +
+          'Billing for this connected account is managed directly inside your Shopify Admin.' +
+        '</div>';
+    } else {
+      pricingBodyHtml =
           '<!-- Dual-Plan Upgrade Cards -->' +
-          '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">' +
+          '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">' +
 
             '<!-- Starter Plan -->' +
             '<div style="background: #ffffff; border: 1px solid #e6e4df; border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between;">' +
@@ -2270,7 +2284,7 @@ jQuery(document).ready(function ($) {
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
                     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
-                    'Ultra-HD 4K Upscale' +
+                    'Studio 4K (16 MP) Upscale' +
                   '</li>' +
                   '<li style="display: flex; align-items: center; gap: 5px;">' +
                     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' +
@@ -2288,6 +2302,39 @@ jQuery(document).ready(function ($) {
             '</div>' +
 
           '</div>' +
+
+          '<!-- Pay-As-You-Go Non-Expiring Credit Packs -->' +
+          '<div style="background: #ffffff; border: 1px solid #e6e4df; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">' +
+            '<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">' +
+              '<strong style="font-size: 12px; color: #0f0f10;">Or Buy Non-Expiring Credit Packs (One-Time)</strong>' +
+              '<span style="font-size: 11px; color: #5c5b57;">Never expires across months</span>' +
+            '</div>' +
+            '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-variant-numeric: tabular-nums;">' +
+              '<a href="' + escapeHtml(topup100Url) + '" target="_blank" rel="noopener" class="button" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #ffffff; border-color: #d6d3cd; color: #0f0f10; font-weight: 600; padding: 6px 10px; font-size: 12px; text-decoration: none; border-radius: 8px;">' +
+                '100 Credits — $15 ($0.15/ea)' +
+              '</a>' +
+              '<a href="' + escapeHtml(topup500Url) + '" target="_blank" rel="noopener" class="button button-primary" style="display: block; width: 100%; box-sizing: border-box; text-align: center; background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: 600; padding: 6px 10px; font-size: 12px; text-decoration: none; border-radius: 8px;">' +
+                '500 Credits — $35 (Save 53%)' +
+              '</a>' +
+            '</div>' +
+          '</div>';
+    }
+
+    var modalHtml = '<div id="piu-credit-modal-root" class="piu-credit-modal-backdrop">' +
+      '<div class="piu-credit-modal-dialog" style="max-width: 560px;">' +
+        '<div class="piu-credit-modal-hd">' +
+          '<button type="button" class="piu-credit-modal-close" id="piu-close-credit-modal">&times;</button>' +
+          '<div style="display: flex; align-items: center; gap: 8px;">' +
+            '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>' +
+            '<h3 style="margin: 0; font-size: 16px; font-weight: 700; color: #0f0f10;">Credit Limit Reached</h3>' +
+          '</div>' +
+          '<p style="margin: 6px 0 0; font-size: 13px; color: #5c5b57;">' +
+            escapeHtml(msg || 'You have reached your image credit limit. Choose how to continue:') +
+          '</p>' +
+        '</div>' +
+
+        '<div class="piu-credit-modal-bd">' +
+          pricingBodyHtml +
 
           '<!-- Divider -->' +
           '<div style="display: flex; align-items: center; margin: 14px 0; color: #5c5b57; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">' +
@@ -2527,6 +2574,140 @@ jQuery(document).ready(function ($) {
       $btn.text(i18n.copied || 'Copied!');
       setTimeout(function () { $btn.text(origText); }, 1500);
     }
+  });
+
+  /* =============================================
+     1-Click Restore Original (from _prodaiim_original_file backup)
+     ============================================= */
+  $(document).on('click', '.piu-restore-btn', function (e) {
+    e.preventDefault();
+    var $btn = $(this);
+    if ($btn.prop('disabled')) return;
+
+    var $wrapper = $btn.closest('.piu-action-wrapper');
+    var $card = $btn.closest('.piu-image-card');
+    var postId = parseInt($wrapper.data('id') || ($card.length ? $card.data('id') : 0), 10);
+    var productId = parseInt($wrapper.data('product-id') || 0, 10);
+    if (!postId) return;
+
+    $btn.prop('disabled', true).text(i18n.restoring || 'Restoring...');
+    var $feedback = $wrapper.find('.piu-feedback');
+    if ($feedback.length) {
+      $feedback.empty();
+    }
+
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_restore_original',
+        nonce: window.prodaiim_ajax.nonce,
+        post_id: postId,
+        product_id: productId,
+      },
+      success: function (res) {
+        if (res && res.success && res.data) {
+          var d = res.data;
+          if ($card.length) {
+            $card.find('.piu-status-done').remove();
+            if (d.is_low_res) {
+              $card.find('.piu-card-badges').html('<span class="piu-status-pill piu-status-warn"><span>Low Res</span></span>');
+            }
+            if (d.thumb_src) {
+              $card.find('.piu-preview-img').attr('src', d.thumb_src).removeAttr('srcset');
+              if ($card.hasClass('piu-card-primary') && $('#set-post-thumbnail img').length) {
+                $('#set-post-thumbnail img').attr('src', d.thumb_src).removeAttr('srcset');
+              }
+            }
+            if (d.src) {
+              $card.find('.piu-preview-link').attr('href', d.src);
+            }
+            if (d.width && d.height) {
+              $card.find('.piu-dim-val').text(d.width + ' × ' + d.height + ' px');
+            }
+            if (d.filesize) {
+              $card.find('.piu-size-val').text(d.filesize);
+            }
+            $btn.closest('.piu-restore-row').remove();
+            if ($feedback.length) {
+              $feedback.html('<span style="color:#059669; font-size:12px;">' + escapeHtml(d.message || i18n.restored_msg || 'Original image restored.') + '</span>');
+            }
+          } else {
+            $btn.closest('.piu-restore-row').remove();
+            $wrapper.find('.piu-status-done').replaceWith(
+              '<div class="piu-status-pill" style="background:#f7f6f3; color:#0f0f10; border:1px solid #e6e4df;">' +
+                '<span>' + escapeHtml(d.message || i18n.restored_msg || 'Original image restored.') + '</span>' +
+              '</div>'
+            );
+            setTimeout(function () {
+              window.location.reload();
+            }, 600);
+          }
+        } else {
+          $btn.prop('disabled', false).text(i18n.restore_original || 'Restore Original');
+          var errMsg = (res && res.data && res.data.message) ? res.data.message : (i18n.req_failed || 'Request failed');
+          if ($feedback.length) {
+            $feedback.html('<span class="piu-text-danger">' + escapeHtml(errMsg) + '</span>');
+          } else {
+            alert(errMsg);
+          }
+        }
+      },
+      error: function () {
+        $btn.prop('disabled', false).text(i18n.restore_original || 'Restore Original');
+        if ($feedback.length) {
+          $feedback.html('<span class="piu-text-danger">' + escapeHtml(i18n.req_failed || 'Request failed') + '</span>');
+        }
+      },
+    });
+  });
+
+  /* =============================================
+     Non-Destructive Background Queue Pause / Resume
+     ============================================= */
+  $(document).on('click', '.piu-toggle-queue-pause-btn', function (e) {
+    e.preventDefault();
+    var $btn = $(this);
+    if ($btn.prop('disabled')) return;
+    var mode = $btn.attr('data-action') === 'pause' ? 'pause' : 'resume';
+
+    $btn.prop('disabled', true);
+    $.ajax({
+      url: window.prodaiim_ajax.ajax_url,
+      type: 'POST',
+      data: {
+        action: 'prodaiim_toggle_queue_pause',
+        nonce: window.prodaiim_ajax.nonce,
+        mode: mode,
+      },
+      success: function (res) {
+        $btn.prop('disabled', false);
+        if (res && res.success) {
+          var isPaused = !!(res.data && res.data.paused);
+          var $notice = $btn.closest('.piu-credit-exhausted-notice');
+          if ($notice.length && !isPaused) {
+            $notice.fadeOut(200, function () { $(this).remove(); });
+            return;
+          }
+          var $card = $('#piu-queue-status-card');
+          if ($card.length) {
+            $card.css({
+              background: isPaused ? '#fffbeb' : '#f7f6f3',
+              borderColor: isPaused ? '#fde68a' : '#e6e4df',
+            });
+            $btn.attr('data-action', isPaused ? 'resume' : 'pause')
+                .text(isPaused ? (i18n.resume_queue || 'Resume Queue') : (i18n.pause_queue || 'Pause Queue'));
+            window.location.reload();
+          }
+        } else {
+          alert((res && res.data && res.data.message) ? res.data.message : (i18n.req_failed || 'Request failed'));
+        }
+      },
+      error: function () {
+        $btn.prop('disabled', false);
+        alert(i18n.req_failed || 'Request failed');
+      },
+    });
   });
 
 });

@@ -97,6 +97,8 @@ class PRODAIIM_Core {
 		add_action( 'wp_ajax_prodaiim_catalog_audit', array( $plugin_admin, 'ajax_catalog_audit' ) );
 		add_action( 'wp_ajax_prodaiim_request_credits', array( $plugin_admin, 'ajax_request_credits' ) );
 		add_action( 'wp_ajax_prodaiim_queue_background_upscale', array( $plugin_admin, 'ajax_queue_background_upscale' ) );
+		add_action( 'wp_ajax_prodaiim_toggle_queue_pause', array( $plugin_admin, 'ajax_toggle_queue_pause' ) );
+		add_action( 'wp_ajax_prodaiim_restore_original', array( $plugin_admin, 'ajax_restore_original' ) );
 		add_action( 'wp_ajax_prodaiim_start_checkout', array( $plugin_admin, 'ajax_start_checkout' ) );
 		add_action( 'wp_ajax_prodaiim_rescan_cleanup', array( $plugin_admin, 'ajax_rescan_cleanup' ) );
 		add_action( 'wp_ajax_prodaiim_remove_old_image', array( $plugin_admin, 'ajax_remove_old_image' ) );
@@ -108,7 +110,8 @@ class PRODAIIM_Core {
 		// Add Settings link to plugin list
 		add_filter( 'plugin_action_links_' . PRODAIIM_PLUGIN_BASENAME, array( $plugin_admin, 'add_action_links' ) );
 
-		// Action Scheduler background attachment upscaling & async status polling
+		// Action Scheduler background attachment/image upscaling & async status polling
+		add_action( 'prodaiim_process_background_image_upscale', array( $plugin_admin, 'process_background_image_upscale' ), 10, 7 );
 		add_action( 'prodaiim_process_background_attachment_upscale', array( $plugin_admin, 'process_background_attachment_upscale' ), 10, 3 );
 		add_action( 'prodaiim_poll_processing_job', array( $plugin_admin, 'process_poll_processing_job' ), 10, 8 );
 

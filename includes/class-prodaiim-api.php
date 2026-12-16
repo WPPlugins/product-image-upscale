@@ -56,10 +56,10 @@ class PRODAIIM_API {
                 $body['imageBase64']  = base64_encode( $contents );
                 $body['mimeType']     = ! empty( $filetype['type'] ) ? $filetype['type'] : 'image/jpeg';
             }
-        } elseif ( empty( $body['imageBase64'] ) && ! empty( $image_url ) ) {
+        } elseif ( empty( $body['imageBase64'] ) && ! empty( $image_url ) && 0 === strpos( $image_url, 'https://' ) ) {
             // Multisite cross-subsite or remote storage fallback:
             // Fetch bytes server-side so API receives bytes directly and never has to crawl the store.
-            $remote_img = wp_remote_get( $image_url, array(
+            $remote_img = wp_safe_remote_get( $image_url, array(
                 'timeout'    => 15,
                 'sslverify'  => apply_filters( 'prodaiim_sslverify', true ),
                 'user-agent' => 'ProductImageUpscale/' . PRODAIIM_VERSION,
@@ -116,7 +116,7 @@ class PRODAIIM_API {
 
         // Handle specific HTTP status codes with clear messages
         if ( $status_code === 402 || ( isset( $data['code'] ) && in_array( $data['code'], array( 'NO_CREDITS', 'CREDITS_EXHAUSTED', 'LIMIT_REACHED' ), true ) ) ) {
-            return new WP_Error( 'no_credits', __( 'You have reached your image credit limit. Upgrade to Starter ($9/mo) or Pro ($19/mo) to continue.', 'product-image-upscale' ) );
+            return new WP_Error( 'no_credits', __( 'You have reached your image credit limit. Purchase a non-expiring credit pack (100 credits for $15 or 500 for $35) or upgrade to Starter ($9/mo) or Pro ($19/mo) to continue.', 'product-image-upscale' ) );
         }
         if ( $status_code === 403 ) {
             return new WP_Error( 'account_blocked', __( 'Your account has been blocked. Please contact support.', 'product-image-upscale' ) );
